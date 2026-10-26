@@ -1,5 +1,7 @@
 # SmartFlow Capstone Project
 
+**Group testing branch: `group-testing`.** Start with the local setup guide. This branch includes a clean test database and 14 fake accounts, plus the full 83-case checklist for Web and Android. No private database download is needed. Follow that guide for the group test rather than the older general quick start below.
+
 **Title:** SmartFlow: A QR-Based Inter-Department Document Flow Tracking and COA Compliance System for the Municipality of Urbiztondo
 
 **Researchers:**

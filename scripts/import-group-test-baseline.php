@@ -66,11 +66,11 @@ function group_test_import(string $envPath, string $directory): void
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $options = getopt('', ['target-env:', 'starter:']);
     if (count($options) !== 2 || !isset($options['target-env'], $options['starter'])) {
-        fwrite(STDERR, "Usage: php scripts/import-group-test-baseline.php --target-env=LOCAL_TEST_ENV --starter=PRIVATE_BASELINE_DIRECTORY\n"); exit(1);
+        fwrite(STDERR, "Usage: php scripts/import-group-test-baseline.php --target-env=LOCAL_TEST_ENV --starter=STARTER_DIRECTORY\n"); exit(1);
     }
     try {
         group_test_import($options['target-env'], $options['starter']);
-        echo "Private test starter imported and table counts verified. Sign in afresh with the existing accounts.\n";
+        echo "Test starter imported and table counts verified. Sign in afresh with the starter accounts.\n";
     } catch (Throwable $error) {
         // DDL is not transactional. A failed new-target import may leave partial tables, but never alters the source.
         fwrite(STDERR, "Import refused or failed. Use an already-created EMPTY smartflow_group_test_<name> database. A failed import may leave partial test tables; do not retry over them. No source database was changed.\n"); exit(1);
