@@ -1,5 +1,7 @@
 # SmartFlow architecture
 
+**27 October test-guide hosting preparation:** `uat/group-testing/test-guide` can be a separate static Vercel project using its included `vercel.json` and `build-hosted.mjs`. The build publishes only three guide HTML files; SmartFlow Web, Android, PHP and each member's database continue running locally. Guide answers remain in each tester's browser with CSV export, without a shared results service. See the Vercel setup. This is prepared source, not evidence of a live deployment.
+
 **27 October combined Accounting workspace:** web and Flutter add an explicit Accounting Admin capability (`admin` plus office code `ACC`) and reuse the Head dashboard/queue/analytics within the existing Admin shell. The new clients bind those reads to the session's office ID and use `scope=office` for Accounting Documents and detail links; municipal Documents retains its separate scope. Existing PHP head/office read contracts already permit the administrator, so no API contract or schema migration is needed. The account keeps its original admin identity/session, and read-only lookup does not grant staff custody actions. See the workspace guide.
 
 Status: current implementation context, inspected 2026-10-15. This describes the checked-out source and the local review setup; it does not certify a production deployment. See [PRD](PRD.md), [Database](DATABASE.md), and [Security](SECURITY.md) for the product boundary, schema, and trust boundaries.
