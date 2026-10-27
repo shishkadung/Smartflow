@@ -1,5 +1,7 @@
 # SmartFlow security context
 
+**27 October combined Accounting workspace:** the Accounting Admin's Head views reuse existing authorized read endpoints and preserve the same login identity. New workspace routes/navigation require role `admin` and Accounting office code `ACC`; office reads use the assigned office, while municipal oversight stays separate. Registration, IN/OUT, filing and destination-correction write gates remain staff-only. This is not a new server-side singleton-admin restriction or closure of the pre-existing direct-ID visibility policy question. No operational account, session or data migration is required. See the workspace guide.
+
 Status: source inspection baseline, 2026-10-15. This records implemented controls, known gaps, and deployment decisions. It is not a penetration test, legal compliance determination, or production-security certification. No secret values, live user records, or tokens are included.
 
 **25 October 2026 configuration guard:** production configuration now fails closed (see deployment check 2 below), CORS origin lists ignore spaces after commas, and the web build ships an `.htaccess` that blocks dotfiles and adds `nosniff`, frame, referrer and camera-only permissions headers. Tested with `scripts/test-production-config.php` (84 checks) and an isolated Apache instance; no host was deployed or certified.

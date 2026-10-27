@@ -11,6 +11,7 @@ import { documentQueue } from '../src/document-queue.js'
 import { documentRequestCategoriesForOffice, statusLabel } from '../src/tracking.js'
 import { requestReturnPath, requestViewFromSearch, requestViewParams } from '../src/request-navigation.js'
 import { requestReturnPath as validRequestPath } from '../src/custody-actions.js'
+import { isAccountingAdmin, isAccountingOfficeView, officeWorkspaceDocumentsPath } from '../src/accounting-workspace.js'
 
 // Run actual page effects and callbacks with synthetic reads, without HTTP or
 // storage. Shared components stay as element markers; page state is unchanged.
@@ -53,6 +54,7 @@ async function page(name, auth, query = '', folder = 'pages') {
     isSignedQrPayload: () => false, preferredForwardDestination: doc => String(doc.suggested_forward?.office_id || ''),
     clerkScanActions: () => ({ canIn: false, canOut: false }), statTone: () => '',
     reportPeriodBounds, reportPeriodQuery, reportViewFromSearch, reportViewParams, beginScopedRead, failScopedRead, scopedReadView,
+    isAccountingAdmin, isAccountingOfficeView, officeWorkspaceDocumentsPath,
   }
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) {
     for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry

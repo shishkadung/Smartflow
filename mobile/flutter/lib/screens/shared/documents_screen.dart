@@ -84,6 +84,7 @@ class DocumentsScreen extends StatefulWidget {
     this.initialOverdue = false,
     this.initialTray,
     this.fromRequest = false,
+    this.homeRoute,
   });
   final String? initialDocumentId;
   final bool municipal;
@@ -91,6 +92,7 @@ class DocumentsScreen extends StatefulWidget {
   final bool initialOverdue;
   final String? initialTray;
   final bool fromRequest;
+  final String? homeRoute;
   @override
   State<DocumentsScreen> createState() => _DocumentsScreenState();
 }
@@ -704,7 +706,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                     ? null
                     : () {
                         final role = context.read<AuthProvider>().user!.role;
-                        context.go('/$role/scan');
+                        context.go('${widget.homeRoute ?? '/$role'}/scan');
                       },
               ),
             for (final row in rows)
@@ -913,7 +915,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
             TextButton(
               onPressed: () {
                 final role = context.read<AuthProvider>().user!.role;
-                context.go('/$role/history', extra: {'documentId': doc['id']});
+                context.go('${widget.homeRoute ?? '/$role'}/history', extra: {'documentId': doc['id']});
               },
               child: const Text('Open full activity history'),
             ),

@@ -28,6 +28,8 @@ class AppUser {
   bool get isStaff => role == 'staff';
   bool get isHead => role == 'head';
   bool get isAdmin => role == 'admin';
+  /// Accounting's administrator also monitors their own office as its head.
+  bool get canManageAccountingOffice => isAdmin && officeCode == 'ACC';
   bool get hasAvatar => avatarUrl != null && avatarUrl!.trim().isNotEmpty;
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(

@@ -1,4 +1,5 @@
 /** In-app help — aligned with Flutter help_guides.dart */
+import { isAccountingAdmin } from './accounting-workspace.js'
 
 export const HELP_PAGES = {
   documents: {
@@ -185,10 +186,12 @@ export function helpPageForPath(pathname) {
   switch (path) {
     case '/home':
     case '/head':
+    case '/admin/accounting/queue':
       return 'home'
     case '/admin':
       return 'adminHome'
     case '/scan':
+    case '/admin/accounting/lookup':
       return 'scan'
     case '/register':
       return 'register'
@@ -213,6 +216,7 @@ export function helpPageForPath(pathname) {
     case '/admin/system':
       return 'adminSystem'
     case '/head/analytics':
+    case '/admin/accounting/analytics':
       return 'headAnalytics'
     case '/admin/reports':
       return 'adminReports'
@@ -227,6 +231,18 @@ export function helpPageForPath(pathname) {
 
 export function roleTipFor(user) {
   const office = user.office_name || user.office_code || 'your office'
+  if (isAccountingAdmin(user)) {
+    return {
+      title: 'Your account: Accounting Head / Admin',
+      purpose: 'One sign-in covers your Accounting office work and municipal oversight. Office staff record physical handoffs.',
+      bullets: [
+        'Accounting office groups your queue, office documents, analytics, folder lookup, Requests and Office checklists.',
+        'Office documents includes Incoming, At your office, Forwarded and Completed. Folder lookup only finds and reviews a folder.',
+        'Dashboard, municipal Documents, History, Alerts and Custody reports keep your municipal oversight available.',
+        'Users, Offices, Thresholds, QR monitor and System remain available for administration.',
+      ],
+    }
+  }
   if (user.role === 'admin') {
     return {
       title: 'Your account: Municipal Accountant (Admin)',

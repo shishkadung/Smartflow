@@ -19,6 +19,7 @@ import { preferredForwardDestination, recordConfirmedFiling, recordConfirmedRece
 import { beginScopedRead, failScopedRead, scopedReadView } from '../scoped-read.js'
 import { useFolderFiling } from '../components/FolderFiling.jsx'
 import { custodyReportReturnPath } from '../report-navigation.js'
+import { isAccountingOfficeView } from '../accounting-workspace.js'
 
 const trays = { incoming: 'Incoming', in_office: 'At your office', forwarded: 'Forwarded', completed: 'Completed' }
 
@@ -49,7 +50,8 @@ export default function DocumentsPage() {
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const selected = (params.get('id') || '').trim().toUpperCase()
-  const municipal = user.role === 'admin'
+  const accountingOffice = isAccountingOfficeView(user, params)
+  const municipal = user.role === 'admin' && !accountingOffice
   const overdueOnly = params.get('overdue') === '1'
   const officeId = municipal ? params.get('office_id') || '' : ''
   const [search, setSearch] = useState('')
@@ -60,7 +62,9 @@ export default function DocumentsPage() {
   const updated = listView.updated
   const listError = listView.error
   const loading = !listView.data && listView.loading
-  const [doc, setDoc] = useState(null)
+  const detailKey = JSON.stringify([user.id, user.office_id, municipal, selected])
+  const [docSnapshot, setDocSnapshot] = useState(null)
+  const doc = docSnapshot?.key === detailKey ? docSnapshot.document : null
   // A deep-linked folder opens its own tray so the list is not an unrelated empty Incoming view; an explicit ?tray= still wins.
   const linkedTray = selected && doc?.id === selected && Object.hasOwn(trays, doc.tray) && !(municipal && doc.tray === 'incoming') ? doc.tray : ''
   // With nothing chosen yet, open the first tray that has folders instead of an empty Incoming view; an explicit ?tray= always wins.
@@ -124,15 +128,15 @@ export default function DocumentsPage() {
     if (busy) return
     // oxlint-disable-next-line react/set-state-in-effect -- A retained list is usable only for the same authenticated office query.
     setListState(previous => beginScopedRead(previous, listKey))
-    smartflow.officeDocuments(null, municipal ? { scope: 'municipal', current_office_id: officeId || undefined } : {})
+    smartflow.officeDocuments(null, municipal ? { scope: 'municipal', current_office_id: officeId || undefined } : accountingOffice ? { scope: 'office' } : {})
       .then((data) => { if (!cancelled) setListState({ key: listKey, data: data.documents || [], updated: new Date(), loading: false, error: '' }) })
       .catch((e) => { if (!cancelled) setListState(previous => failScopedRead(previous, listKey, e.message || 'Could not load documents.')) })
     return () => { cancelled = true }
-  }, [revision, liveRevision, user.office_id, municipal, officeId, busy, listKey, smartflow])
+  }, [revision, liveRevision, user.office_id, municipal, officeId, accountingOffice, busy, listKey, smartflow])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- A different folder must clear confirmation and action state before it can be edited.
-    setDoc(null)
+    setDocSnapshot(null)
     movement.current = null
     setIsReturn(false)
     setReturnReason('')
@@ -140,24 +144,24 @@ export default function DocumentsPage() {
     setPickedFor('')
     setDetailFresh(false)
     setDetailError('')
-  }, [selected, user.office_id])
+  }, [selected, user.office_id, municipal])
 
   useEffect(() => {
     let cancelled = false
     if (!selected || busy) return
     // oxlint-disable-next-line react/set-state-in-effect -- Disable custody writes until the current server snapshot is verified.
     setDetailFresh(false)
-    if (selected) loadDocumentDetail(selected, municipal, smartflow)
+    if (selected) loadDocumentDetail(selected, municipal, smartflow, accountingOffice)
       .then((data) => { if (!cancelled) {
         if (movement.current !== data.document.last_movement_id) { setPicked(''); setPickedFor(''); setIsReturn(false); setReturnReason('') }
         movement.current = data.document.last_movement_id
-        setDoc({ ...data.document, read_only: data.read_only === true })
+        setDocSnapshot({ key: detailKey, document: { ...data.document, read_only: data.read_only === true } })
         setDetailFresh(true)
         setDetailError('')
       } })
       .catch((e) => { if (!cancelled) setDetailError(e.message) })
     return () => { cancelled = true }
-  }, [selected, revision, liveRevision, user.office_id, municipal, busy, smartflow])
+  }, [selected, revision, liveRevision, user.office_id, municipal, accountingOffice, detailKey, busy, smartflow])
 
   useEffect(() => {
     let cancelled = false
@@ -222,6 +226,7 @@ export default function DocumentsPage() {
       {receiptDialog}
       {filingDialog}
       <Overview title="Documents" body={readOnly ? 'Monitoring only' : undefined} />
+      {accountingOffice ? <p className="hint">Accounting office view · staff record physical handoffs.</p> : null}
       {error || listError ? <div className="error" role="alert">{error || listError}</div> : null}
       {officeError && !maySend ? <div className="error" role="alert">Receiving offices unavailable. {officeError}<button type="button" className="btn-secondary" disabled={busy} onClick={() => setOfficeRetry(value => value + 1)}>Retry receiving offices</button></div> : null}
       {note ? <div className="ok" role="status">{note}</div> : null}

@@ -5,6 +5,7 @@ import vm from 'node:vm'
 import { transformWithOxc } from 'vite'
 import { ApiError } from '../src/api.js'
 import { isSignedQrPayload, parseTrackingId } from '../src/tracking.js'
+import { isAccountingAdmin, officeWorkspaceDocumentsPath } from '../src/accounting-workspace.js'
 
 // Exercise the actual page callbacks with a controlled decoder and synthetic
 // reads. Camera hardware and image decoding remain separate browser acceptance.
@@ -43,6 +44,7 @@ async function scanPage(t, smartflow, decode) {
     useFolderReceipt: () => ({ requestReceipt: async () => null, receiptDialog: null }),
     useFolderFiling: () => ({ requestFiling: async () => false, filingDialog: null }),
     isSignedQrPayload, parseTrackingId,
+    isAccountingAdmin, officeWorkspaceDocumentsPath,
     preferredForwardDestination: () => '',
     clerkScanActions: () => ({ canIn: false, canOut: false }),
     loadRecentDocs: () => [], rememberRecentDoc: () => [], clearRecentDocs: () => [], readClipboardText: async () => ({ error: 'Clipboard is empty.' }),

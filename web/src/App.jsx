@@ -7,6 +7,8 @@ import ForcedPasswordChange from './components/ForcedPasswordChange.jsx'
 import Layout from './components/Layout.jsx'
 import RoutePage from './components/RoutePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import AccountingOfficeRoute from './components/AccountingOfficeRoute.jsx'
+import { canUseFolderLookup } from './accounting-workspace.js'
 
 const OfficeChecklistsPage = lazy(() => import('./pages/OfficeChecklistsPage.jsx'))
 const AdminHomePage = lazy(() => import('./pages/AdminHomePage.jsx'))
@@ -67,10 +69,10 @@ function RequireStaffHome({ children }) {
   return children
 }
 
-// Admin navigation omits Scan on every layout, so a typed /scan URL returns to the Dashboard instead of opening a hidden page.
+// Accounting's combined account may look up folders; physical actions remain staff-only.
 function RequireScanAccess({ children }) {
   const { user } = useAuth()
-  if (user?.role === 'admin') return <Navigate to={homePath(user.role)} replace />
+  if (!canUseFolderLookup(user)) return <Navigate to={homePath(user?.role)} replace />
   return children
 }
 
@@ -117,6 +119,9 @@ export default function App() {
           }
         />
         <Route path="/admin" element={<RequireAdmin><RoutePage page={AdminHomePage} /></RequireAdmin>} />
+        <Route path="/admin/accounting/queue" element={<AccountingOfficeRoute><RoutePage page={HeadHomePage} pageProps={{ accountingOffice: true }} /></AccountingOfficeRoute>} />
+        <Route path="/admin/accounting/analytics" element={<AccountingOfficeRoute><RoutePage page={HeadAnalyticsPage} pageProps={{ accountingOffice: true }} /></AccountingOfficeRoute>} />
+        <Route path="/admin/accounting/lookup" element={<AccountingOfficeRoute><RoutePage page={ScanPage} /></AccountingOfficeRoute>} />
         <Route path="/scan" element={<RequireScanAccess><RoutePage page={ScanPage} /></RequireScanAccess>} />
         <Route path="/documents" element={<RoutePage page={DocumentsPage} />} />
         <Route path="/register" element={<RequireStaff><RoutePage page={RegisterPage} /></RequireStaff>} />

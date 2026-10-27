@@ -30,7 +30,9 @@ double scanPreviewHeight(double screenHeight) =>
     (screenHeight * 0.22).clamp(176.0, 240.0).toDouble();
 
 class ScannerScreen extends StatefulWidget {
-  const ScannerScreen({super.key});
+  const ScannerScreen({super.key, this.homeRoute});
+
+  final String? homeRoute;
 
   @override
   State<ScannerScreen> createState() => _ScannerScreenState();
@@ -904,10 +906,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
       children: [
-        const SfPageTitle(
-          title: 'Scan',
-          subtitle:
-              'Find a folder, review its location, then record the next handoff.',
+        SfPageTitle(
+          title: user.canManageAccountingOffice ? 'Folder lookup' : 'Scan',
+          subtitle: user.canManageAccountingOffice
+              ? 'Review a folder by QR or tracking ID. Office staff record physical handoffs.'
+              : 'Find a folder, review its location, then record the next handoff.',
         ),
         const SizedBox(height: 14),
         if (doc != null)
@@ -1087,7 +1090,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             ),
           TextButton.icon(
             onPressed: () => context.push(
-              '/${user.role}/history',
+              '${widget.homeRoute ?? '/${user.role}'}/history',
               extra: {'documentId': doc['id']},
             ),
             icon: const Icon(Icons.history),

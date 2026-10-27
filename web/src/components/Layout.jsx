@@ -10,6 +10,16 @@ import { RoleTipHost, PageHelp } from './Help.jsx'
 import { ProfileMenu } from './ProfileMenu.jsx'
 import { MunicipalSeal, Wordmark } from './ui.jsx'
 import '../clarity-pages.css'
+import { accountingOfficeRoutes, isAccountingAdmin } from '../accounting-workspace.js'
+
+const ACCOUNTING_OFFICE_NAV = [
+  { key: 'officeQueue', to: accountingOfficeRoutes.queue, icon: 'custodyLog', label: 'Office queue' },
+  { key: 'officeDocuments', to: '/documents?scope=office', icon: 'history', label: 'Office documents' },
+  { key: 'officeAnalytics', to: accountingOfficeRoutes.analytics, icon: 'coa', label: 'Office analytics' },
+  { key: 'officeLookup', to: accountingOfficeRoutes.lookup, icon: 'scan', label: 'Folder lookup' },
+  { key: 'requests', to: '/requests', icon: 'requests', label: 'Requests' },
+  { key: 'checklists', to: '/checklists', icon: 'checklist', label: 'Office checklists' },
+]
 
 function BrandLockup({ variant = 'header', officeTitle = 'SmartFlow' }) {
   if (variant === 'nav') {
@@ -102,13 +112,19 @@ const PHONE_MENU = {
   admin: ['documents', 'requests', 'checklists', 'users', 'offices', 'thresholds', 'qrMonitor', 'system'],
 }
 
-function PhoneNav({ home, role, pendingSignups, pendingRequests, menuOpen, setMenuOpen }) {
-  const { pathname, hash } = useLocation()
+export function PhoneNav({ home, role, accounting = false, pendingSignups, pendingRequests, menuOpen, setMenuOpen }) {
+  const { pathname, hash, search } = useLocation()
+  const officeDocuments = accounting && pathname === '/documents' && new URLSearchParams(search).get('scope') === 'office'
   const tabs = (PHONE_TABS[role] || PHONE_TABS.staff).map((tab) => ({
     ...tab,
     to: tab.to || home,
   }))
-  const menu = (PHONE_MENU[role] || PHONE_MENU.staff).map((key) => ({ key, ...PHONE_ITEMS[key] }))
+  const menuGroups = accounting ? [
+    { title: 'Accounting office', items: ACCOUNTING_OFFICE_NAV },
+    { title: 'Municipal records', items: [{ key: 'documents', ...PHONE_ITEMS.documents }] },
+    { title: 'Settings', items: ['users', 'offices', 'thresholds', 'qrMonitor', 'system'].map(key => ({ key, ...PHONE_ITEMS[key] })) },
+  ] : [{ title: '', items: (PHONE_MENU[role] || PHONE_MENU.staff).map((key) => ({ key, ...PHONE_ITEMS[key] })) }]
+  const menu = menuGroups.flatMap(group => group.items)
   const menuActive = menuOpen || menu.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
   const pendingItems = (pendingRequests || 0) + (role === 'admin' ? pendingSignups : 0)
 
@@ -168,12 +184,19 @@ function PhoneNav({ home, role, pendingSignups, pendingRequests, menuOpen, setMe
           <div className="menu-sheet__panel">
             <div className="menu-sheet__handle" aria-hidden />
             <p className="menu-sheet__title">Menu</p>
-            <div className="menu-sheet__grid">
-              {menu.map((item) => (
+            {menuGroups.map((group) => <section key={group.title} className="menu-sheet__section" aria-label={group.title || 'Menu destinations'}>
+              {group.title ? <h2 className="menu-sheet__section-title">{group.title}</h2> : null}
+              <div className="menu-sheet__grid">
+              {group.items.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  className={({ isActive }) => `menu-sheet__item${isActive ? ' active' : ''}`}
+                  className={({ isActive }) => {
+                    const active = accounting && pathname === '/documents' && ['documents', 'officeDocuments'].includes(item.key)
+                      ? item.key === 'officeDocuments' ? officeDocuments : !officeDocuments
+                      : isActive
+                    return `menu-sheet__item${active ? ' active' : ''}`
+                  }}
                 >
                   <span className="nav-icon-wrap">
                     <SfIcon name={item.icon} size={22} />
@@ -183,7 +206,8 @@ function PhoneNav({ home, role, pendingSignups, pendingRequests, menuOpen, setMe
                   <span>{item.label}</span>
                 </NavLink>
               ))}
-            </div>
+              </div>
+            </section>)}
           </div>
         </div>
       ) : null}
@@ -196,10 +220,13 @@ export default function Layout() {
   const revision = useLiveRefresh()
   const { user, smartflow } = useAuth()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const home = homePath(user?.role)
   const isAdmin = user?.role === 'admin'
   const isHead = user?.role === 'head'
+  const accounting = isAccountingAdmin(user)
+  const officeDocuments = accounting && pathname === '/documents' && new URLSearchParams(search).get('scope') === 'office'
+  const shellTitle = accounting ? 'Accounting Head / Admin' : isAdmin ? 'Municipal Admin' : (user?.office_name || 'SmartFlow')
   const [q, setQ] = useState('')
   const [pendingSignups, setPendingSignups] = useState(0)
   const [pendingRequests, setPendingRequests] = useState(null)
@@ -268,12 +295,12 @@ export default function Layout() {
         <div className="topbar__who">
           <div className="topbar__brand">
             <BrandLockup
-              officeTitle={isAdmin ? 'Municipal Admin' : (user?.office_name || 'SmartFlow')}
+              officeTitle={shellTitle}
             />
           </div>
-          <h1 className="sr-only mobile-only">{isAdmin ? 'Municipal Admin' : user?.office_name}</h1>
+          <h1 className="sr-only mobile-only">{shellTitle}</h1>
           <div className="topbar__welcome desktop-only">
-            <h1>{isAdmin ? 'Municipal Admin' : user?.office_name}</h1>
+            <h1>{shellTitle}</h1>
             {user?.name ? <p className="muted topbar__user">{user.name}</p> : null}
           </div>
         </div>
@@ -308,10 +335,10 @@ export default function Layout() {
         </div>
       </header>
       <nav className="nav nav--desktop" aria-label="Primary">
-        {SHARED_NAV.filter((item) => (!item.adminOnly || isAdmin) && (!item.managerOnly || isAdmin || isHead) && (item.to === '/scan' ? !isAdmin : !item.clerkOnly || user?.role === 'staff')).map((item) => {
+        {SHARED_NAV.filter((item) => (!item.adminOnly || isAdmin) && (!item.managerOnly || isAdmin || isHead) && (item.to === '/scan' ? !isAdmin : !item.clerkOnly || user?.role === 'staff') && !(accounting && ['/requests', '/checklists'].includes(item.to))).map((item) => {
           const to = item.to ?? home
           return (
-            <NavLink key={item.icon + to} to={to} end={item.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavLink key={item.icon + to} to={to} end={item.end} className={({ isActive }) => (isActive && !(officeDocuments && item.to === '/documents') ? 'active' : '')}>
               <SfIcon name={item.icon} />
               {item.desktop}
               {item.to === '/requests' && pendingRequests > 0 ? <span className="nav-count">{pendingRequests}</span> : null}
@@ -324,6 +351,13 @@ export default function Layout() {
             Analytics
           </NavLink>
         ) : null}
+        {accounting ? <div className="nav-accounting-office" role="group" aria-label="Accounting office">
+          <p className="nav-section">Accounting office</p>
+          {ACCOUNTING_OFFICE_NAV.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => (item.key === 'officeDocuments' ? officeDocuments : isActive) ? 'active' : ''}>
+            <SfIcon name={item.icon} />{item.label}
+            {item.key === 'requests' && pendingRequests > 0 ? <span className="nav-count">{pendingRequests}</span> : null}
+          </NavLink>)}
+        </div> : null}
         {isAdmin ? (
           <div className="nav-administration">
             {ADMIN_NAV.map((item) => (
@@ -345,6 +379,7 @@ export default function Layout() {
       <PhoneNav
         home={home}
         role={user?.role}
+        accounting={accounting}
         pendingSignups={pendingSignups}
         pendingRequests={pendingRequests}
         menuOpen={menuOpen}

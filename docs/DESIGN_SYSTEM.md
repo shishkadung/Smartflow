@@ -1,5 +1,7 @@
 # SmartFlow Design System
 
+**27 October Accounting Head/Admin workspace:** use one account and the current navy/slate visual language. Group its Accounting office queue, analytics, office Documents, read-only lookup, Requests and Office checklists separately from municipal monitoring and management links. Preserve desktop Dashboard → Custody reports priority, shared admin frame and regular aligned settings links; keep Home/History/Reports/Alerts/Menu and top-right Profile on phones. Reuse the existing Head views with Accounting titles/context instead of creating a role-switch screen. Office and municipal Documents must remain visibly distinct and retain scope through folder links. This extends the accepted navigation for the combined Accounting account; Staff and other-office Head navigation remain unchanged. See the workspace guide.
+
 **25 October workflow feedback repairs:** web keeps the accepted layout while adding exact-ID request linking, independent restricted/failed QR exception feedback, native History anchors, associated form labels and consistent Profile/Offices retry/stale states. Android keeps the current composition while distinguishing Route complete from explicit Filed evidence, showing unavailable checklists with Retry and making forced-password sign-out failure visible. Superseded History lookups cannot replace the selected folder. See the implementation evidence; normal/enlarged renderer evidence is separate from browser/device UAT.
 
 Context snapshot: **15 October 2026**. Covers the React web portal and Flutter mobile app.

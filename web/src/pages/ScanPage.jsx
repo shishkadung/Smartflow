@@ -13,6 +13,7 @@ import DestinationCorrection from '../components/DestinationCorrection.jsx'
 import FolderHandoff from '../components/FolderHandoff.jsx'
 import { preferredForwardDestination, recordConfirmedFiling, recordConfirmedReceipt, saveCustodyAndRefresh } from '../custody-actions.js'
 import { useFolderFiling } from '../components/FolderFiling.jsx'
+import { isAccountingAdmin, officeWorkspaceDocumentsPath } from '../accounting-workspace.js'
 
 function officeShort(name) {
   const text = String(name || '').trim()
@@ -63,6 +64,7 @@ export default function ScanPage() {
   const { requestReceipt, receiptDialog } = useFolderReceipt()
   const { requestFiling, filingDialog } = useFolderFiling()
   const { user, smartflow } = useAuth()
+  const accountingLookup = isAccountingAdmin(user)
   const [params] = useSearchParams()
   const [raw, setRaw] = useState(params.get('id') || '')
   const [recent, setRecent] = useState(() => loadRecentDocs(user.id))
@@ -387,7 +389,7 @@ export default function ScanPage() {
       {receiptDialog}
       {filingDialog}
       <Overview
-        title="Scan"
+        title={accountingLookup ? 'Folder lookup' : 'Scan'}
       />
       {camNote ? <p className="hint" role="status">{camNote}</p> : null}
       <div className={`scan-layout${doc ? ' scan-layout--resolved' : ' scan-layout--solo'}`}>
@@ -436,7 +438,7 @@ export default function ScanPage() {
           {/* Off-screen host for html5-qrcode file decode (must stay in DOM). */}
           <div id="sf-file-reader" className="sf-file-reader" aria-hidden />
 
-          <p className="muted scan-lookup__hint">Keep the physical folder with you. Looking it up does not record a handoff.</p>
+          <p className="muted scan-lookup__hint">{accountingLookup ? 'Monitoring only. Look up a tracking ID or QR label to review the folder; office staff record physical handoffs.' : 'Keep the physical folder with you. Looking it up does not record a handoff.'}</p>
         </section>
         {doc ? (
         <section className="card sf-life__panel scan-result" aria-label="Folder and next action">
@@ -474,7 +476,7 @@ export default function ScanPage() {
                 <dl className="document-meta"><div><dt>Reference</dt><dd>{doc.reference_no || '—'}</dd></div><div><dt>Origin office</dt><dd>{doc.origin_office_name}</dd></div></dl>
                 <FolderContentsSummary document={doc} />
               </details>
-              <Link className="btn-ghost" to={`/documents?id=${encodeURIComponent(doc.id)}`}>Open the full record</Link>
+              <Link className="btn-ghost" to={officeWorkspaceDocumentsPath(accountingLookup ? user : null, { id: doc.id })}>Open the full record</Link>
             </div>
         </section>
         ) : null}

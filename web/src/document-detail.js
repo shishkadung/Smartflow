@@ -1,7 +1,7 @@
 import { smartflow } from './api.js'
 
-export async function loadDocumentDetail(id, municipal, source = smartflow) {
-  try { return await source.officeDocuments(id, municipal ? { scope: 'municipal' } : {}) }
+export async function loadDocumentDetail(id, municipal, source = smartflow, ownOffice = false) {
+  try { return await source.officeDocuments(id, municipal ? { scope: 'municipal' } : ownOffice ? { scope: 'office' } : {}) }
   catch (error) {
     if (municipal || error.status !== 404) throw error
     // Existing authenticated tracking access stays read-only outside this office's tray.

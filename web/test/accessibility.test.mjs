@@ -24,7 +24,7 @@ test('the first Tab stop lets keyboard users skip the navigation', async () => {
 
 test('phones keep a level-one heading even though the visible office heading is desktop-only', async () => {
   const layout = await read('components/Layout.jsx')
-  assert.match(layout, /<h1 className="sr-only mobile-only">\{isAdmin \? 'Municipal Admin' : user\?\.office_name\}<\/h1>/)
+  assert.match(layout, /<h1 className="sr-only mobile-only">\{shellTitle\}<\/h1>/)
   assert.equal([...layout.matchAll(/<h1[ >]/g)].length, 2, 'one heading per breakpoint, each hidden at the other')
   const css = await read('index.css')
   assert.match(css, /\.desktop-only \{ display: none !important; \}/)

@@ -19,12 +19,12 @@ class PageLoadBoundary extends Component {
   }
 }
 
-export default function RoutePage({ page: Page }) {
+export default function RoutePage({ page: Page, pageProps }) {
   const { pathname } = useLocation()
   return (
     <PageLoadBoundary key={pathname}>
       <Suspense fallback={<LifeSkeleton label="Loading page" />}>
-        <Page />
+        <Page {...pageProps} />
       </Suspense>
     </PageLoadBoundary>
   )

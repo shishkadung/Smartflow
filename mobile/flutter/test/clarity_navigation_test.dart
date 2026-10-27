@@ -552,6 +552,7 @@ void main() {
       expect(find.text('Administration'), findsOneWidget);
       expect(find.text('Users'), findsNothing);
       await _capture(tester, 'menu');
+        await tester.ensureVisible(find.text('Administration'));
       await tester.tap(find.text('Administration'));
       await tester.pumpAndSettle();
       expect(find.text('Users'), findsOneWidget);

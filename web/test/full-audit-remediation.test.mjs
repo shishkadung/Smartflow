@@ -6,6 +6,7 @@ import { transformWithOxc } from 'vite'
 import { reportPeriodBounds } from '../src/tracking.js'
 import { reportPeriodQuery, reportViewFromSearch, reportViewParams } from '../src/report-navigation.js'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../src/scoped-read.js'
+import { isAccountingAdmin, officeWorkspaceDocumentsPath } from '../src/accounting-workspace.js'
 
 // Run actual page effects and callbacks with synthetic reads, without HTTP or
 // storage. Shared components stay as element markers; page state is unchanged.
@@ -49,6 +50,7 @@ async function page(name, auth, query = '', folder = 'pages') {
     clerkScanActions: () => ({ canIn: false, canOut: false }), statTone: () => '',
     loadRecentDocs: () => [], rememberRecentDoc: () => [], clearRecentDocs: () => [], readClipboardText: async () => ({ error: 'Clipboard is empty.' }),
     reportPeriodBounds, reportPeriodQuery, reportViewFromSearch, reportViewParams, beginScopedRead, failScopedRead, scopedReadView,
+    isAccountingAdmin, officeWorkspaceDocumentsPath,
   }
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) {
     for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry

@@ -8,9 +8,10 @@ import 'sf_widgets.dart';
 
 /// Keep the daily physical-folder workflow and pending requests in sight.
 class HomeFolderActions extends StatefulWidget {
-  const HomeFolderActions({super.key, this.overview});
+  const HomeFolderActions({super.key, this.overview, this.homeRoute});
 
   final Widget? overview;
+  final String? homeRoute;
   @override
   State<HomeFolderActions> createState() => _HomeFolderActionsState();
 }
@@ -52,7 +53,7 @@ class _HomeFolderActionsState extends State<HomeFolderActions>
   @override
   Widget build(BuildContext context) {
     final role = context.watch<AuthProvider>().user!.role;
-    final home = '/$role';
+    final home = widget.homeRoute ?? '/$role';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

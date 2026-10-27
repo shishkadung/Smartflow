@@ -7,10 +7,11 @@ import { LifeEmpty, LifeSkeleton, Overview, Segmented, WorkCard } from '../compo
 import { HomeActivity, HomeMetrics, HomeTaskLinks, HomeUpdated } from '../components/HomeWorkspace.jsx'
 import { QUEUE_PAGE_SIZE, filterQueue, queueCounts, queueState, waitLabel } from '../head-queue.js'
 import { scrollBehavior } from '../motion.js'
+import { officeWorkspaceDocumentsPath } from '../accounting-workspace.js'
 
 const emptyQueue = []
 
-export default function HeadHomePage() {
+export default function HeadHomePage({ accountingOffice = false } = {}) {
   const revision = useLiveRefresh()
   const { user, smartflow } = useAuth()
   const [data, setData] = useState(null)
@@ -30,10 +31,10 @@ export default function HeadHomePage() {
     return () => { cancelled = true }
   }, [user.office_id, revision, retry, smartflow])
 
-  return <HeadDashboardContent data={data} error={error} loading={loading} updated={updated} onRetry={() => setRetry((value) => value + 1)} />
+  return <HeadDashboardContent data={data} error={error} loading={loading} updated={updated} accountingOffice={accountingOffice} officeUser={user} onRetry={() => setRetry((value) => value + 1)} />
 }
 
-export function HeadDashboardContent({ data, error, loading, updated = null, onRetry }) {
+export function HeadDashboardContent({ data, error, loading, updated = null, onRetry, accountingOffice = false, officeUser }) {
   const navigate = useNavigate()
   const { hash } = useLocation()
   const [filter, setFilter] = useState('active')
@@ -60,11 +61,12 @@ export function HeadDashboardContent({ data, error, loading, updated = null, onR
   const choose = (setter) => (value) => { setter(value); setLimit(QUEUE_PAGE_SIZE) }
   const showAll = () => { setFilter('all'); setQuery(''); setLimit(QUEUE_PAGE_SIZE) }
   const searchEverywhere = () => { setFilter('all'); setLimit(QUEUE_PAGE_SIZE) }
+  const documentsPath = (filters) => officeWorkspaceDocumentsPath(accountingOffice ? officeUser : null, filters)
 
   return (
     <div className="sf-life home-dashboard">
       <Overview
-        title="Dashboard"
+        title={accountingOffice ? 'Office queue' : 'Dashboard'}
       />
       {error ? <div className="error" role="alert">
         <strong>{data ? 'Refresh failed' : 'Dashboard unavailable'}</strong>
@@ -74,7 +76,7 @@ export function HeadDashboardContent({ data, error, loading, updated = null, onR
       </div> : null}
       {data ? <HomeMetrics items={[
         { label: 'In office', value: stats.in_office, detail: 'Current custody' },
-        { label: 'Overdue', value: stats.overdue, detail: Number(stats.overdue) > 0 ? 'Needs follow-up · view' : 'Needs follow-up', alert: true, ...(Number(stats.overdue) > 0 ? { to: '/documents?overdue=1' } : {}) },
+        { label: 'Overdue', value: stats.overdue, detail: Number(stats.overdue) > 0 ? 'Needs follow-up · view' : 'Needs follow-up', alert: true, ...(Number(stats.overdue) > 0 ? { to: documentsPath({ overdue: '1' }) } : {}) },
         { label: 'Avg hours', value: stats.avg_hours, detail: 'Processing time' },
       ]} /> : null}
       <HomeTaskLinks />
@@ -148,7 +150,7 @@ export function HeadDashboardContent({ data, error, loading, updated = null, onR
                   pill={pill}
                   tone={tone}
                   verb="Open"
-                  onOpen={() => navigate(`/documents?id=${encodeURIComponent(docId)}`)}
+                  onOpen={() => navigate(documentsPath({ id: docId }))}
                 />
               )
             })}
@@ -163,7 +165,7 @@ export function HeadDashboardContent({ data, error, loading, updated = null, onR
         ) : null}
       </div>
       : null}
-      {data ? <HomeActivity title="Staff activity today" rows={recent} limit={6} onOpen={(id) => navigate(`/documents?id=${encodeURIComponent(id)}`)} /> : null}
+      {data ? <HomeActivity title="Staff activity today" rows={recent} limit={6} onOpen={(id) => navigate(documentsPath({ id }))} /> : null}
       {data ? <HomeUpdated at={updated} failed={Boolean(error)} /> : null}
     </div>
   )

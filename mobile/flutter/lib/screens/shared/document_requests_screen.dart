@@ -547,7 +547,10 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
       final id = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
-        builder: (_) => RequestFolderPicker(request: req),
+        builder: (_) => RequestFolderPicker(
+          request: req,
+          officeOnly: widget.homeRoute == '/admin/accounting',
+        ),
       );
       if (!mounted || id == null || identity != _identity || auth.loggingOut) {
         return;
@@ -650,7 +653,9 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
       final id = Uri.encodeQueryComponent(
         req['related_document_id'].toString(),
       );
-      final scope = user.role == 'admin' ? '&scope=municipal' : '';
+      final scope = user.role == 'admin' && widget.homeRoute != '/admin/accounting'
+          ? '&scope=municipal'
+          : '';
       await context.push(
         '${widget.homeRoute}/documents?id=$id$scope',
         extra: {'fromRequest': true},
@@ -1497,8 +1502,9 @@ class _RequestHistoryEntry extends StatelessWidget {
 }
 
 class RequestFolderPicker extends StatefulWidget {
-  const RequestFolderPicker({super.key, required this.request});
+  const RequestFolderPicker({super.key, required this.request, this.officeOnly = false});
   final Map<String, dynamic> request;
+  final bool officeOnly;
   @override
   State<RequestFolderPicker> createState() => _RequestFolderPickerState();
 }
@@ -1554,7 +1560,7 @@ class _RequestFolderPickerState extends State<RequestFolderPicker> {
     });
     try {
       final auth = context.read<AuthProvider>();
-      final data = auth.user!.role == 'admin'
+      final data = auth.user!.role == 'admin' && !widget.officeOnly
           ? await auth.api.municipalDocuments()
           : await auth.api.officeDocuments();
       if (!mounted) return;

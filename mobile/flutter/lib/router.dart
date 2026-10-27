@@ -111,6 +111,10 @@ GoRouter createRouter(AuthProvider auth) {
       }
 
       if (role == 'admin') {
+        if (loc.startsWith('/admin/accounting') &&
+            !auth.user!.canManageAccountingOffice) {
+          return '/admin';
+        }
         if (loc == '/staff/scan') return '/admin/scan';
         if (loc.startsWith('/staff')) {
           return '/admin';
@@ -334,6 +338,82 @@ GoRouter createRouter(AuthProvider auth) {
           GoRoute(
             path: '/admin',
             builder: (_, _) => _sessionScreen(auth, AdminDashboardScreen()),
+          ),
+          GoRoute(
+            path: '/admin/accounting',
+            builder: (_, _) => _sessionScreen(
+              auth,
+              HeadDashboardScreen(routePrefix: '/admin/accounting'),
+            ),
+          ),
+          GoRoute(
+            path: '/admin/accounting/queue',
+            builder: (_, state) => _sessionScreen(
+              auth,
+              HeadQueueScreen(
+                routePrefix: '/admin/accounting',
+                initialFilter: HeadQueueScreen.parseFilter(
+                  (state.extra as Map?)?['filter']?.toString(),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/admin/accounting/analytics',
+            builder: (_, _) => _sessionScreen(
+              auth,
+              HeadAnalyticsScreen(routePrefix: '/admin/accounting'),
+            ),
+          ),
+          GoRoute(
+            path: '/admin/accounting/documents',
+            builder: (_, state) => _sessionScreen(
+              auth,
+              DocumentsScreen(
+                homeRoute: '/admin/accounting',
+                initialDocumentId: state.uri.queryParameters['id'],
+                fromRequest: (state.extra as Map?)?['fromRequest'] == true,
+                initialTray: state.uri.queryParameters['tray'],
+                initialOverdue: state.uri.queryParameters['overdue'] == '1',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/admin/accounting/scan',
+            builder: (_, _) => _sessionScreen(
+              auth,
+              ScannerScreen(homeRoute: '/admin/accounting'),
+            ),
+          ),
+          GoRoute(
+            path: '/admin/accounting/register',
+            redirect: (_, _) => '/admin/accounting',
+          ),
+          GoRoute(
+            path: '/admin/accounting/requests',
+            builder: (_, state) => _sessionScreen(
+              auth,
+              DocumentRequestsScreen(
+                homeRoute: '/admin/accounting',
+                initialRequestId: int.tryParse(
+                  state.uri.queryParameters['id'] ?? '',
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/admin/accounting/checklists',
+            builder: (_, _) => _sessionScreen(auth, OfficeChecklistsScreen()),
+          ),
+          GoRoute(
+            path: '/admin/accounting/history',
+            builder: (_, state) => _sessionScreen(
+              auth,
+              StaffHistoryScreen(
+                initialDocumentId: (state.extra as Map?)?['documentId']?.toString(),
+                monitorOnly: true,
+              ),
+            ),
           ),
           GoRoute(
             path: '/admin/documents',

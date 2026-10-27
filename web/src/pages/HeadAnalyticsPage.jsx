@@ -6,8 +6,9 @@ import { useAuth } from '../auth.jsx'
 import { LifeEmpty, LifeSkeleton, Overview, statTone } from '../components/ui.jsx'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../scoped-read.js'
 import { reportPeriodBounds } from '../tracking.js'
+import { officeWorkspaceDocumentsPath } from '../accounting-workspace.js'
 
-export default function HeadAnalyticsPage() {
+export default function HeadAnalyticsPage({ accountingOffice = false } = {}) {
   const revision = useLiveRefresh()
   const { user, smartflow } = useAuth()
   const [month, setMonth] = useState(() => reportPeriodBounds().maxMonth)
@@ -28,10 +29,10 @@ export default function HeadAnalyticsPage() {
     return () => { cancelled = true }
   }, [user.office_id, month, revision, key, retry, smartflow])
 
-  return <HeadAnalyticsContent user={user} month={month} onMonth={setMonth} data={data} error={error} loading={loading} onRetry={() => setRetry(value => value + 1)} />
+  return <HeadAnalyticsContent user={user} month={month} onMonth={setMonth} data={data} error={error} loading={loading} accountingOffice={accountingOffice} onRetry={() => setRetry(value => value + 1)} />
 }
 
-export function HeadAnalyticsContent({ user, month, onMonth, data, error, loading, onRetry }) {
+export function HeadAnalyticsContent({ user, month, onMonth, data, error, loading, onRetry, accountingOffice = false }) {
   const stats = data?.stats || {}
   const slow = data?.slow_documents || []
   const onTime = stats.on_time_percent ?? 0
@@ -41,7 +42,7 @@ export function HeadAnalyticsContent({ user, month, onMonth, data, error, loadin
   return (
     <div className="sf-life">
       <Overview
-        title="Analytics"
+        title={accountingOffice ? 'Office analytics' : 'Analytics'}
         actions={!error ? <button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>Refresh analytics</button> : null}
       />
       <label className="field analytics-month">
@@ -80,7 +81,7 @@ export function HeadAnalyticsContent({ user, month, onMonth, data, error, loadin
                   <Link
                     key={d.document_id}
                     className="alert-log__row"
-                    to={`/documents?id=${encodeURIComponent(d.document_id || '')}`}
+                    to={officeWorkspaceDocumentsPath(accountingOffice ? user : null, { id: d.document_id || '' })}
                   >
                     <div className="alert-log__main">
                       <strong>{d.document_id}</strong>

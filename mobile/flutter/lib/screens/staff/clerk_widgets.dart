@@ -71,7 +71,8 @@ Future<void> showSfRoleMoreSheet(
   int pendingSignups = 0,
   int pendingRequests = 0,
 }) {
-  final role = context.read<AuthProvider>().user?.role ?? 'staff';
+  final user = context.read<AuthProvider>().user;
+  final role = user?.role ?? 'staff';
   final helpPage = sfHelpPageForPath(GoRouterState.of(context).uri.path);
   final requestsRoute = switch (role) {
     'head' => '/head/requests',
@@ -95,7 +96,9 @@ Future<void> showSfRoleMoreSheet(
   final documents = SfMoreDestination(
     icon: Icons.folder_open_rounded,
     title: 'Documents',
-    route: '/$role/documents',
+    route: role == 'admin'
+        ? '/admin/documents?scope=municipal'
+        : '/$role/documents',
   );
 
   late final List<SfMoreDestination> destinations;
@@ -126,12 +129,97 @@ Future<void> showSfRoleMoreSheet(
     case 'admin':
       subtitle = '';
       destinations = [
-        documents,
-        requests,
-        const SfMoreDestination(
-          icon: Icons.checklist_rounded,
-          title: 'Office checklists',
-          route: '/admin/checklists',
+        if (user?.canManageAccountingOffice == true)
+          SfMoreDestination(
+            icon: Icons.account_balance_outlined,
+            title: 'Accounting office',
+            subtitle: 'Office dashboard, queue and daily work',
+            onTap: () => showSfMoreSheet(
+              context,
+              title: 'Accounting office',
+              subtitle: 'Your office · physical handoffs are recorded by staff.',
+              destinations: [
+                const SfMoreDestination(
+                  icon: SfIcons.headHome,
+                  title: 'Dashboard',
+                  route: '/admin/accounting',
+                ),
+                const SfMoreDestination(
+                  icon: SfIcons.headQueue,
+                  title: 'Queue',
+                  route: '/admin/accounting/queue',
+                ),
+                const SfMoreDestination(
+                  icon: Icons.folder_open_rounded,
+                  title: 'Office documents',
+                  subtitle: 'Incoming and office folders',
+                  route: '/admin/accounting/documents',
+                ),
+                const SfMoreDestination(
+                  icon: SfIcons.headAnalytics,
+                  title: 'Analytics',
+                  route: '/admin/accounting/analytics',
+                ),
+                const SfMoreDestination(
+                  icon: SfIcons.clerkScan,
+                  title: 'Folder lookup',
+                  subtitle: 'QR or tracking ID · read-only',
+                  route: '/admin/accounting/scan',
+                ),
+                SfMoreDestination(
+                  icon: Icons.inbox_outlined,
+                  title: 'Requests',
+                  route: '/admin/accounting/requests',
+                  badge: pendingRequests > 0 ? pendingRequests : null,
+                ),
+                const SfMoreDestination(
+                  icon: Icons.checklist_rounded,
+                  title: 'Office checklists',
+                  route: '/admin/accounting/checklists',
+                ),
+              ],
+            ),
+          )
+        else ...[
+          requests,
+          const SfMoreDestination(
+            icon: Icons.checklist_rounded,
+            title: 'Office checklists',
+            route: '/admin/checklists',
+          ),
+        ],
+        SfMoreDestination(
+          icon: Icons.public_outlined,
+          title: 'Municipal monitoring',
+          subtitle: 'Folders, custody reports and audit',
+          onTap: () => showSfMoreSheet(
+            context,
+            title: 'Municipal monitoring',
+            subtitle: 'Across municipal offices · read-only custody.',
+            destinations: [
+              documents,
+              const SfMoreDestination(
+                icon: SfIcons.clerkHistory,
+                title: 'History',
+                route: '/admin/history',
+              ),
+              const SfMoreDestination(
+                icon: SfIcons.adminCoaSummary,
+                title: 'Custody reports',
+                route: '/admin/reports',
+              ),
+              const SfMoreDestination(
+                icon: SfIcons.clerkAlerts,
+                title: 'Alerts',
+                route: '/admin/alerts',
+              ),
+              const SfMoreDestination(
+                icon: SfIcons.clerkScan,
+                title: 'QR monitor',
+                route: '/admin/qr-monitor',
+              ),
+            ],
+          ),
         ),
         SfMoreDestination(
           icon: Icons.settings_outlined,
@@ -157,11 +245,6 @@ Future<void> showSfRoleMoreSheet(
                 icon: Icons.tune_rounded,
                 title: 'Alert time limits',
                 route: '/admin/thresholds',
-              ),
-              const SfMoreDestination(
-                icon: SfIcons.clerkScan,
-                title: 'QR monitor',
-                route: '/admin/qr-monitor',
               ),
               const SfMoreDestination(
                 icon: SfIcons.adminSystem,
@@ -252,6 +335,7 @@ String sfPageBackFallback(String path, String? role) {
   final home = sfRoleHomeRoute(role);
 
   if (path.startsWith('/admin')) {
+    if (path.startsWith('/admin/accounting/')) return '/admin/accounting';
     if (path == '/admin/thresholds' ||
         path == '/admin/system' ||
         path == '/admin/qr-monitor') {

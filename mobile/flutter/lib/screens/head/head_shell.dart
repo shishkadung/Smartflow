@@ -124,7 +124,9 @@ class _HeadShellState extends State<HeadShell> with LiveRefresh<HeadShell> {
 // ─── Home ───────────────────────────────────────────────────────────────────
 
 class HeadDashboardScreen extends StatefulWidget {
-  const HeadDashboardScreen({super.key});
+  const HeadDashboardScreen({super.key, this.routePrefix = '/head'});
+
+  final String routePrefix;
 
   @override
   State<HeadDashboardScreen> createState() => _HeadDashboardScreenState();
@@ -142,6 +144,10 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
   bool _loading = true;
   bool _loadInFlight = false;
   DateTime? _lastLoaded;
+  late final AuthProvider _auth;
+  late final Object _identity;
+
+  bool get _current => mounted && _auth.sessionIdentity == _identity;
 
   List<Map<String, dynamic>> get _overdueItems => _queue
       .where((q) => q['status_label'] == 'overdue')
@@ -153,6 +159,8 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
   @override
   void initState() {
     super.initState();
+    _auth = context.read<AuthProvider>();
+    _identity = _auth.sessionIdentity;
     _load();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowSfRoleTip(context);
@@ -160,22 +168,22 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
   }
 
   Future<void> _load({bool silent = false}) async {
-    if (!mounted ||
-        !context.read<AuthProvider>().isAuthenticated ||
+    if (!_current ||
+        !_auth.isAuthenticated ||
         _loadInFlight) {
       return;
     }
     _loadInFlight = true;
-    final oid = context.read<AuthProvider>().user!.officeId;
+    final oid = _auth.user!.officeId;
     setState(() {
       if (!silent) {
         _loading = true;
       }
     });
     try {
-      final api = context.read<AuthProvider>().api;
+      final api = _auth.api;
       final dash = await api.headDashboard(oid);
-      if (!mounted) return;
+      if (!_current) return;
       setState(() {
         _stats = dash['stats'] as Map<String, dynamic>?;
         _queue = (dash['queue'] as List<dynamic>? ?? [])
@@ -189,14 +197,14 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
         _lastLoaded = DateTime.now();
       });
     } on ApiException catch (e) {
-      if (mounted) {
+      if (_current) {
         setState(() {
           _error = e.message;
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (_current) {
         setState(() {
           _error = apiErrorMessage(e);
           _loading = false;
@@ -208,11 +216,11 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
   }
 
   void _openHistory(String docId) {
-    context.push('/head/documents?id=${Uri.encodeQueryComponent(docId)}');
+    context.push('${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}');
   }
 
   void _goQueue({String? filter}) {
-    context.go('/head/queue', extra: {'filter': ?filter});
+    context.go('${widget.routePrefix}/queue', extra: {'filter': ?filter});
   }
 
   @override
@@ -228,6 +236,8 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
           const SfHeadPageOverviewCard(screen: SfHeadScreen.home),
+          if (widget.routePrefix == '/admin/accounting')
+            const SfInfoBanner(text: 'Accounting office · monitoring only. Office staff record physical handoffs.'),
           const SizedBox(height: 16),
           if (_error != null) ...[
             SfErrorBanner(
@@ -243,6 +253,7 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
             const SizedBox(height: 12),
           ],
           HomeFolderActions(
+            homeRoute: widget.routePrefix,
             overview: _loading
                 ? const SfLoadingCard()
                 : s == null
@@ -257,7 +268,7 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
           ),
           SfSecondaryOutlineButton(
             label: 'Open office queue',
-            onPressed: () => context.go('/head/queue'),
+            onPressed: () => context.go('${widget.routePrefix}/queue'),
           ),
           if (!_loading && s != null) ...[
             if (_error == null &&
@@ -331,9 +342,10 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
 enum _HeadQueueSort { attention, hoursDesc, hoursAsc, idAsc }
 
 class HeadQueueScreen extends StatefulWidget {
-  const HeadQueueScreen({super.key, this.initialFilter});
+  const HeadQueueScreen({super.key, this.initialFilter, this.routePrefix = '/head'});
 
   final SfHeadQueueFilter? initialFilter;
+  final String routePrefix;
 
   static SfHeadQueueFilter? parseFilter(String? name) {
     switch (name) {
@@ -631,7 +643,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
   }
 
   void _openHistory(String docId) {
-    context.push('/head/documents?id=${Uri.encodeQueryComponent(docId)}');
+    context.push('${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}');
   }
 
   @override
@@ -647,6 +659,8 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
           const SfHeadPageOverviewCard(screen: SfHeadScreen.queue),
+          if (widget.routePrefix == '/admin/accounting')
+            const SfInfoBanner(text: 'Accounting office · monitoring only. Office staff record physical handoffs.'),
           if (_error != null) ...[
             const SizedBox(height: 12),
             SfErrorBanner(
@@ -1159,7 +1173,9 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
 // ─── Analytics ──────────────────────────────────────────────────────────────
 
 class HeadAnalyticsScreen extends StatefulWidget {
-  const HeadAnalyticsScreen({super.key});
+  const HeadAnalyticsScreen({super.key, this.routePrefix = '/head'});
+
+  final String routePrefix;
 
   @override
   State<HeadAnalyticsScreen> createState() => _HeadAnalyticsScreenState();
@@ -1176,22 +1192,28 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
   DateTime? _lastLoaded;
   int _request = 0;
   late String _month;
+  late final AuthProvider _auth;
+  late final Object _identity;
+
+  bool get _current => mounted && _auth.sessionIdentity == _identity;
 
   @override
   void initState() {
     super.initState();
+    _auth = context.read<AuthProvider>();
+    _identity = _auth.sessionIdentity;
     _month = DateFormat('yyyy-MM').format(DateTime.now());
     _load();
   }
 
   Future<void> _load({bool silent = false}) async {
-    if (!mounted ||
-        !context.read<AuthProvider>().isAuthenticated ||
+    if (!_current ||
+        !_auth.isAuthenticated ||
         (silent && _loading)) {
       return;
     }
     final request = ++_request;
-    final oid = context.read<AuthProvider>().user!.officeId;
+    final oid = _auth.user!.officeId;
     setState(() {
       if (!silent) {
         _loading = true;
@@ -1199,25 +1221,25 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
       _error = null;
     });
     try {
-      final data = await context.read<AuthProvider>().api.headAnalytics(
+      final data = await _auth.api.headAnalytics(
         oid,
         _month,
       );
-      if (!mounted || request != _request) return;
+      if (!_current || request != _request) return;
       setState(() {
         _data = data;
         _loading = false;
         _lastLoaded = DateTime.now();
       });
     } on ApiException catch (e) {
-      if (mounted && request == _request) {
+      if (_current && request == _request) {
         setState(() {
           _error = e.message;
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted && request == _request) {
+      if (_current && request == _request) {
         setState(() {
           _error = apiErrorMessage(e);
           _loading = false;
@@ -1235,13 +1257,13 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
       lastDate: now,
       initialDatePickerMode: DatePickerMode.year,
     );
-    if (picked == null || !mounted) return;
+    if (picked == null || !_current) return;
     setState(() => _month = DateFormat('yyyy-MM').format(picked));
     await _load();
   }
 
   void _openHistory(String docId) {
-    context.push('/head/documents?id=${Uri.encodeQueryComponent(docId)}');
+    context.push('${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}');
   }
 
   @override
@@ -1279,6 +1301,8 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
             screen: SfHeadScreen.analytics,
             compact: true,
           ),
+          if (widget.routePrefix == '/admin/accounting')
+            const SfInfoBanner(text: 'Accounting office · monitoring only. Office staff record physical handoffs.'),
           if (_error != null) ...[
             const SizedBox(height: 12),
             SfErrorBanner(
@@ -1333,7 +1357,7 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
               label: 'Open overdue in queue',
               icon: SfIcons.headQueueActive,
               onPressed: () =>
-                  context.go('/head/queue', extra: {'filter': 'overdue'}),
+                  context.go('${widget.routePrefix}/queue', extra: {'filter': 'overdue'}),
             ),
           ],
           const SizedBox(height: 16),
