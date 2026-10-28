@@ -731,6 +731,6 @@ a.workspace-metric:focus-visible { outline: 3px solid #93b4ec; outline-offset: 3
 @media (min-width: 900px) {
   .scan-layout.scan-layout--solo {
     display: block;
-    max-width: 640px;
+    max-width: none;
   }
 }
