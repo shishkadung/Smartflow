@@ -209,7 +209,7 @@
 }
 
 /* Desktop workspaces use the width their content needs. */
-.app-shell .main > :is(.document-page, .requests-page, .history-page, .alerts-page, .profile-page, .register-page) { max-width: 1440px; }
+.app-shell .main > :is(.document-page, .requests-page, .history-page, .alerts-page, .profile-page, .register-page, .checklists-page, .analytics-page) { max-width: 1440px; }
 .app-shell .main > .thresholds-page { max-width: 1040px; }
 .app-shell .main > .system-page { max-width: 960px; }
 .app-shell .main > .scan-page { max-width: 760px; margin-inline: 0; }

@@ -653,7 +653,12 @@ a.workspace-metric:hover { color: var(--sf-blue); }
 .folder-checklists__list li { display: flex; align-items: center; gap: 8px; }
 .folder-checklists__list li > .btn-secondary { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: left; }
 .folder-checklists__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.checklists-page__panel { max-width: 760px; }
+.checklists-page__panel { max-width: 1040px; }
+@media (min-width: 1000px) {
+  .checklists-page__panel { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 36px; align-items: start; }
+  .checklists-page__panel > :not(fieldset) { grid-column: 1; }
+  .checklists-page__panel > fieldset { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
+}
 .checklists-page__office { margin: 0 0 12px; font-weight: 650; }
 .checklists-page__panel .folder-checklists { margin: 18px 0; }
 .field-error { margin: 4px 0 0; color: var(--sf-red); font-size: 12px; }

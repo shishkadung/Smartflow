@@ -40,7 +40,7 @@ export function HeadAnalyticsContent({ user, month, onMonth, data, error, loadin
   const delayed = stats.delayed_percent ?? 0
 
   return (
-    <div className="sf-life">
+    <div className="sf-life analytics-page">
       <Overview
         title={accountingOffice ? 'Office analytics' : 'Analytics'}
         actions={!error ? <button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>Refresh analytics</button> : null}
