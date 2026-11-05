@@ -65,7 +65,7 @@ void main() {
       expect(find.text('Awaiting admin'), findsNothing);
       expect(find.text('Request recorded'), findsNothing);
       expect(find.text('Pending'), findsNothing);
-      expect(find.text('Employee (Clerk)'), findsNothing);
+      expect(find.text('Staff (clerk)'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -86,7 +86,8 @@ void main() {
       },
     );
     expect(find.text('Pending admin approval'), findsOneWidget);
-    expect(find.text('Awaiting admin'), findsOneWidget);
+    expect(find.text('AWAITING APPROVAL'), findsOneWidget);
+    expect(find.text('Awaiting admin'), findsNothing);
     expect(find.text('Check your access request'), findsNothing);
     expect(tester.takeException(), isNull);
   });

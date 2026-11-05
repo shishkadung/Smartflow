@@ -59,7 +59,7 @@ String _accountRoleLine({required String role, required String officeCode}) {
     case 'head':
       return 'Department Head · $officeCode';
     default:
-      return 'Employee (Clerk) · $officeCode';
+      return 'Staff (clerk) · $officeCode';
   }
 }
 

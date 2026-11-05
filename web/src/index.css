@@ -2652,6 +2652,65 @@ body:has(.modal-root) { overflow: hidden; }
   font-size: 0.78rem;
   color: var(--sf-muted);
 }
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--sf-muted);
+}
+.signup-details {
+  margin: 12px 0 4px;
+  padding: 0;
+  border: 1px solid var(--sf-border);
+  border-radius: 8px;
+  background: #fff;
+}
+.signup-details > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sf-navy);
+}
+.signup-details[open] > summary { border-bottom: 1px solid var(--sf-border); }
+.signup-details > .field,
+.signup-details > .btn-ghost,
+.signup-details > .hint { margin-left: 12px; margin-right: 12px; }
+.signup-details > .field:first-of-type { margin-top: 12px; }
+.signup-details > .btn-ghost { margin-bottom: 12px; }
+.signup-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding: 0;
+}
+.signup-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--sf-muted);
+}
+.signup-steps li span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #eef2f7;
+  border: 1px solid var(--sf-border-strong);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.signup-steps li.is-done { color: var(--sf-green); }
+.signup-steps li.is-done span { background: #ecfdf3; border-color: #86d7a5; color: var(--sf-green); }
+.signup-steps li.is-current { color: var(--sf-navy); }
+.signup-steps li.is-current span { background: var(--sf-navy); border-color: var(--sf-navy); color: #fff; }
 .code-chip {
   display: inline-flex;
   align-items: center;
@@ -3019,7 +3078,7 @@ body:has(.modal-root) { overflow: hidden; }
     padding: 40px 28px;
     min-height: 100vh;
     min-height: 100dvh;
-    height: 100%;
+    height: auto;
     display: flex;
     align-items: center;
     justify-content: center;

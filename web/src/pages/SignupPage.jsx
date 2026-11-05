@@ -5,6 +5,12 @@ import { AuthShell, roleLabel } from '../components/ui.jsx'
 import { SfIcon } from '../icons.jsx'
 import { PASSWORDS_DO_NOT_MATCH, passwordsMatch } from '../password-rules.js'
 
+const ROLE_HINTS = {
+  staff: 'Records folder handoffs (register, IN, OUT) for your office.',
+  head: 'Monitors your office, decides requests and sets checklists. Does not record handoffs.',
+  admin: 'Manages accounts, offices and time limits for the whole municipality.',
+}
+
 function BackLink({ to = '/' }) {
   return (
     <Link className="auth-split__back" to={to}>
@@ -73,7 +79,7 @@ export default function SignupPage() {
       welcome="Join the portal"
       showPoints={false}
       grow
-      body="Request access for your municipal office. Sign-in works only after approval."
+      body="Request access for your municipal office."
       strap="Account request"
       title="Request access"
       note="Admin approval required"
@@ -87,7 +93,8 @@ export default function SignupPage() {
         </div>
         <div className="field">
           <label htmlFor="signup-user">Username</label>
-          <input id="signup-user" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
+          <input id="signup-user" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" aria-describedby="signup-user-hint" />
+          <p className="field-hint" id="signup-user-hint">3–50 characters: letters, numbers, dot, dash or underscore. No spaces.</p>
         </div>
         <div className="field">
           <label htmlFor="signup-email">Email</label>
@@ -146,11 +153,12 @@ export default function SignupPage() {
         </div>
         <div className="field">
           <label htmlFor="signup-role">Requested role</label>
-          <select id="signup-role" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="staff">Clerk / staff</option>
+          <select id="signup-role" value={role} onChange={(e) => setRole(e.target.value)} aria-describedby="signup-role-hint">
+            <option value="staff">Staff (clerk)</option>
             <option value="head">Department head</option>
-            <option value="admin">Municipal accountant / admin</option>
+            <option value="admin">Municipal accountant (admin)</option>
           </select>
+          <p className="field-hint" id="signup-role-hint">{ROLE_HINTS[role]}</p>
         </div>
         <button className="btn btn--navy" type="submit" disabled={loading}>
           {loading ? 'Submitting…' : 'Submit for approval'}
@@ -207,6 +215,18 @@ export function SignupPendingPage() {
 
   useEffect(() => { if (state?.code && state?.statusKey) refresh() }, [])
 
+  const statusFields = (
+    <>
+      <div className="field"><label htmlFor="status-code">Request code</label><input id="status-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" /></div>
+      <div className="field"><label htmlFor="status-key">Private status key</label><input id="status-key" type="password" value={statusKey} onChange={(e) => setStatusKey(e.target.value)} autoComplete="off" /></div>
+      {justSubmitted && statusKey ? <button type="button" className="btn-ghost" onClick={async () => {
+        try { await navigator.clipboard.writeText(statusKey); setStatusError(''); setNotice('Status key copied. Keep it private.') }
+        catch { setNotice(''); setStatusError('Could not copy the status key. Select and copy it from the field.') }
+      }}>Copy private status key</button> : null}
+    </>
+  )
+
+
   return (
     <AuthShell
       layout="split"
@@ -215,6 +235,7 @@ export function SignupPendingPage() {
       body={rejected ? 'You can correct your details and reapply with the same username.' : justSubmitted ? (state?.message || 'Your access request is awaiting review by the Municipal Accountant.') : 'Enter the request code and private status key you received to see whether your access was approved.'}
       strap={rejected ? 'Review your details' : justSubmitted ? 'Pending approval' : 'Access request'}
       title={rejected ? 'Request declined' : justSubmitted ? 'Request received' : 'Check access request'}
+      grow
       leading={<BackLink />}
     >
       <div className="form-card auth-split__form">
@@ -225,13 +246,20 @@ export function SignupPendingPage() {
           </div>
         ) : null}
         {state?.username ? <p className="muted">Username: @{state.username}</p> : null}
+        {justSubmitted && !rejected ? (
+          <ol className="signup-steps" aria-label="Request progress">
+            <li className="is-done"><span>1</span>Request sent</li>
+            <li className="is-current"><span>2</span>Admin review</li>
+            <li><span>3</span>Sign in</li>
+          </ol>
+        ) : null}
         <div className="auth-note">Keep your request code and private status key to check approval. The request code alone does not grant access.</div>
-        <div className="field"><label htmlFor="status-code">Request code</label><input id="status-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" /></div>
-        <div className="field"><label htmlFor="status-key">Private status key</label><input id="status-key" type="password" value={statusKey} onChange={(e) => setStatusKey(e.target.value)} autoComplete="off" /></div>
-        {justSubmitted && statusKey ? <button type="button" className="btn-ghost" onClick={async () => {
-          try { await navigator.clipboard.writeText(statusKey); setStatusError(''); setNotice('Status key copied. Keep it private.') }
-          catch { setNotice(''); setStatusError('Could not copy the status key. Select and copy it from the field.') }
-        }}>Copy private status key</button> : null}
+        {justSubmitted ? (
+          <details className="signup-details">
+            <summary>Request code and private status key</summary>
+            {statusFields}
+          </details>
+        ) : statusFields}
         {notice ? <div className="hint" role="status">{notice}</div> : null}
         <details><summary>Check an older request without a status key</summary>
           <div className="field"><label htmlFor="status-user">Username</label><input id="status-user" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" /></div>

@@ -3183,7 +3183,7 @@ class _ShimmerBarState extends State<_ShimmerBar>
   }
 }
 
-String clerkRoleLabel(AppUser user) => 'Employee (Clerk) · ${user.officeCode}';
+String clerkRoleLabel(AppUser user) => 'Staff (clerk) · ${user.officeCode}';
 
 String headRoleLabel(AppUser user) => 'Department Head · ${user.officeCode}';
 

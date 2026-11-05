@@ -14,11 +14,11 @@ import '../staff/clerk_widgets.dart';
 String roleLabel(String r) {
   switch (r) {
     case 'head':
-      return 'Head';
+      return 'Department head';
     case 'admin':
-      return 'Accountant / Admin';
+      return 'Municipal accountant (admin)';
     default:
-      return 'Employee (Clerk)';
+      return 'Staff (clerk)';
   }
 }
 
@@ -268,6 +268,9 @@ class _SignupScreenState extends State<SignupScreen> {
         decoration: const InputDecoration(
           labelText: 'Username',
           hintText: 'Username',
+          helperText:
+              '3–50 characters: letters, numbers, dot, dash or underscore. No spaces.',
+          helperMaxLines: 2,
         ),
       ),
       const SizedBox(height: 12),
@@ -383,7 +386,7 @@ class _SignupScreenState extends State<SignupScreen> {
           borderRadius: BorderRadius.circular(10),
         ),
         child: const Text(
-          'Choose your municipal office from the list below.',
+          'Choose your municipal office, then the role you need.',
           style: TextStyle(fontSize: 11, color: SfColors.blue),
         ),
       ),
@@ -397,9 +400,22 @@ class _SignupScreenState extends State<SignupScreen> {
         selected: _role,
         onSelect: (v) => setState(() => _role = v),
       ),
+      const SizedBox(height: 8),
+      Text(
+        _roleHints[_role] ?? '',
+        style: const TextStyle(fontSize: 12, color: SfColors.muted),
+      ),
     ];
   }
 }
+
+const _roleHints = {
+  'staff': 'Records folder handoffs (register, IN, OUT) for your office.',
+  'head':
+      'Monitors your office, decides requests and sets checklists. Does not record handoffs.',
+  'admin':
+      'Manages accounts, offices and time limits for the whole municipality.',
+};
 
 class SignupPendingScreen extends StatefulWidget {
   const SignupPendingScreen({
@@ -502,8 +518,7 @@ class _SignupPendingScreenState extends State<SignupPendingScreen> {
                 s['requested_role']?.toString() ??
                 'staff',
           );
-    final status =
-        r?['status']?.toString() ?? (unchecked ? '—' : 'Pending');
+    final status = r?['status']?.toString() ?? (unchecked ? '—' : 'Pending');
     final rejected = status == 'rejected';
 
     return SfPage(
@@ -545,7 +560,7 @@ class _SignupPendingScreenState extends State<SignupPendingScreen> {
                 ? 'Check status'
                 : rejected
                 ? 'After review · Request declined'
-                : 'After submission · Awaiting approval',
+                : 'Awaiting approval',
             title: unchecked
                 ? 'Check your access request'
                 : rejected
@@ -576,11 +591,48 @@ class _SignupPendingScreenState extends State<SignupPendingScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          const SfInfoBanner(
-            text:
-                'Keep your request code and private status key. The code alone does not grant access.',
+          SfSummaryCard(
+            title: 'Request summary',
+            rows: [
+              MapEntry('Name', name),
+              MapEntry('Username', _username.text),
+              MapEntry('Office', office),
+              MapEntry('Role', role),
+            ],
           ),
-          const SizedBox(height: 12),
+          if (unchecked) ...[
+            const SizedBox(height: 10),
+            const Wrap(
+              spacing: 8,
+              children: [
+                SfStatusPill(
+                  label: 'Not checked yet',
+                  tone: SfPillTone.neutral,
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          SfInfoBanner(
+            text: unchecked
+                ? 'Enter your request code and private status key, then choose Refresh status.'
+                : rejected
+                ? 'Correct your account details before submitting another request.'
+                : 'Keep your request code and private status key. After approval, sign in normally.',
+          ),
+          if (rejected)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: SfPrimaryButton(
+                label: 'Review details and reapply',
+                onPressed: () => context.go('/signup'),
+              ),
+            ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            SfErrorBanner(message: _error!),
+          ],
+          const SizedBox(height: 14),
           TextField(
             controller: _code,
             decoration: const InputDecoration(labelText: 'Request code'),
@@ -613,6 +665,24 @@ class _SignupPendingScreenState extends State<SignupPendingScreen> {
             },
             child: const Text('Copy private status key'),
           ),
+          const SizedBox(height: 6),
+          if (!rejected)
+            SfPrimaryButton(
+              label: _polling ? 'Checking…' : 'Refresh status',
+              onPressed: _polling ? null : _poll,
+            )
+          else
+            TextButton(
+              onPressed: _polling ? null : _poll,
+              child: Text(
+                _polling ? 'Checking…' : 'Refresh status',
+                style: const TextStyle(
+                  color: SfColors.blue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
           ExpansionTile(
             title: const Text('Check an older request without a status key'),
             children: [
@@ -638,81 +708,10 @@ class _SignupPendingScreenState extends State<SignupPendingScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          SfSummaryCard(
-            title: 'Request summary',
-            trailing: Text(
-              '#${_code.text}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: SfColors.muted,
-                fontSize: 12,
-              ),
-            ),
-            rows: [
-              MapEntry('Name', name),
-              MapEntry('Username', _username.text),
-              MapEntry('Office', office),
-              MapEntry('Role', role),
-              MapEntry('Status', status),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: unchecked
-                ? const [
-                    SfStatusPill(
-                      label: 'Not checked yet',
-                      tone: SfPillTone.neutral,
-                    ),
-                  ]
-                : [
-                    SfStatusPill(
-                      label: rejected ? 'Declined' : 'Awaiting admin',
-                      tone: SfPillTone.warning,
-                    ),
-                    const SfStatusPill(
-                      label: 'Request recorded',
-                      tone: SfPillTone.neutral,
-                    ),
-                  ],
-          ),
-          const SizedBox(height: 14),
-          SfInfoBanner(
-            text: unchecked
-                ? 'Enter your request code and private status key, then choose Refresh status.'
-                : rejected
-                ? 'Correct your account details before submitting another request.'
-                : 'Use Refresh status to check the decision. After approval, sign in normally.',
-          ),
-          if (rejected)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: SfPrimaryButton(
-                label: 'Review details and reapply',
-                onPressed: () => context.go('/signup'),
-              ),
-            ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            SfErrorBanner(message: _error!),
-          ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           SfSecondaryOutlineButton(
             label: 'Back to Login',
             onPressed: () => context.go('/login'),
-          ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: _polling ? null : _poll,
-            child: Text(
-              _polling ? 'Checking…' : 'Refresh status',
-              style: const TextStyle(
-                color: SfColors.blue,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
         ],
       ),

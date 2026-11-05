@@ -105,7 +105,7 @@ class SfPdfHeroCard extends StatelessWidget {
         children: [
           if (leading != null) ...[leading!, const SizedBox(height: 12)],
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: centerBody ? Alignment.center : Alignment.centerLeft,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -261,7 +261,7 @@ class SfRoleSelectGrid extends StatelessWidget {
             Expanded(
               child: _RoleTile(
                 value: 'staff',
-                title: 'Employee',
+                title: 'Staff',
                 subtitle: 'Scan QR · history',
                 selected: selected == 'staff',
                 onTap: () => onSelect('staff'),
