@@ -1,10 +1,10 @@
 <?php
-// Email configuration for SmartFlow
-// Using Mailtrap SMTP for testing (https://mailtrap.io)
+// Email configuration for SmartFlow (legacy helper).
+// The live portal sends mail through the SMTP_* values in api/.env, not this file.
+// Never commit real credentials here.
 
-// Mailtrap Credentials - Email Testing Sandbox
-const EMAIL_SMTP_HOST = 'sandbox.smtp.mailtrap.io';
-const EMAIL_SMTP_PORT = 2525;
+const EMAIL_SMTP_HOST = 'smtp.example.com';
+const EMAIL_SMTP_PORT = 465;
 const EMAIL_SMTP_USER = 'YOUREMAIL@gmail.com';
 const EMAIL_SMTP_PASS = '';
 const EMAIL_FROM = 'smartflow@urbiztondo.gov.ph';

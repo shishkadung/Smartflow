@@ -616,7 +616,11 @@ void main() {
           widget.label is Text &&
           ((widget.label as Text).data ?? '').startsWith('Exceptions'),
     );
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.scrollUntilVisible(
+      chip,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     await tester.tap(chip);
     await tester.pump();
