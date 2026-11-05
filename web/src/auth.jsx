@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, createSessionClient, smartflow } from './api.js'
 import { homePath } from './tracking.js'
 
@@ -16,7 +16,11 @@ function loadUser() {
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('sf_token'))
   const [user, setUser] = useState(loadUser)
-  const [sessionMessage, setSessionMessage] = useState('')
+  // tone is 'error' for a failure or an unexpected sign-out and 'ok' for a completed action (such as a password change).
+  const [session, setSession] = useState({ message: '', tone: 'error' })
+  const setSessionMessage = useCallback((message, tone = 'error') => setSession({ message, tone }), [])
+  const sessionMessage = session.message
+  const sessionTone = session.tone
   const loginSequence = useRef(0)
   const client = useMemo(() => createSessionClient(token), [token])
 
@@ -74,7 +78,7 @@ export function AuthProvider({ children }) {
       document.removeEventListener('visibilitychange', check)
       window.removeEventListener('storage', storage)
     }
-  }, [token, client])
+  }, [token, client, setSessionMessage])
 
   const value = useMemo(() => {
     const login = async (username, password) => {
@@ -92,13 +96,13 @@ export function AuthProvider({ children }) {
       return homePath(data.user.role)
     }
 
-    const endSession = (expectedToken, message = '') => {
+    const endSession = (expectedToken, message = '', tone = 'error') => {
       if (localStorage.getItem('sf_token') !== expectedToken) return
       localStorage.removeItem('sf_token')
       localStorage.removeItem('sf_user')
       setToken(null)
       setUser(null)
-      setSessionMessage(message)
+      setSessionMessage(message, tone)
     }
 
     const logout = async () => {
@@ -117,6 +121,7 @@ export function AuthProvider({ children }) {
       token,
       user,
       sessionMessage,
+      sessionTone,
       isAuthenticated: Boolean(token && user),
       login,
       logout,
@@ -124,7 +129,7 @@ export function AuthProvider({ children }) {
       updateUser,
       ...client,
     }
-  }, [token, user, sessionMessage, client])
+  }, [token, user, sessionMessage, sessionTone, client, setSessionMessage])
 
   // Changing the login/office/role discards prior rows, drafts and confirmation
   // promises; a new account must review its own current records.

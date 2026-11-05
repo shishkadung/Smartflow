@@ -23,7 +23,7 @@ export default function ForcedPasswordChange() {
     setSaving(true)
     try {
       const data = await smartflow.changePassword(current, next)
-      endSession(token, data.message || 'Password changed. Sign in again with your new password.')
+      endSession(token, data.message || 'Password changed. Sign in again with your new password.', 'ok')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change the password. Check the connection and try again.')
     } finally {

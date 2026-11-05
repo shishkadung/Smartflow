@@ -157,7 +157,7 @@ export default function ProfilePage() {
       setCurrent('')
       setNew('')
       setConfirmPassword('')
-      endSession(changingToken, data.message || 'Password changed. Sign in again with your new password.')
+      endSession(changingToken, data.message || 'Password changed. Sign in again with your new password.', 'ok')
     } catch (err) {
       setPwError(err instanceof ApiError ? err.message : 'Could not change password')
     } finally {

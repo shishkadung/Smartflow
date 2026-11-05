@@ -6,7 +6,7 @@ import { AuthShell } from '../components/ui.jsx'
 import { homePath } from '../tracking.js'
 
 export default function LoginPage() {
-  const { isAuthenticated, user, login, sessionMessage } = useAuth()
+  const { isAuthenticated, user, login, sessionMessage, sessionTone } = useAuth()
   const navigate = useNavigate()
   const { state } = useLocation()
   const destination = typeof state?.from === 'string' && /^\/documents(?:\?|$)/.test(state.from) ? state.from : null
@@ -56,7 +56,11 @@ export default function LoginPage() {
     >
       <form className="form-card auth-split__form" onSubmit={onSubmit}>
         {notice && !error && !sessionMessage ? <div className="ok" role="status">{notice}</div> : null}
-        {sessionMessage && !error ? <div className="error" role="alert">{sessionMessage}</div> : null}
+        {sessionMessage && !error
+          ? sessionTone === 'ok'
+            ? <div className="ok" role="status">{sessionMessage}</div>
+            : <div className="error" role="alert">{sessionMessage}</div>
+          : null}
         {error ? <div className="error" role="alert">{error}</div> : null}
         <div className="field">
           <label htmlFor="sf-login-user">Username</label>
