@@ -38,7 +38,7 @@ Tracks **physical** inter-office folders with secured QR labels (Register → Sc
 
 ## Quick start for teammates (work in progress)
 
-> **Status:** work in progress. Layout and flows were reviewed on sample data and an emulator; they are **not** yet tested with real folders on a real phone, and there is no production hosting. Use demo accounts only in isolated local testing; never reuse demo passwords for real accounts.
+> **Status:** work in progress. Layout and flows were reviewed on sample data and an emulator; they are **not** yet tested with real folders on a real phone. The web portal and API are hosted at **https://smartflowurbiztondo.com** (Hostinger; see the deployment record for what was checked and what is still open), and the release APK points at that host. Client acceptance testing has not happened yet. Use demo accounts only in isolated local testing; never reuse demo passwords for real accounts.
 
 **You need:** XAMPP (Apache + MySQL/MariaDB + PHP 8.1 or newer), Node.js (current LTS), Flutter 3.44 or newer with Dart 3.12 or newer, and Android Studio with an emulator (for mobile).
 
