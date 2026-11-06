@@ -25,7 +25,10 @@ RewriteRule ^ index.html [L]
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     # The QR scanner needs the camera on this origin only.
     Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
-    # Add Strict-Transport-Security here only after HTTPS works for every name that serves this site.
+    # HSTS: both smartflowurbiztondo.com and www answer over HTTPS (checked 7 Nov 2026), so it is on.
+    # max-age is deliberately short (5 minutes) while the site settles; raise it to 15552000 (6 months)
+    # after the defense once every name is confirmed. Do not add includeSubDomains or preload before then.
+    Header always set Strict-Transport-Security "max-age=300"
 
     # Build output under assets/ has content hashes in its names and can be cached for a year.
     <FilesMatch "\.(js|css|svg|woff2?)$">
