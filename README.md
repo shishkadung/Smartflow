@@ -1,184 +1,97 @@
-# SmartFlow Capstone Project
+<h1 align="center">SmartFlow</h1>
 
-**Separate group testing repository: [SmartFlow-Testing](https://github.com/shishkadung/SmartFlow-Testing).** Start with the local setup guide. The testing copy includes a clean test database and 12 fake accounts, plus the full 83-case checklist for Web and Android. No private database download is needed. Follow that guide for the group test rather than the older general quick start below.
+<p align="center">
+  <b>QR-based inter-office document tracking for a local government unit.</b><br>
+  Know which physical folder is on whose desk, how long it has been there, and what is overdue.
+</p>
 
-**Title:** SmartFlow: A QR-Based Inter-Department Document Flow Tracking and COA Compliance System for the Municipality of Urbiztondo
+<p align="center">
+  <a href="https://smartflowurbiztondo.com">Live portal</a> ·
+  <a href="docs/PRD.md">Product requirements</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/DEVELOPMENT.md">Run it locally</a>
+</p>
 
-**Researchers:**
-- Pascua, Neil John A.
-- Reyes, Ana M.
-- Santos, Ben C.
-- Cruz, Carlo D.
-- Garcia, Dina E.
+<p align="center"><img src="web/public/og-v3.png" alt="SmartFlow sign-in page on desktop and the splash screen on a phone" width="820"></p>
 
-**Current product context:** [`docs/PRD.md`](docs/PRD.md) — implemented behavior, requirements and open gaps.  
-**Eight-document context bundle:** [`docs/README.md`](docs/README.md#smartflow-context-bundle).  
-**Approved academic proposal:** `docs/thesis/proposal.md`.  
-**Docs map:** [`docs/README.md`](docs/README.md) — pick one folder for the job; do not browse everything.
+## What it is
 
----
+SmartFlow is a capstone project built for the **Municipality of Urbiztondo**. Disbursement vouchers and other financial documents travel between municipal offices as **physical folders**, and nobody can say where a given folder is. SmartFlow puts a secured QR label on each folder and records every handoff, so the location and the full custody trail are always visible.
 
-## What SmartFlow does
+It tracks folders; it is not a payment or approval system, and it does not store the documents themselves.
 
-Tracks **physical** inter-office folders with secured QR labels (Register → Scan IN/OUT). It is **not** a financial approval or payment system.
+> **Status:** the web portal and API are deployed for a pilot. Acceptance testing with the client is still ahead, so treat this as a working system rather than a finished product.
 
-| Item | Detail |
-|------|--------|
-| Client | Municipality of Urbiztondo |
-| Pilot offices | **ENG, HR, BUD, ACC, TRE, MAY** |
-| Primary docs | Disbursement Voucher (DV), Approved Budget |
-| Payroll | Payslip **access** only — no payroll folder QR |
-| Key path (DV) | **ENG → BUD → ACC → TRE → MAY → TRE** (check release) |
-| Requests | Formal tickets; ACC accepts DV tickets → **Treasury** marks payment released |
-| Validated with | Municipal Accountant (see `docs/client/`) |
+## How it works
 
-**3 rules:** folder not on your desk → **Request**; folder on your desk → **Register + Scan**; holder office registers.
+1. **Register**: the office holding a folder registers it and prints its QR label.
+2. **Scan OUT / IN**: the sender confirms the handoff, the receiving office confirms receipt. A scan only looks a folder up; recording a movement is always an explicit, confirmed action.
+3. **Requests**: an office that needs a folder it does not hold opens a formal ticket. The holder accepts it and later fulfils it with a handoff.
+4. **Deadlines and alerts**: each office has time limits; overdue folders surface on dashboards and in alerts.
+5. **Reports**: monthly, quarterly and annual custody summaries aligned with COA reporting, plus per-department performance.
 
----
+The disbursement-voucher route is **Engineering → Budget → Accounting → Treasury → Mayor → Treasury**, with an optional return to Accounting.
 
-## Quick start for teammates (work in progress)
+## Highlights
 
-> **Status:** work in progress. Layout and flows were reviewed on sample data and an emulator; they are **not** yet tested with real folders on a real phone. The web portal and API are hosted at **https://smartflowurbiztondo.com** (Hostinger; see the deployment record for what was checked and what is still open), and the release APK points at that host. Client acceptance testing has not happened yet. Use demo accounts only in isolated local testing; never reuse demo passwords for real accounts.
+- **Tamper-resistant QR labels**: signed payloads, generated and verified server side.
+- **Safe handoffs**: expected-movement checks, stale-write and duplicate protection, receipt confirmation with page counts and discrepancy notes.
+- **Complete audit trail**: custody history, request evidence and admin actions are kept and paged, never truncated to a dashboard preview.
+- **Role-aware**: staff, office heads and administrators each get their own workspace on web and mobile.
+- **One design language** across a React web portal and a Flutter Android app.
+- **Hardened for production**: the API refuses to start with an unsafe production configuration; sessions use header tokens that are revoked on logout, password change and deactivation.
 
-**You need:** XAMPP (Apache + MySQL/MariaDB + PHP 8.1 or newer), Node.js (current LTS), Flutter 3.44 or newer with Dart 3.12 or newer, and Android Studio with an emulator (for mobile).
+## Screens
 
-### 1. Backend (PHP API + database)
+<p align="center">
+  <img src="demo-site/img/h01-dashboard.png" alt="Office dashboard on web" width="560">
+  <img src="demo-site/img/mobile/home.png" alt="Office dashboard on mobile" width="190">
+</p>
+<p align="center">
+  <img src="demo-site/img/s03-confirm.png" alt="Confirming receipt of a folder" width="380">
+  <img src="demo-site/img/a02-reports.png" alt="Administrator custody reports" width="380">
+</p>
 
-1. Put this project's `backend/` folder where Apache serves it, so the API answers at
-   `http://localhost/Smartflow/backend/backend/api/` (for example copy or link the project to `C:\xampp\htdocs\Smartflow`).
-2. In phpMyAdmin, create an empty database named `smartflow` (utf8mb4), then import `backend/backend/api-schema.sql`.
-3. In the `backend/backend/api/` directory Apache serves, copy `.env.example` to `.env` and set `DB_*` (XAMPP defaults are `root` with an empty password) and `ALLOW_DEV_TOOLS=true` for step 4. If XAMPP serves a separate copy, configure its `.env` there; the sync script does not copy private configuration. Leave `QR_SIGNING_SECRET` empty locally: the API creates its own private `.qr-secret` file on first use (it is git-ignored). **Never commit `.env` or `.qr-secret`.** Leave `SMTP_*` empty unless you are testing password-reset emails.
-4. Create demo accounts once, from a terminal in the served project's root (needs `ALLOW_DEV_TOOLS=true` in `.env`; refuses to run over the web):
-   `C:\xampp\php\php.exe backend/backend/api/dev-seed-demo-users.php --allow-maintenance`
-   It is safe to repeat (existing usernames are skipped). Do not run any `dev-reset-*` or purge script against data you want to keep.
-5. After editing PHP in your working folder, copy it to XAMPP with `scripts/sync-backend-to-xampp.ps1` (add `-WhatIf` first to see what would change). It never copies `.env`.
+All screenshots use fictional sample data.
 
-### 2. Web (React + Vite)
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Web portal | React, Vite |
+| Mobile | Flutter (Android) |
+| API | PHP 8, MariaDB / MySQL |
+| Hosting | Apache on shared hosting (web + API) |
+| Testing | Node test runner (web), `flutter test` (mobile), isolated-database PHP suites (API) |
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| [`web/`](web/) | React web portal |
+| [`mobile/flutter/`](mobile/flutter/) | Flutter app |
+| [`backend/backend/api/`](backend/backend/api/) | PHP API and schema |
+| [`scripts/`](scripts/) | Launch, build, backup and verification helpers; API test suites |
+| [`docs/`](docs/README.md) | Product requirements, architecture, database, security, testing guides |
+| [`logo/`](logo/) | Brand assets |
+
+## Getting started
+
+Setup for the API, web portal and mobile app is in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**. Quick check once dependencies are installed:
 
 ```bash
-cd web
-npm install
-npm run dev
+cd web && npm install && npm run dev          # portal on http://localhost:5173
+cd mobile/flutter && flutter pub get && flutter test
 ```
 
-Open `http://localhost:5173`. The dev server proxies `/smartflow-api` to `http://127.0.0.1/Smartflow/backend/backend/api`, so step 1 must work first. Sample-data pages (no backend needed, nothing is saved): `http://localhost:5173/ui-review.html?role=staff` (also `head`, `admin`; add `&state=empty`, `error`, `long` or `volume`).
+Never commit `.env` files, QR signing secrets or backups; they are git-ignored.
 
-### 3. Mobile (Flutter, Android emulator)
+## Documentation
 
-```bash
-cd mobile/flutter
-flutter pub get
-flutter run --dart-define=API_BASE=http://10.0.2.2/Smartflow/backend/backend/api --dart-define=FORCE_LOGIN_ON_START=false
-```
+[Product requirements](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Testing](docs/TESTING.md) · [Code style](docs/CODE_STYLE.md)
 
-`10.0.2.2` is how the emulator reaches your PC. Run Flutter commands from `mobile/flutter/`, not the project root.
+## Team
 
-### 4. Checks
+Developed by Neil John A. Pascua with a capstone team.
 
-```bash
-cd web && node --test --test-concurrency=1 test/*.test.mjs && npm run build
-cd ../mobile/flutter && flutter analyze && flutter test
-```
-
-API checks use a disposable database and are described in [`docs/TESTING.md`](docs/TESTING.md). Do **not** run `scripts/smoke-test.ps1` against a database you care about.
-
-### 5. Working together
-
-- Work on a branch, open a pull request, and merge into `main` only after review.
-- Never commit `.env`, backups, `.qr-secret`, uploaded avatars or the local `.runtime/` folder (all ignored).
-- Start with [`docs/PRD.md`](docs/PRD.md), which also covers the custody and permission rules. Layout review notes are in `docs/product/WEB-UX-OBJECTIVES-2026-10-18.md`; open questions for the client are in `docs/product/CLIENT-QUESTIONS-2026-10-19.md`.
-
----
-
-## Run the app (defense / demo)
-
-For the existing local data, start the protected development API from this workspace with `./scripts/start-api-dev.ps1`. It serves `http://127.0.0.1:8000/backend/backend/api` through the restricted router, without syncing or reseeding records. The Android emulator uses `http://10.0.2.2:8000/backend/backend/api`. Use the current [Architecture](docs/ARCHITECTURE.md#local-runtime-and-addresses) and [Testing](docs/TESTING.md) instructions; older defense/setup commands below can copy code or change data and must be inspected before use. Do not serve this repository with an unguarded PHP document root.
-
-`flutter run` **does not work** in the project root — use `mobile/flutter/`.
-
-**Defense (one command):**
-
-```powershell
-cd "C:\Users\you\Downloads\SmartFlow"
-.\scripts\run-defense-demo.ps1
-```
-
-This only runs the read-only `fix-api.ps1` reachability check and prints reminders.
-
-Read first: **`docs/defense/DEFENSE-CHECKLIST.md`** and **`docs/defense/CORRECTIONS-2026-10-25.md`** (older defense notes contain retired commands and old accounts).
-
-```powershell
-.\scripts\run-flutter.ps1
-```
-
-Or manually:
-
-```powershell
-cd mobile/flutter
-flutter pub get
-flutter run
-```
-
-Use your existing approved account. Password recovery uses the registered email; launch scripts do not create demo logins or reset passwords.
-
-If the app shows **API not found**:
-
-```powershell
-.\scripts\fix-api.ps1
-```
-
-Then in XAMPP: **Stop → Start** Apache, hot restart Flutter (`R`).
-
-For local use, start the existing services and the protected API without seeding or replacing data:
-
-```powershell
-.\scripts\start-api-dev.ps1
-```
-
-The legacy automatic setup and HTTP purge helpers are retired. Keep working accounts, sessions, folders and QR material. Use the disposable API harness in [Testing](docs/TESTING.md) for sample workflows; reviewed code deployment is a separate explicit step.
-
----
-
-## Folder layout
-
-| Folder | Contents |
-|--------|----------|
-| **`mobile/flutter/`** | Flutter app — **run here** |
-| **`web/`** | React web portal |
-| `backend/backend/api/` | PHP API (source); deployed to XAMPP or a host only deliberately (`.env.production.example` is the production template) |
-| `docs/` | Thesis, defense, client interview, product |
-| `docs/thesis/files/` | Paper PDF/Word files, template, highlighted revision PDFs |
-| `scripts/` | Launch, build, backup/restore and verification helpers, plus the isolated API test suites (`test-*.php`); inspect a script before running it, some modify data (`smoke-test.ps1`) |
-| `backups/` | Local system snapshots and private demo login sheets (never deploy or share) |
-| `.runtime/` | Local evidence and reports from earlier work (large; never deploy or commit) |
-
-Older notes mention `mobile-mock/`, `web-mock/`, `mobile/android/`, `thesis-work/` and `_archive/`; those folders are not in this checkout.
-
-Do not reshuffle folders right before defense — paths break easily.
-
----
-
-## Document map
-
-| Folder | Open when |
-|--------|-----------|
-| `docs/defense/` | Demo / panel |
-| `docs/thesis/` | Paper / Word |
-| `docs/product/` | App rules + production deploy |
-| `docs/client/` | Accountant interview → implementation |
-| `docs/design/` | Figma PDF, diagrams, use cases |
-| `docs/product/PRODUCTION-DEPLOYMENT.md` | Deploying the API, web portal and Android release |
-
-**Figma PDF:** `docs/design/Capstone SmartFlow.pdf` · how-to: `docs/design/PDF-README.md`
-
----
-
-## Seven specific objectives
-
-1. QR tagging module per financial document at origin
-2. Scan-and-forward tracking (audit trail)
-3. Real-time dashboard (location, time at office, overdue)
-4. Automated delay alerts
-5. COA-aligned summary reports (monthly / quarterly / annual)
-6. Department performance analytics
-7. Usability and effectiveness evaluation (Accounting, heads, frontline)
+*SmartFlow: A QR-Based Inter-Department Document Flow Tracking and COA Compliance System for the Municipality of Urbiztondo.*
