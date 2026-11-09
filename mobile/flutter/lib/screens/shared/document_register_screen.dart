@@ -1074,7 +1074,7 @@ class _RegisterGuidance extends StatelessWidget {
         break;
       case 'TRE':
         body =
-            'Receive (IN) from Accounting, then Send (OUT) → Mayor. After Mayor returns the folder, Receive (IN) and release the check.';
+            'Receive (IN) from Accounting, then Send (OUT) → Mayor. After Mayor returns the folder, Receive (IN) and release the check. For a Collection Receipt you hold, register it with its receipt no., then Send (OUT) → Accounting.';
         break;
       case 'MAY':
         body =

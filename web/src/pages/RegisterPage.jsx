@@ -345,7 +345,7 @@ export default function RegisterPage() {
       <div className="register-layout register-layout--entry">
         <aside className="card sf-life__panel register-qr register-guidance-panel" aria-label="Registration guidance">
           <h3 className="section-title">Before you register</h3>
-          <p className="muted finishing-section-lead">{officeTip(user.office_code)}</p>
+          <p className="muted finishing-section-lead">{isCollectionReceipt ? 'Register the collection receipt Treasury is holding, then Mark OUT → Accounting for the journal.' : officeTip(user.office_code)}</p>
           <ol className="register-guidance-list"><li>Check that the folder is physically at your office.</li><li>Copy its logbook details and count the actual pages.</li><li>Register to record IN at your office and create its tracking ID and QR label.</li></ol>
           <p className="register-guidance-note">Already has a SmartFlow label? <Link to="/scan">Look up the folder</Link> to record its next handoff.</p>
           <p className="muted finishing-section-lead">To ask another office for a folder, <Link to="/requests">create a request</Link>.</p>
