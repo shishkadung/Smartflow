@@ -491,6 +491,8 @@ try {
     smartflow_test_followup_integrity($pdo);
     require_once __DIR__ . '/final-flow-cases.php';
     smartflow_test_final_flow($pdo);
+    require_once __DIR__ . '/collection-receipt-cases.php';
+    smartflow_test_collection_receipts($pdo, $tokens);
     require_once __DIR__ . '/dev-security-cases.php';
     smartflow_test_dev_security($pdo);
     require_once __DIR__ . '/threshold-continuation-cases.php';

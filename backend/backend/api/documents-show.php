@@ -161,6 +161,8 @@ if (
         $pilotEndNote = 'DV trail complete (ENG → BUD → ACC → TRE → MAY → TRE → ACC). Folder returned to Accounting.';
     } elseif ($trailComplete && smartflow_type_is_approved_budget((string)$doc['type'])) {
         $pilotEndNote = 'Approved Budget trail complete (BUD → ACC). Folder is filed at Accounting.';
+    } elseif ($trailComplete && smartflow_type_is_collection_receipt((string)$doc['type'])) {
+        $pilotEndNote = 'Collection Receipt trail complete (TRE → ACC). Folder is filed at Accounting.';
     } elseif ($trailComplete) {
         $pilotEndNote = 'Folder filed by the holding office. No further processing due.';
     }

@@ -1,5 +1,5 @@
 /// Pilot document types per office (validated with Municipal Accountant).
-/// Physical QR: **Disbursement Voucher** and **Approved Budget**.
+/// Physical QR: **Disbursement Voucher**, **Approved Budget** and (Treasury) **Collection Receipt**.
 /// Payroll uses payslip access — no payroll QR. Others is a named folder that is not a DV or an approved budget.
 const String kOtherDocumentType = 'Others';
 const Map<String, List<String>> kOfficeDocumentTypes = {
@@ -7,7 +7,7 @@ const Map<String, List<String>> kOfficeDocumentTypes = {
   'HR': [],
   'BUD': ['Approved Budget'],
   'ACC': ['Disbursement Voucher', 'Approved Budget'],
-  'TRE': ['Disbursement Voucher'],
+  'TRE': ['Disbursement Voucher', 'Collection Receipt'],
   'MAY': ['Disbursement Voucher'],
 };
 

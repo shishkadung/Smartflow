@@ -89,7 +89,8 @@ export default function RegisterPage() {
   }, [requestId, validRequestId, requestRetry, types, user.office_id, smartflow])
 
   const isDv = type === 'Disbursement Voucher'
-  const needsReference = isDv || type === 'Approved Budget'
+  const isCollectionReceipt = type === 'Collection Receipt'
+  const needsReference = isDv || type === 'Approved Budget' || isCollectionReceipt
   const needsReceivedFrom = isDv && String(user.office_code || '').toUpperCase() === 'ACC'
 
   useEffect(() => {
@@ -421,7 +422,7 @@ export default function RegisterPage() {
               </div>
             ) : null}
             <div className="field">
-              <label htmlFor="register-reference">Reference / DV no.{needsReference ? ' (required)' : ''}</label>
+              <label htmlFor="register-reference">{isCollectionReceipt ? 'Receipt no.' : 'Reference / DV no.'}{needsReference ? ' (required)' : ''}</label>
               <input
                 id="register-reference"
                 value={reference}

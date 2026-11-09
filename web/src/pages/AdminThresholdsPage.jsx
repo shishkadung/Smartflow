@@ -139,7 +139,7 @@ export default function AdminThresholdsPage() {
             maxLength={50}
             required
           />
-          <datalist id="threshold-document-types">{[...new Set(['Disbursement Voucher', 'Approved Budget', ...thresholds.map(rule => rule.document_type)])].map(type => <option value={type} key={type} />)}</datalist>
+          <datalist id="threshold-document-types">{[...new Set(['Disbursement Voucher', 'Approved Budget', 'Collection Receipt', ...thresholds.map(rule => rule.document_type)])].map(type => <option value={type} key={type} />)}</datalist>
         </label>
         <label className="field">
           <span>Processing hours at the office</span>

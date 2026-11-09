@@ -71,7 +71,7 @@ export const OFFICE_DOCUMENT_TYPES = {
   HR: [],
   BUD: ['Approved Budget'],
   ACC: ['Disbursement Voucher', 'Approved Budget'],
-  TRE: ['Disbursement Voucher'],
+  TRE: ['Disbursement Voucher', 'Collection Receipt'],
   MAY: ['Disbursement Voucher'],
 }
 

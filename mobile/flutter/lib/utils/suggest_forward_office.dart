@@ -21,6 +21,22 @@ ForwardSuggestion? suggestForwardOffice({
       .map((c) => c.trim().toUpperCase())
       .toList();
 
+  if (isCollectionReceiptDocumentType(documentType)) {
+    if (from == 'ACC' && visited.contains('TRE')) {
+      return null;
+    }
+    if (from == 'TRE') {
+      return const ForwardSuggestion(
+        officeCode: 'ACC',
+        reason: 'Treasury hands collection receipts to Accounting for the journal.',
+      );
+    }
+    return const ForwardSuggestion(
+      officeCode: 'TRE',
+      reason: 'Collection receipts start at Treasury.',
+    );
+  }
+
   if (isApprovedBudgetDocumentType(documentType)) {
     if (from == 'ACC' && visited.contains('BUD')) {
       return null;

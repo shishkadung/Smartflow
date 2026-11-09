@@ -86,7 +86,8 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
   Map<String, dynamic>? _created;
 
   bool get _isDv => _type == 'Disbursement Voucher';
-  bool get _needsReference => _isDv || _type == 'Approved Budget';
+  bool get _needsReference =>
+      _isDv || _type == 'Approved Budget' || _type == 'Collection Receipt';
 
   /// Accounting does not originate project DVs — it only registers DVs that arrived without a QR.
   bool get _needsReceivedFrom => _isDv && _officeCode == 'ACC';

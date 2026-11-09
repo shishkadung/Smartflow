@@ -108,7 +108,7 @@ $typesByOffice = [
     'HR' => [],
     'BUD' => ['Approved Budget'],
     'ACC' => ['Disbursement Voucher', 'Approved Budget'],
-    'TRE' => ['Disbursement Voucher'],
+    'TRE' => ['Disbursement Voucher', 'Collection Receipt'],
     'MAY' => ['Disbursement Voucher'],
 ];
 $knownTypes = $typesByOffice[$originCode] ?? ['Disbursement Voucher', 'Approved Budget'];
@@ -119,7 +119,7 @@ if (str_starts_with($type, 'Others:')) {
 if (!in_array($type, $knownTypes, true) && strlen($otherName) < 3) {
     json_response([
         'success' => false,
-        'message' => 'Choose Disbursement Voucher, Approved Budget, or name the folder under Others',
+        'message' => 'Choose a document type for your office, or name the folder under Others',
     ], 400);
 }
 

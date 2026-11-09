@@ -4,6 +4,7 @@
  * Logbook fields on documents (client: SmartFlow should mirror the municipal logbook).
  *   Disbursement Voucher → reference, payee, fund source required
  *   Approved Budget      → reference required
+ *   Collection Receipt   → receipt no. (stored as the reference) required
  *   Accounting DV        → received_from_office_id required (ACC does not originate project DVs)
  */
 
@@ -51,6 +52,10 @@ function smartflow_missing_logbook_fields(string $type, string $referenceNo, str
     } elseif ($type === 'Approved Budget') {
         if ($referenceNo === '') {
             $missing[] = 'reference no.';
+        }
+    } elseif ($type === 'Collection Receipt') {
+        if ($referenceNo === '') {
+            $missing[] = 'receipt no.';
         }
     }
     return $missing;

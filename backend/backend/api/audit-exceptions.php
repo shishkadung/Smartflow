@@ -154,7 +154,8 @@ foreach ($stmtDocs->fetchAll() as $doc) {
             ];
         }
     }
-    if (!$isDv && !$isBudget) {
+    $isCollection = smartflow_type_is_collection_receipt((string)$doc['type']);
+    if (!$isDv && !$isBudget && !$isCollection) {
         continue;
     }
     $seen = [];
@@ -172,6 +173,7 @@ foreach ($stmtDocs->fetchAll() as $doc) {
                 $isDv && $code === 'ACC' => ['BUD'],
                 $isDv && in_array($code, ['TRE', 'MAY'], true) => ['BUD', 'ACC'],
                 $isBudget && $code === 'ACC' => ['BUD'],
+                $isCollection && $code === 'ACC' => ['TRE'],
                 default => [],
             };
             $missing = array_values(array_filter($required, static fn ($c) => empty($seen[$c])));

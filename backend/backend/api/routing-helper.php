@@ -22,6 +22,18 @@ function smartflow_type_is_approved_budget(string $type): bool
 }
 
 /**
+ * Collection receipts: Treasury receives and records the collection, then hands the receipt to
+ * Accounting for the journal. Client questionnaire: collections are reported monthly with DVs and
+ * paid DVs/collection receipts need strict custody. The Treasury → Accounting route is a project-user
+ * working rule, not a direct client answer.
+ */
+function smartflow_type_is_collection_receipt(string $type): bool
+{
+    $type = strtolower(trim($type));
+    return !smartflow_type_is_other($type) && str_contains($type, 'collection receipt');
+}
+
+/**
  * Suggested next office for Mark OUT (LGU DV path).
  *
  * Client-validated DV trail:
@@ -38,6 +50,22 @@ function smartflow_suggest_forward_destination(
     $type = strtolower(trim($documentType));
     $from = strtoupper(trim($fromOfficeCode));
     $visited = array_map(static fn ($c) => strtoupper(trim((string)$c)), $visitedOfficeCodes);
+
+    if (smartflow_type_is_collection_receipt($type)) {
+        if ($from === 'ACC' && in_array('TRE', $visited, true)) {
+            return null;
+        }
+        if ($from === 'TRE') {
+            return [
+                'code' => 'ACC',
+                'reason' => 'Treasury hands collection receipts to Accounting for the journal.',
+            ];
+        }
+        return [
+            'code' => 'TRE',
+            'reason' => 'Collection receipts start at Treasury.',
+        ];
+    }
 
     if (smartflow_type_is_approved_budget($type) || $type === 'budget') {
         if ($from === 'ACC' && in_array('BUD', $visited, true)) {
@@ -122,6 +150,7 @@ function smartflow_suggest_forward_destination(
  *   DV             → latest IN at TRE after MAY scanned IN (check release), or
  *                    latest IN at ACC after TRE and MAY both scanned IN (optional return)
  *   Approved Budget → latest IN at ACC after BUD scanned IN
+ *   Collection Receipt → latest IN at ACC after TRE scanned IN
  *
  * @param string $documentIdExpr SQL expression or placeholder for the document id
  */
@@ -157,6 +186,7 @@ function smartflow_sql_trail_complete_known_latest(string $document, string $mov
                 AND ({$office}.code = 'TRE' OR ({$office}.code = 'ACC' AND {$visitedTre}))
               )
               OR ({$office}.code = 'ACC' AND LOWER({$document}.type) LIKE '%approved budget%' AND {$visitedBud})
+              OR ({$office}.code = 'ACC' AND LOWER({$document}.type) LIKE '%collection receipt%' AND {$visitedTre})
             ))
             OR {$document}.filed_at IS NOT NULL
           )
@@ -168,6 +198,7 @@ function smartflow_type_has_fixed_route(string $type): bool
     $type = strtolower(trim($type));
     return smartflow_type_is_dv($type)
         || smartflow_type_is_approved_budget($type)
+        || smartflow_type_is_collection_receipt($type)
         || $type === 'budget';
 }
 

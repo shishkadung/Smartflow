@@ -53,8 +53,9 @@ function smartflow_ensure_processing_thresholds(PDO $pdo): void
         'ACC' => [
             ['Disbursement Voucher', 48, 24],
             ['Approved Budget', 72, 24],
+            ['Collection Receipt', 48, 24],
         ],
-        'TRE' => [['Disbursement Voucher', 48, 24]],
+        'TRE' => [['Disbursement Voucher', 48, 24], ['Collection Receipt', 48, 24]],
         'MAY' => [['Disbursement Voucher', 48, 24]],
     ];
 

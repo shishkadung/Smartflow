@@ -33,8 +33,9 @@ function smartflow_report_trail_complete(array $movements, string $type, ?string
     $dvComplete = smartflow_type_is_dv($type) && isset($visited['MAY'])
         && ($office === 'TRE' || ($office === 'ACC' && isset($visited['TRE'])));
     $budgetComplete = $office === 'ACC' && smartflow_type_is_approved_budget($type) && isset($visited['BUD']);
+    $collectionComplete = $office === 'ACC' && smartflow_type_is_collection_receipt($type) && isset($visited['TRE']);
 
-    return $dvComplete || $budgetComplete;
+    return $dvComplete || $budgetComplete || $collectionComplete;
 }
 
 /**
@@ -120,7 +121,7 @@ function smartflow_report_average_hours(int $closedStays, float $seconds): ?floa
 
 function smartflow_report_completion_note(): string
 {
-    return 'Completion counts the folders with activity in the period whose custody trail was finished at the cutoff: explicitly filed, a Disbursement Voucher received at Treasury after the Mayor (or at Accounting after Treasury), or an Approved Budget received at Accounting after Budget. Other folders count as complete only when filed. It measures the physical trail, not financial approval or payment.';
+    return 'Completion counts the folders with activity in the period whose custody trail was finished at the cutoff: explicitly filed, a Disbursement Voucher received at Treasury after the Mayor (or at Accounting after Treasury), an Approved Budget received at Accounting after Budget, or a Collection Receipt received at Accounting after Treasury. Other folders count as complete only when filed. It measures the physical trail, not financial approval or payment.';
 }
 
 function smartflow_report_processing_note(): string
