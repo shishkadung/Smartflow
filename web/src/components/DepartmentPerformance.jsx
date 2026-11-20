@@ -10,7 +10,7 @@ const WINDOWS = [{ value: 3, label: '3 months' }, { value: 6, label: '6 months' 
 
 function visitsLine(totals) {
   if (!totals.visits) return 'No office visits in this window'
-  const average = totals.avg_hours == null ? 'No folder forwarded yet' : `${formatHours(totals.avg_hours)} on average before forwarding`
+  const average = totals.avg_hours == null ? 'No folder sent yet' : `${formatHours(totals.avg_hours)} on average before sending`
   return `${average} · ${totals.visits} visits · ${totals.late} late (${totals.late_percent}%)`
 }
 
@@ -36,7 +36,7 @@ export default function DepartmentPerformance() {
 }
 
 function monthSummary(month) {
-  return `${monthLabel(month.month)}: ${month.avg_hours == null ? 'no forwarded folders' : formatHours(month.avg_hours)}${month.slow ? ', slow' : ''}`
+  return `${monthLabel(month.month)}: ${month.avg_hours == null ? 'no folders sent' : formatHours(month.avg_hours)}${month.slow ? ', slow' : ''}`
 }
 
 /** Average hours per month with the number on each bar; the dashed line marks the default desk limit when the report provides it. */
@@ -77,7 +77,7 @@ export function DepartmentPerformanceContent({ data, error, loading, months, onM
           <strong>{data.bottlenecks.length === 1 ? 'Recurring bottleneck' : 'Recurring bottlenecks'}</strong>
           <ul>{data.bottlenecks.map(item => <li key={item.office_id}><strong>{item.office_name} ({item.office_code})</strong>: slow in {item.slow_months} of {item.active_months} months · {item.late_percent}% of visits late</li>)}</ul>
         </div> : <p className="muted">No office was slow in {data.rules.recurring_slow_months} or more months in this window.</p>}
-        <p className="muted department-performance__legend">Each bar is a month's average hours before forwarding, with the number on it; orange marks a slow month, meaning at least {data.rules?.slow_month_late_percent ?? 25}% of its visits ran past their limit.{limit ? ` The dashed line is the ${limit} h default desk limit; some folder types have their own limit.` : ''}</p>
+        <p className="muted department-performance__legend">Each bar is a month's average hours before sending, with the number on it; orange marks a slow month, meaning at least {data.rules?.slow_month_late_percent ?? 25}% of its visits ran past their limit.{limit ? ` The dashed line is the ${limit} h default desk limit; some folder types have their own limit.` : ''}</p>
         <div className="list-item list-item--static"><strong>All offices</strong><span className="muted">{visitsLine(data.municipal.totals)}</span></div>
         <ol className="department-performance__list">
           {offices.map(office => <li key={office.office_id} className="department-performance__row">
@@ -94,7 +94,7 @@ export function DepartmentPerformanceContent({ data, error, loading, months, onM
               <summary>Month by month</summary>
               <div className="department-performance__scroll"><table>
                 <caption className="visually-hidden">{office.office_name} month by month</caption>
-                <thead><tr><th scope="col">Month</th><th scope="col">Visits</th><th scope="col">Forwarded</th><th scope="col">Average hours</th><th scope="col">Late</th><th scope="col">Late share</th></tr></thead>
+                <thead><tr><th scope="col">Month</th><th scope="col">Visits</th><th scope="col">Sent</th><th scope="col">Average hours</th><th scope="col">Late</th><th scope="col">Late share</th></tr></thead>
                 <tbody>{office.months.map(month => <tr key={month.month}>
                   <th scope="row">{monthLabel(month.month)}{month.slow ? ' · slow' : ''}</th><td>{month.visits}</td><td>{month.forwarded}</td><td>{month.avg_hours == null ? '—' : month.avg_hours}</td><td>{month.late}</td><td>{month.late_percent == null ? '—' : `${month.late_percent}%`}</td>
                 </tr>)}</tbody>

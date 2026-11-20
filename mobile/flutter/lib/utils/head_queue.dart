@@ -17,10 +17,17 @@ const headQueueSorts = ['attention', 'hoursDesc', 'hoursAsc', 'id'];
 String _statusOf(Map item) =>
     '${item['status_label'] ?? ''}'.trim().toLowerCase();
 
-/// OUT from this office with no receive recorded at the next office yet.
-bool queueAwaitingReceive(Map item) =>
-    item['last_status'] == 'OUT' &&
-    '${item['meta'] ?? ''}'.toLowerCase().contains('awaiting receive');
+/// Sent from this office with no receive recorded at the next office yet.
+bool queueAwaitingReceive(Map item) {
+  final meta = '${item['meta'] ?? ''}'.toLowerCase();
+  return item['last_status'] == 'OUT' &&
+      (meta.contains('awaiting receive') || meta.contains('not received yet'));
+}
+
+/// The server words this line for the dashboard; show it in the plain words the rest of the app uses.
+String plainQueueMeta(String meta) => meta
+    .replaceFirst(RegExp(r'^Forwarded from '), 'Sent from ')
+    .replaceAll('awaiting receive scan', 'not received yet');
 
 enum HeadQueueState { overdue, awaiting, completed, inOffice, other }
 

@@ -410,7 +410,8 @@ GoRouter createRouter(AuthProvider auth) {
             builder: (_, state) => _sessionScreen(
               auth,
               StaffHistoryScreen(
-                initialDocumentId: (state.extra as Map?)?['documentId']?.toString(),
+                initialDocumentId: (state.extra as Map?)?['documentId']
+                    ?.toString(),
                 monitorOnly: true,
               ),
             ),

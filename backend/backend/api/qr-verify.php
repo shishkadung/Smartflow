@@ -68,7 +68,7 @@ if (!$doc) {
     );
     json_response([
         'success' => false,
-        'message' => 'Document not found for this QR label',
+        'message' => 'We could not find a folder for this QR label.',
         'qr_error' => 'not_found',
     ], 404);
 }

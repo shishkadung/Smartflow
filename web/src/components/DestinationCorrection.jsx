@@ -59,7 +59,7 @@ export default function DestinationCorrection({ document: doc, disabled = false,
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
       <button type="button" className="btn" disabled={busy || disabled || loading || !eligible || !unchanged || !destination || reason.trim().length < 5 || !confirmed} onClick={submit}>{busy ? 'Recording correction…' : 'Confirm correction'}</button>
     </>}>
-      <p>Correct the destination of this unreceived OUT. The original entry and correction reason remain in its history. This records no receipt or additional handoff.</p>
+      <p>Use this to change the office this folder was sent to. It has not been received yet. The first entry and your reason stay in its history. This does not record a receipt or another send.</p>
       <p><strong>{reviewed.id}</strong> · Recorded destination: {reviewed.destination_office_name}</p>
       {!unchanged || !eligible ? <p className="error" role="alert">This folder changed. Close this form and review its current destination before correcting it.</p> : null}
       {error ? <div className="error" role="alert">{error} {!offices.length ? <button type="button" className="btn-ghost" onClick={() => { setLoading(true); setRetry(value => value + 1) }}>Retry offices</button> : null}</div> : null}

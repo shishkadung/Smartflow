@@ -75,12 +75,12 @@ export function HeadDashboardContent({ data, error, loading, updated = null, onR
         <button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>{loading ? 'Retrying…' : 'Try again'}</button>
       </div> : null}
       {data ? <HomeMetrics items={[
-        { label: 'In office', value: stats.in_office, detail: 'Current custody' },
+        { label: 'In office', value: stats.in_office, detail: 'At your office now' },
         { label: 'Overdue', value: stats.overdue, detail: Number(stats.overdue) > 0 ? 'Needs follow-up · view' : 'Needs follow-up', alert: true, ...(Number(stats.overdue) > 0 ? { to: documentsPath({ overdue: '1' }) } : {}) },
         { label: 'Avg hours', value: stats.avg_hours, detail: 'Processing time' },
       ]} /> : null}
       <HomeTaskLinks />
-      {onTrack ? <p className="hint home-on-track" role="status">Office on track — no overdue or unconfirmed forwards right now.</p> : null}
+      {onTrack ? <p className="hint home-on-track" role="status">Office on track — no overdue folders and no sent folders waiting to be received right now.</p> : null}
       {loading && !data ? <LifeSkeleton rows={3} label="Loading queue" /> : null}
       {data ?
       <div className="card sf-life__panel" id="office-queue">
@@ -94,7 +94,7 @@ export function HeadDashboardContent({ data, error, loading, updated = null, onR
                 { value: 'active', label: 'Active', badge: counts.active },
                 { value: 'overdue', label: 'Overdue', badge: counts.overdue },
                 { value: 'in_office', label: 'In office', badge: counts.in_office },
-                { value: 'awaiting', label: 'Awaiting receive', badge: counts.awaiting },
+                { value: 'awaiting', label: 'Not received yet', badge: counts.awaiting },
                 { value: 'completed', label: 'Completed', badge: counts.completed },
                 { value: 'all', label: 'All' },
               ]}
@@ -140,7 +140,7 @@ export function HeadDashboardContent({ data, error, loading, updated = null, onR
               const state = queueState(doc)
               // Use the server's classification: completed or elsewhere-held folders must not read as "In office".
               const tone = state === 'overdue' ? 'bad' : state === 'awaiting' ? 'warn' : state === 'completed' ? 'ok' : state === 'in_office' ? 'info' : 'neutral'
-              const pill = state === 'overdue' ? 'Overdue' : state === 'awaiting' ? 'Awaiting receive' : state === 'completed' ? 'Completed' : state === 'in_office' ? 'In office' : (doc.status_pill || 'On time')
+              const pill = state === 'overdue' ? 'Overdue' : state === 'awaiting' ? 'Not received yet' : state === 'completed' ? 'Completed' : state === 'in_office' ? 'In office' : (doc.status_pill || 'On time')
               return (
                 <WorkCard
                   key={docId}

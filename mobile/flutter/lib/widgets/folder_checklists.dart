@@ -233,7 +233,7 @@ class _FolderChecklistsState extends State<FolderChecklists> {
               const Expanded(
                 child: Text(
                   'Office checklist',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
               IconButton(
@@ -272,7 +272,7 @@ class _FolderChecklistsState extends State<FolderChecklists> {
                 : 'No published checklist. Enter your office’s approved requirements below.',
             style: widget.management
                 ? null
-                : const TextStyle(fontSize: 13, color: SfColors.muted),
+                : const TextStyle(fontSize: 14, color: SfColors.muted),
           ),
         for (final row in rows)
           Row(

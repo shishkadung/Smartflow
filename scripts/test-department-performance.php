@@ -123,6 +123,8 @@ try {
         'Treasury is a recurring bottleneck: slow in April, May, July and August (11 of 26 visits late, 42.3%)');
     $f->check($bud['bottleneck']['recurring'] === false && $bud['bottleneck']['slow_month_list'] === ['2020-05', '2020-08'], 'Budget is slow in two months, including a month with exactly 25% late, so it is not recurring');
     $f->check(array_column($report['bottlenecks'], 'office_code') === ['TRE'] && $report['bottlenecks'][0]['slow_months'] === 4, 'the bottleneck list names Treasury only');
+    $f->check(preg_match('/forward/i', $report['basis']) === 0 && preg_match('/\b(?:IN|OUT)\b/', $report['basis']) === 0 && str_contains($report['basis'], 'counts sent visits only'),
+        'the basis note says received and sent in plain words, with no forward word or IN/OUT codes');
     $f->check($office($report, 'ENG')['months'][5]['late'] === 1 && $office($report, 'BUD')['months'][2]['late'] === 0, 'an active office limit makes a visit late and an inactive one is ignored');
     $may = $office($report, 'MAY')['months'][5]; $treSep = $tre['months'][5]; $hrSep = $office($report, 'HR')['months'][5];
     $f->check($may['open'] === 1 && $may['late'] === 1 && $may['slow'] === false, 'a folder still at the office is counted as open and late once over the limit (1 of 5 visits is below the slow-month share)');

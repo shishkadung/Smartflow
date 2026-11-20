@@ -1,0 +1,64 @@
+/* Easy-to-hit controls and clear focus for older staff.
+
+   Text size: no secondary text in the portal is smaller than 13px (codes and status words) or 14px (everything
+   else); the main reading text stays 16px. Those sizes are set where each element is styled.
+   This file is loaded last and only adds touch-target size and focus. Floor used here:
+     - anything you press: 44px high or more
+     - keyboard focus: a thick blue outline */
+
+.app-shell .segmented button { min-height: 44px; min-width: 44px; font-size: 15px; }
+.app-shell .input { min-height: 44px; }
+.app-shell input[type="checkbox"], .app-shell input[type="radio"] { width: 22px; height: 22px; }
+.app-shell .top-search { min-height: 44px; }
+.app-shell .office-seal { min-height: 44px; }
+.app-shell .workspace-metric { min-height: 44px; }
+.app-shell details > summary { padding-block: 12px; }
+.app-shell .scan-page .scan-folder-details > summary { min-height: 44px; font-size: 15px; }
+
+/* Desktop sidebar: easier to read and hit */
+@media (min-width: 768px) {
+  .app-shell .nav.nav--desktop a { font-size: 15px; min-height: 44px; }
+}
+
+/* Phone: the profile shortcut in the header */
+@media (max-width: 767px) {
+  .app-shell a.mobile-only { min-width: 44px; min-height: 44px; }
+}
+
+/* Clear keyboard focus */
+.app-shell :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.app-shell .register-page .register-submit-hint { flex: 1 1 100%; margin: 0; }
+/* Labels that were 12px are now 13px: status words, count badges, the brand line and the sign-in captions */
+.brand-lockup--nav .brand-lockup__muni, .topbar__brand .brand-lockup__muni, .muni-masthead__kicker,
+.auth-ceremonial__kicker, .auth-trust-strip__label, .pill { font-size: 0.8125rem; }
+.nav-badge { font-size: 0.8125rem; min-width: 18px; height: 18px; line-height: 18px; }
+
+/* Phone bottom bar: 13px names where five of them fit; the very narrowest phones keep 12px */
+@media (min-width: 360px) and (max-width: 767px) {
+  .app-shell .nav--phone :is(.nav-tab, .nav-menu-btn) { font-size: 0.8125rem; }
+}
+
+/* Small links keep their look, but the area you can press is bigger */
+.app-shell .tap-link, .app-shell .admin-office-table__action a, .app-shell .admin-home__section-head .linkish { position: relative; }
+.app-shell .tap-link::after, .app-shell .admin-office-table__action a::after, .app-shell .admin-home__section-head .linkish::after { content: ""; position: absolute; inset: -13px -8px; }
+/* The bigger press area of a link in the last table row reaches about 3px below the table. Room for it inside the wrapper stops a one-row table from growing its own scrollbar. */
+.app-shell .table-wrap { padding-bottom: 4px; margin-bottom: -4px; }
+
+/* The Documents search box and the report month and search boxes are a full 44px high */
+.app-shell .document-page .document-find-controls .document-search input { min-height: 44px; }
+.app-shell :is(.coa-hero__month, .workflow-monitoring__month, .report-register__search) input { min-height: 44px; }
+
+/* Sign-in, sign-up and password recovery: the same 44px floor as the signed-in pages */
+.field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea { min-height: 44px; }
+.field-password__toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 52px; padding: 0 10px; }
+.auth-forgot a, .auth-links a, .auth-newuser .auth-links a, .auth-split__back { display: inline-flex; align-items: center; min-height: 44px; }
+/* Paste button beside the tracking ID, and the recent-folder shortcuts on Home */
+.field-label-row > .btn-ghost, .quick-open__chip { min-height: 44px; }
+
+/* Tick-box rows are a full 44px high on desktop too, and so is the keyboard-only "Skip to main content" button */
+.document-confirm { min-height: 44px; }
+.app-shell .skip-link { display: inline-flex; align-items: center; min-height: 44px; }

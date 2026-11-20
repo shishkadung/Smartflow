@@ -34,6 +34,7 @@ import '../src/phone-pages.css'
 import '../src/phone-forms.css'
 import '../src/phone-lists.css'
 import '../src/phone-shell.css'
+import '../src/readable.css'
 
 const reviewParams = new URLSearchParams(window.location.search)
 const requestedRole = reviewParams.get('role')
@@ -128,13 +129,25 @@ const sample = {
 }
 const documents = [sample,
   {...sample, id: 'DOC-2026-000002', title: 'Approved budget for municipal road maintenance', type: 'Approved Budget', reference_no:'BUD-2026-001', origin_office_name:'Budget Office', last_scanned_at:'2026-10-01 10:00:00', due_at_display:'Oct 2, 2026 · 5:00 PM', current_status: 'OUT', tray: 'incoming', current_office_id:budgetOffice.id, current_office_name:budgetOffice.name, destination_office_id:reviewOffice.id, destination_office_name:reviewOffice.name, is_overdue:true, due_at:'2026-10-02 17:00:00', hours_waiting:26, last_movement_id:12, journey:[
-    {id:10, status:'IN', office_name:'Budget Office', user_name:'Sample clerk', scanned_at:'2026-10-01 08:00:00', elapsed_hours:2, duration_kind:'at_office', is_current:false},
-    {id:11, status:'OUT', office_name:budgetOffice.name, destination_office_name:reviewOffice.name, user_name:'Sample clerk', scanned_at:'2026-10-01 10:00:00', elapsed_hours:26, duration_kind:'in_transit', is_current:true},
+    {id:10, status:'IN', office_name:'Budget Office', office_code:'BUD', user_name:'Sample clerk', scanned_at:'2026-10-01 08:00:00', elapsed_hours:2, duration_kind:'at_office', is_current:false},
+    {id:11, status:'OUT', office_name:budgetOffice.name, office_code:'BUD', destination_office_name:reviewOffice.name, destination_office_code:'ACC', user_name:'Sample clerk', scanned_at:'2026-10-01 10:00:00', elapsed_hours:26, duration_kind:'in_transit', is_current:true},
   ]},
   {...sample, id: 'DOC-2026-000003', title: 'Completed inspection report', tray: 'completed'},
   {...sample, id: 'DOC-2026-000004', title: 'Supporting documents for rehabilitation of the municipal access road and drainage facilities in Barangay Poblacion', current_status: 'OUT', tray: 'forwarded', destination_office_name: 'Budget Office'},
   {...sample, id: 'DOC-2026-000005', title: 'Signed engineering plans and supporting schedules', type: 'Others: Engineering plans', reference_no: 'ENG-PLANS-001'},
 ]
+// Delay reasons (B2): in memory only. state=delayed makes the open folder overdue so the panel and its dialog can be reviewed.
+const delayReasonOptions = {incomplete_documents:'Supporting papers incomplete or missing', computation_errors:'Errors in computation, entries or coding',
+  signatory_unavailable:'Signing official not available', funds_issue:'Waiting for funds or allotment', supplier_issue:'Supplier-related (delivery or billing)',
+  awaiting_correction:'Waiting for corrections from the end user', not_received_on_time:'Folder not received or sent on time',
+  wrong_route:'Folder went to the wrong office (wrong route)', other:'Other reason (describe it)'}
+const delayReasonRows = new Map()
+if (reviewParams.get('state') === 'delayed') {
+  Object.assign(sample, {is_overdue:true, hours_waiting:52, due_at:'2026-10-03 17:00:00', due_at_display:'Oct 3, 2026 · 5:00 PM', can_record_delay_reason:reviewRole === 'staff'})
+  delayReasonRows.set(sample.id, [{id:1, movement_id:5, reason_code:'incomplete_documents', reason_label:delayReasonOptions.incomplete_documents, note:'Waiting for the signed program of work.',
+    recorded_at:'2026-10-04 09:10:00', office_name:reviewOffice.name, office_code:reviewOffice.code, recorded_by_name:'Sample Accounting clerk'}])
+}
+const withDelayFields = (doc) => ({...doc, delay_reason_options:delayReasonOptions, delay_reasons:delayReasonRows.get(doc.id) || []})
 if (reviewParams.get('state') === 'contents') {
   documents.find(document => document.id === 'DOC-2026-000002').folder_inventory = {
     total_pages: 8, status: 'complete', items: [
@@ -218,7 +231,7 @@ if (reviewParams.get('state') === 'recovery') {
   fixtureStorage.set(`sf_creation_v1_${reviewUser.id}_${reviewUser.office_id}_request`, JSON.stringify({ id, body: { request_kind: 'access', document_category: 'budget', purpose: 'Sample interrupted submission — recover this same ticket', required_by: '2026-10-20' } }))
   creationResults.set(id, { kind: 'request', result: { success: true, request: recovered } })
 }
-const report = {period:'month', month:'2026-10', year:'2026', quarter:null, period_label:'October 2026', office_id:4, export_allowed:true, period_start:'2026-10-01 00:00:00', period_end:'2026-10-31 23:59:59', generated_at:'2026-10-03 14:00:00', timezone:'Asia/Manila', scope:'Municipal system (all offices)', prepared_by:'Sample Accountant · Accounting Office', totals:{documents_in_period:40}, compliance:{on_time:{count:30, percent:75}, unforwarded:{count:6, percent:15}, delayed:{count:4, percent:10}}, completion:{completed:22, of:40, percent:55, basis:'Completion counts the folders with activity in the period whose custody trail was finished at the cutoff. It measures the physical trail, not financial approval or payment.'}, processing_time:{average_hours:12.6, forwarded_stays:34, open_stays:11, basis:'Average time at an office covers forwarded folders only; folders still at the office with no OUT are counted separately.'}, office_totals:offices.map((o,i) => ({office_id:o.id, office_name:o.name, office_code:o.code, docs_processed:[40,30,24,16,8][i], forwarded_stays:[12,9,7,4,2][i], open_stays:[3,4,2,1,1][i], avg_hours_at_office:[5.2,13.5,52.4,null,2.3][i]}))}
+const report = {period:'month', month:'2026-10', year:'2026', quarter:null, period_label:'October 2026', office_id:4, export_allowed:true, period_start:'2026-10-01 00:00:00', period_end:'2026-10-31 23:59:59', generated_at:'2026-10-03 14:00:00', timezone:'Asia/Manila', scope:'Municipal system (all offices)', prepared_by:'Sample Accountant · Accounting Office', totals:{documents_in_period:40}, compliance:{on_time:{count:30, percent:75}, unforwarded:{count:6, percent:15}, delayed:{count:4, percent:10}}, completion:{completed:22, of:40, percent:55, basis:'Completion counts the folders with activity in the period whose custody trail was finished at the cutoff. It measures the physical trail, not financial approval or payment.'}, processing_time:{average_hours:12.6, forwarded_stays:34, open_stays:11, basis:'Average time at an office covers sent folders only; folders still at the office, not sent yet, are counted separately.'}, office_totals:offices.map((o,i) => ({office_id:o.id, office_name:o.name, office_code:o.code, docs_processed:[40,30,24,16,8][i], forwarded_stays:[12,9,7,4,2][i], open_stays:[3,4,2,1,1][i], avg_hours_at_office:[5.2,13.5,52.4,null,2.3][i]}))}
 const reportRows = Array.from({ length: 42 }, (_, index) => {
   const carried = index >= 40
   const classification = index < 30 ? 'on_time' : index < 36 || carried ? 'unforwarded' : 'delayed'
@@ -247,9 +260,9 @@ const alerts = documents.slice(0, 3).map((doc, index) => ({document_id:doc.id, d
   last_status:index === 2 ? 'OUT' : 'IN', due_at:doc.due_at, last_scanned_at:doc.last_scanned_at,
   detail:index === 2 ? 'Receipt has not been recorded after this folder was sent.' : index === 0 ? 'The recorded folder deadline has passed.' : 'This folder is approaching its recorded deadline.'}))
 const exceptions = [
-  {document_id:documents[1].id, exception_type:'unforwarded', detail:'Folder has been waiting for the receiving office to confirm custody after the recorded OUT handoff.', last_scanned_at:'2026-10-12 09:00:00'},
+  {document_id:documents[1].id, exception_type:'unforwarded', detail:'Sent to ACC. Not received after 24 hours.', last_scanned_at:'2026-10-12 09:00:00'},
   {document_id:documents[3].id, exception_type:'wrong_receiver', detail:longReview ? `Unexpected receiving office. ${'LongAuditReference'.repeat(10)}` : 'The receiving office differs from the destination recorded by the sending clerk.', last_scanned_at:'2026-10-13 10:30:00'},
-  {document_id:documents[0].id, exception_type:'incomplete_contents', detail:'Declared required attachments are missing or short', last_scanned_at:'2026-10-12 08:00:00'},
+  {document_id:documents[0].id, exception_type:'incomplete_contents', detail:'Some required attachments are missing or fewer than expected.', last_scanned_at:'2026-10-12 08:00:00'},
 ]
 const scanEvents = ['success','rejected','failed'].map((outcome, index) => ({id:701 + index, document_id:documents[index].id,
   created_at:`2026-10-14 ${10 + index}:15:00`, scanned_at:`2026-10-14 ${10 + index}:15:00`, username:users[index].username,
@@ -266,7 +279,7 @@ let checklistRows = [
   {id:2, name:'Budget packet', document_type:'Approved Budget', items:[{name:'Annual investment plan', required:true}]},
 ]
 let nextChecklistId = 3
-const localWrites = new Set(['documents-create.php', 'documents-file.php', 'movements-create.php', 'movements-correct-destination.php', 'document-requests-update.php', 'document-requests-create.php', 'admin-thresholds-update.php', 'folder-checklists.php'])
+const localWrites = new Set(['documents-create.php', 'documents-file.php', 'movements-create.php', 'movements-correct-destination.php', 'document-requests-update.php', 'document-requests-create.php', 'admin-thresholds-update.php', 'folder-checklists.php', 'delay-reasons-save.php'])
 const movementResults = new Map()
 let officeFailurePending = reviewParams.get('state') === 'offices-retry'
 let detailFailurePending = reviewParams.get('state') === 'detail-retry'
@@ -312,7 +325,7 @@ window.fetch = async (url, options = {}) => {
     officeFailurePending = false
     return new Response(JSON.stringify({success:false,message:'Sample review: receiving offices could not be loaded.'}), {status:503,headers:{'Content-Type':'application/json'}})
   }
-  if (failedReview && ['offices-list.php', 'dashboard-stats.php', 'head-dashboard.php', 'head-analytics.php', 'accountant-dashboard.php', 'office-documents.php', 'office-movements-list.php', 'document-requests-list.php', 'document-requests-summary.php', 'alerts-list.php', 'accountant-alerts.php', 'reports-summary.php', 'reports-register.php', 'users-list.php', 'signup-pending-list.php','audit-scans.php','audit-exceptions.php','audit-activity.php','system-status.php'].includes(endpoint)) {
+  if (failedReview && ['offices-list.php', 'dashboard-stats.php', 'head-dashboard.php', 'head-analytics.php', 'accountant-dashboard.php', 'office-documents.php', 'office-movements-list.php', 'document-requests-list.php', 'document-requests-summary.php', 'alerts-list.php', 'accountant-alerts.php', 'reports-summary.php', 'reports-register.php', 'users-list.php', 'signup-pending-list.php','audit-scans.php','audit-exceptions.php','audit-activity.php','system-status.php','workflow-analytics.php'].includes(endpoint)) {
     return new Response(JSON.stringify({success:false, message:'Sample review: office data is temporarily unavailable.'}), {status:503, headers:{'Content-Type':'application/json'}})
   }
   if (!['GET','HEAD'].includes(String(options.method || 'GET').toUpperCase()) && !localWrites.has(endpoint) && endpoint !== 'qr-verify.php') {
@@ -362,7 +375,7 @@ window.fetch = async (url, options = {}) => {
     const offset = Number(parsed.searchParams.get('offset') || 0)
     const limit = Number(parsed.searchParams.get('limit') || rows.length || 25)
     const scope = parsed.searchParams.get('scope') || 'office'
-    data = id ? {document: documents.find(d => d.id === id) || sample, scope, read_only: scope === 'municipal' || reviewUser?.role === 'admin'} : {documents: rows.slice(offset, offset + limit), scope, read_only: scope === 'municipal' || reviewUser?.role === 'admin', total:rows.length, offset, limit, has_more:offset + limit < rows.length, tray_counts:Object.fromEntries(['incoming','in_office','forwarded','completed'].map((name) => [name, documents.filter((doc) => doc.tray === name).length])), overdue_count:documents.filter((doc) => doc.is_overdue).length}
+    data = id ? {document: withDelayFields(documents.find(d => d.id === id) || sample), scope, read_only: scope === 'municipal' || reviewUser?.role === 'admin'} : {documents: rows.slice(offset, offset + limit), scope, read_only: scope === 'municipal' || reviewUser?.role === 'admin', total:rows.length, offset, limit, has_more:offset + limit < rows.length, tray_counts:Object.fromEntries(['incoming','in_office','forwarded','completed'].map((name) => [name, documents.filter((doc) => doc.tray === name).length])), overdue_count:documents.filter((doc) => doc.is_overdue).length}
   }
   else if (endpoint === 'offices-list.php') data = {offices}
   else if (endpoint === 'documents-find-by-reference.php') data = {matches: []}
@@ -466,8 +479,33 @@ window.fetch = async (url, options = {}) => {
     requests.push(request)
     data = {request}
   }
+  else if (endpoint === 'delay-reasons-save.php') {
+    const rows = delayReasonRows.get(body.document_id) || []
+    rows.push({id:rows.length + 1, movement_id:body.expected_movement_id, reason_code:body.reason_code, reason_label:delayReasonOptions[body.reason_code] || body.reason_code, note:body.note || '',
+      recorded_at:'2026-10-15 10:00:00', office_name:reviewOffice.name, office_code:reviewOffice.code, recorded_by_name:reviewUser?.name || 'Sample staff'})
+    delayReasonRows.set(body.document_id, rows)
+    data = {message:'Delay reason recorded. No handoff was recorded.', already_recorded:false, delay_reasons:rows}
+  }
+  else if (endpoint === 'workflow-analytics.php') {
+    const month = parsed.searchParams.get('month') || '2026-10'
+    const desk = {ENG:[4, 1, 2], BUD:[6, 2, 3], ACC:[9, 3, 1], TRE:[2, 1, 0], MAY:[1, 0, 0]}
+    const none = {under_24h:0, one_to_three_days:0, over_three_days:0}
+    const basis = 'Custody-monitoring figures only. They do not show that work was completed, payment made or financial rules met.'
+    const agingBasis = 'Hours since the folder was sent (not yet received) or the request was made (not yet answered), measured now.'
+    data = emptyReview
+      ? {generated_at:'2026-10-15 10:00:00', month, rejection:{scans:{total:0, rejected:0, rejection_percent:null, top_reasons:[]}, requests:{decided:0, rejected:0, rejection_percent:null}},
+        workload:offices.map((office) => ({office_id:office.id, office_code:office.code, office_name:office.name, on_desk:0, incoming:0, pending_requests:0})),
+        aging:{basis:agingBasis, folders_on_the_way:{...none, oldest_hours:null}, requests_pending:none}, delayed_types:[], delay_reasons:[], basis}
+      : {generated_at:'2026-10-15 10:00:00', month, rejection:{scans:{total:84, rejected:9, rejection_percent:10.7, top_reasons:[{reason:'Scanned at the wrong office', count:4}, {reason:'Received twice', count:3}, {reason:'QR label past its validity', count:2}]},
+          requests:{decided:18, rejected:3, rejection_percent:16.7}},
+        workload:offices.map((office) => ({office_id:office.id, office_code:office.code, office_name:office.name, on_desk:desk[office.code][0], incoming:desk[office.code][1], pending_requests:desk[office.code][2]})),
+        aging:{basis:agingBasis, folders_on_the_way:{under_24h:2, one_to_three_days:1, over_three_days:2, oldest_hours:117}, requests_pending:{under_24h:1, one_to_three_days:2, over_three_days:1}},
+        delayed_types:[{type:'Disbursement Voucher', visits:31, late:9, late_percent:29}, {type:'Approved Budget', visits:8, late:2, late_percent:25}, {type:'Others: Engineering plans', visits:5, late:1, late_percent:20}],
+        delay_reasons:[{reason_code:'incomplete_documents', reason:delayReasonOptions.incomplete_documents, count:5, folders:4}, {reason_code:'signatory_unavailable', reason:delayReasonOptions.signatory_unavailable, count:3, folders:3},
+          {reason_code:'funds_issue', reason:delayReasonOptions.funds_issue, count:1, folders:1}], basis}
+  }
   else if (endpoint === 'documents-show.php') {
-    const document = documents.find((doc) => doc.id === parsed.searchParams.get('id')) || sample
+    const document = withDelayFields(documents.find((doc) => doc.id === parsed.searchParams.get('id')) || sample)
     data = {document:emptyReview ? {...document, registered_by:null, linked_requests:[], journey:[]} : document}
   }
   else if (endpoint === 'documents-movements.php') data = {movements:emptyReview ? [] : (documents.find((doc) => doc.id === parsed.searchParams.get('id')) || sample).journey}
@@ -506,7 +544,11 @@ window.fetch = async (url, options = {}) => {
     const events = emptyReview ? [] : scanEvents.filter((event) => outcome === 'all' || event.outcome === outcome)
     if (parsed.searchParams.get('format') === 'csv') return new Response('When,Document,Outcome\n' + events.map((event) => `${event.created_at},${event.document_id},${event.outcome}`).join('\n'), {headers:{'Content-Type':'text/csv;charset=utf-8'}})
     const rejected = events.filter((event) => event.outcome === 'rejected').length
-    data = {events, hours:Number(parsed.searchParams.get('hours')) || 48, summary:{accepted:events.length - rejected, rejected, total:events.length}, suspicious:rejected ? [{user_id:7, user_name:'Sample staff', username:'sample.staff', office_code:'ACC', reject_count:3}] : [], top_reject_reasons:rejected ? [{code:'WRONG_OFFICE', count:rejected}] : []}
+    data = {events, hours:Number(parsed.searchParams.get('hours')) || 48, summary:{accepted:events.length - rejected, rejected, total:events.length}, suspicious:rejected ? [{user_id:7, user_name:'Sample staff', username:'sample.staff', office_code:'ACC', reject_count:3}] : [], top_reject_reasons:rejected ? [{code:'wrong_office', count:rejected, label:'Scanned at the wrong office', advice:'Only the office holding the folder, or the one it was sent to, can record it.'}] : [],
+      by_office:emptyReview ? [] : offices.map((office, index) => { const accepted = [18, 14, 22, 9, 6][index], refused = [1, 2, 4, 0, 2][index]; return {office_id:office.id, office_code:office.code, office_name:office.name, accepted, rejected:refused, rejected_percent:Math.round(refused * 1000 / (accepted + refused)) / 10} }),
+      daily:emptyReview ? [] : [['2026-10-12', 21, 1], ['2026-10-13', 26, 3], ['2026-10-14', 22, 5]].map(([day, accepted, refused]) => ({day, accepted, rejected:refused})),
+      repeat_folders:emptyReview || !rejected ? [] : [{document_id:documents[0].id, refused:3, last_at:'2026-10-14 11:15:00'}],
+      labels:{active_folders:emptyReview ? 0 : 23, expired:emptyReview ? 0 : 2, expiring_30d:emptyReview ? 0 : 3, never_issued:0, basis:'Folders still moving. A QR label is valid for 180 days from when it was issued. An expired label is refused at the desk until a new one is printed.'}}
   }
   else if (endpoint === 'audit-activity.php') data = {events:emptyReview ? [] : activityEvents}
   else if (endpoint === 'reports-summary.php') {
@@ -539,7 +581,7 @@ window.fetch = async (url, options = {}) => {
     const total = rows.reduce((n, r) => n + r.totals.visits, 0)
     data = { success: true, generated_at: report.generated_at, timezone: 'Asia/Manila', window: { months: count, start_month: list[0], end_month: list[count - 1], list, cutoff: report.generated_at },
       rules: { min_visits_per_month: 3, slow_month_late_percent: 25, recurring_slow_months: 3, trend_min_forwarded: 3, trend_min_change_hours: 2, trend_min_change_percent: 10, default_desk_limit_hours: 48 },
-      basis: 'A visit is one IN at an office. Each month is measured at its own end. Average hours counts forwarded visits only. A month is slow when it has at least 3 visits and at least 25% of them were late.',
+      basis: 'A visit is one time an office receives a folder. Each month is measured at its own end. Average hours counts sent visits only. A month is slow when it has at least 3 visits and at least 25% of them were late.',
       offices: rows, municipal: { months: list.map((month, i) => ({ month, ...cell(rows.reduce((n, r) => n + r.months[i].visits, 0), 10, rows.reduce((n, r) => n + r.months[i].late, 0)) })), totals: { visits: total, forwarded: total, open: 0, completed: 0, avg_hours: total ? 15.3 : null, late: rows.reduce((n, r) => n + r.totals.late, 0), late_percent: total ? Math.round(rows.reduce((n, r) => n + r.totals.late, 0) * 1000 / total) / 10 : null }, trend: { direction: 'steady', earlier_avg_hours: 15, later_avg_hours: 15.6, change_hours: 0.6 } },
       bottlenecks: rows.filter(r => r.bottleneck.recurring).map(r => ({ office_id: r.office_id, office_code: r.office_code, office_name: r.office_name, slow_months: r.bottleneck.slow_months, active_months: r.bottleneck.active_months, late_percent: r.totals.late_percent })) }
   }

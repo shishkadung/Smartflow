@@ -20,10 +20,10 @@ function smartflow_performance_rules(): array
 
 function smartflow_performance_basis(): string
 {
-    return 'A visit is one IN at an office. Each month is measured at its own end (the current month up to now), so past months do not change when later folders are forwarded. '
-        . 'Average hours counts forwarded visits only: the hours between the IN and that office\'s next OUT. A visit is late when its hours (or, if the folder is still at the office, the hours so far) exceed the office\'s desk limit for that folder type; a folder whose trail was finished by receiving it is not counted as waiting. '
+    return 'A visit is one time an office receives a folder. Each month is measured at its own end (the current month up to now), so past months do not change when folders are sent later. '
+        . 'Average hours counts sent visits only: the hours from receiving the folder until that office sends it. A visit is late when its hours (or, if the folder is still at the office, the hours so far) exceed the office\'s desk limit for that folder type; a folder whose trail was finished by receiving it is not counted as waiting. '
         . 'A month is slow when it has at least 3 visits and at least 25% of them were late. An office is a recurring bottleneck when it was slow in at least 3 months and in at least half of the months that had enough visits. '
-        . 'Trend compares the earlier half of the window with the later half and needs at least 3 forwarded visits in each.';
+        . 'Trend compares the earlier half of the window with the later half and needs at least 3 sent visits in each.';
 }
 
 /**

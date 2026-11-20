@@ -4,8 +4,14 @@ import { FolderContentsSummary } from './FolderContents.jsx'
 
 export function DocumentStatus({ document: doc }) {
   const completed = doc.tray === 'completed'
-  const label = completed ? 'Completed' : doc.tray === 'incoming' ? 'Awaiting receipt' : doc.current_status === 'OUT' ? 'Forwarded' : doc.current_status === 'IN' ? 'In office' : 'Registered'
+  const label = completed ? 'Completed' : doc.tray === 'incoming' ? 'Awaiting receipt' : doc.current_status === 'OUT' ? 'Sent' : doc.current_status === 'IN' ? 'In office' : 'Registered'
   return <StatusPill tone={completed || doc.current_status === 'IN' ? 'ok' : doc.current_status === 'OUT' ? 'warn' : 'neutral'}>{label}</StatusPill>
+}
+
+/** A folder whose required papers or pages were counted short shows it in lists too, so a head can spot it without opening every folder. */
+export function PapersFlag({ document: doc }) {
+  if ((doc.contents_status || doc.folder_inventory?.status) !== 'incomplete') return null
+  return <StatusPill tone="warn">{doc.type === 'Disbursement Voucher' ? 'Supporting documents incomplete' : 'Contents incomplete'}</StatusPill>
 }
 
 export default function DocumentSummary({ document: doc }) {

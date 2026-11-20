@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import vm from 'node:vm'
 import { transformWithOxc } from 'vite'
+import { COA_DV_TEMPLATES, COA_SOURCE } from '../src/coa-checklists.js'
 import { checklistsForType, inventoryDirty, inventoryFromChecklist, readChecklistAttachments } from '../src/folder-checklists.js'
 
 // Office checklists on the web behave as on the phone: staff apply one (page counts stay blank, nothing confirmed),
@@ -79,7 +80,7 @@ async function checklistPanel(auth) {
     Array, String, Boolean, Object, Number,
     h: (type, props, ...children) => ({ type, props: { ...props, children } }), Fragment: 'Fragment',
     useState, useEffect, useAuth: () => auth,
-    checklistsForType, inventoryDirty, inventoryFromChecklist, readChecklistAttachments, CHECKLIST_NAME_MAX: 100,
+    checklistsForType, inventoryDirty, inventoryFromChecklist, readChecklistAttachments, CHECKLIST_NAME_MAX: 100, COA_DV_TEMPLATES, COA_SOURCE,
   }
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry
   for (const line of source.matchAll(/^import (\w+) from /gm)) if (!(line[1] in context)) context[line[1]] = line[1]

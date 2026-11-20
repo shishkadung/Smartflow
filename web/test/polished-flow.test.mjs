@@ -119,13 +119,13 @@ test('Scan recovery clearly separates saved action from unverified custody and e
   let retries = 0
   const props = { saved: true, error: 'Sample read failed', busy: false, onRetry() { retries++ } }
   const html = render(ScanCustodyRecovery, props)
-  assert.match(html, /The action was saved/)
-  assert.match(html, /displayed custody may be out of date/)
+  assert.match(html, /Your action was saved/)
+  assert.match(html, /what you see may be out of date/)
   assert.match(html, /Receive, Send, File and destination correction stay disabled/)
   assert.match(html, /Sample read failed/)
   findElement(ScanCustodyRecovery(props), node => node.type === 'button').props.onClick()
   assert.equal(retries, 1)
   const unknown = render(ScanCustodyRecovery, { ...props, saved: false, busy: true })
-  assert.doesNotMatch(unknown, /The action was saved/)
+  assert.doesNotMatch(unknown, /Your action was saved/)
   assert.match(unknown, /disabled=""[^>]*>Checking folder details/)
 })

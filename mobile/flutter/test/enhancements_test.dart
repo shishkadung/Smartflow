@@ -379,7 +379,7 @@ void main() {
       await tester.pump();
       expect(find.byType(CheckboxListTile), findsNothing);
       final receiveButton = find.byWidgetPredicate(
-        (w) => w is SfPrimaryButton && w.label == 'Receive (IN)',
+        (w) => w is SfPrimaryButton && w.label == 'Receive this folder',
       );
       expect(
         tester.widget<SfPrimaryButton>(receiveButton).onPressed,

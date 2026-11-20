@@ -7,23 +7,24 @@ import FolderChecklists from '../components/FolderChecklists.jsx'
 import { ApiError } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { documentTypesForOffice, OTHER_DOCUMENT_TYPE } from '../tracking.js'
+import { folderTypeForRequest, requestsWaitingForFolder } from '../register-waiting.js'
 import { draftIsDirty, registrationDraftKey, useRegistrationDraft } from '../registration-draft.js'
 import { LifeEmpty, LifeSkeleton, Modal, Overview } from '../components/ui.jsx'
 import CreationRecovery from '../components/CreationRecovery.jsx'
 import { SfIcon } from '../icons.jsx'
 
 const OFFICE_TIPS = {
-  ENG: 'Register your DV packet here. If you asked Budget for a file, use New request in Requests — then Scan IN when it arrives (do not register as DV).',
-  BUD: 'After approving a budget request, register Approved Budget, then OUT → ACC.',
-  HR: 'Physical payroll folders are not registered in Phase 1. Accounting prepares payroll; HR supports plantilla.',
-  ACC: 'Accounting does not originate project DVs — register a DV only if it arrived without a QR label. After supporting-doc check, Mark OUT → Treasury.',
-  TRE: 'Scan IN from Accounting, then OUT → Mayor. After Mayor returns the folder, Scan IN and release the check.',
-  MAY: 'Scan IN when Treasury delivers the DV. After signature, Mark OUT back to Treasury.',
+  ENG: 'Register your Disbursement Voucher (DV) folder here. If you need a file from Budget, send a request in Requests. When it arrives, receive it with Scan. Do not register it again.',
+  BUD: 'After you approve a budget request, register the Approved Budget here. Send it to any office that needs it, and file it when its last office is done.',
+  HR: 'Payroll folders are not registered in this pilot. Accounting prepares payroll; HR supports it with the plantilla.',
+  ACC: 'Accounting does not start project DVs. Register a DV only if it reached you without a QR label. A budget from the Budget Office is received with Scan, not registered. After you check the papers, send the folder to Treasury.',
+  TRE: 'Receive the folder from Accounting, then send it to the Mayor. When the Mayor returns it, receive it again and release the check.',
+  MAY: 'Receive the folder when Treasury brings the DV. After you sign, send it back to Treasury.',
 }
 
 function officeTip(code) {
   return OFFICE_TIPS[String(code || '').toUpperCase()]
-    || 'Folder must be on your desk. To ask another office for files, send a request in Requests first.'
+    || 'The folder must be on your desk. To ask another office for a file, send a request in Requests first.'
 }
 
 function shortQrExpiry(iso) {
@@ -59,6 +60,9 @@ export default function RegisterPage() {
   const [dupMatches, setDupMatches] = useState(null)
   const [requestState, setRequestState] = useState({ id: '', request: null, error: '', loading: false })
   const [requestRetry, setRequestRetry] = useState(0)
+  // Accepted requests this office can answer by registering a folder it already holds (no request_id in the URL).
+  const [waiting, setWaiting] = useState({ requests: [], status: 'idle', total: 0 })
+  const [waitingRetry, setWaitingRetry] = useState(0)
   const validRequestId = /^[1-9]\d*$/.test(requestId)
   const linkedRequest = requestState.id === requestId ? requestState.request : null
   const requestLoading = validRequestId && (requestState.id !== requestId || requestState.loading)
@@ -87,6 +91,17 @@ export default function RegisterPage() {
     }).catch((e) => { if (!cancelled) setRequestState({ id: requestId, request: null, error: e.message || 'Could not load this request.', loading: false }) })
     return () => { cancelled = true }
   }, [requestId, validRequestId, requestRetry, types, user.office_id, smartflow])
+
+  useEffect(() => {
+    if (requestId || user.role !== 'staff' || !types.length) return
+    let cancelled = false
+    smartflow.documentRequestsList('inbox', 'approved', { page_size: 100 }).then((data) => {
+      if (cancelled) return
+      const list = requestsWaitingForFolder(data.requests, user.office_id, types)
+      setWaiting({ requests: list, status: 'ready', total: list.length, partial: Boolean(data.has_more) })
+    }).catch(() => { if (!cancelled) setWaiting({ requests: [], status: 'error', total: 0 }) })
+    return () => { cancelled = true }
+  }, [requestId, user.role, user.office_id, types, waitingRetry, smartflow])
 
   const isDv = type === 'Disbursement Voucher'
   const isCollectionReceipt = type === 'Collection Receipt'
@@ -276,8 +291,8 @@ export default function RegisterPage() {
     const qrPayload = (created.qr_payload || '').trim() || id
     const initialIn = created.initial_in_recorded === true
     const statusLine = initialIn
-      ? `Initial IN recorded at ${user.office_name} during registration. No extra scan is needed for registration.`
-      : `Folder saved. Open the folder to verify its current custody before the next handoff.`
+      ? `Done. This folder is now recorded as received at ${user.office_name}. You do not need to scan it again.`
+      : `Folder saved. Open the folder to check where it is before you send it on.`
     // Creation recovery can replay after later handoffs; show registration evidence, not inferred current custody.
     const registrationSummary = {
       id, title: created.title, type: created.type, reference_no: created.reference_no,
@@ -299,7 +314,7 @@ export default function RegisterPage() {
             </button>
             {linkedRequest ? <Link className="btn-secondary" to={`/requests?id=${linkedRequest.id}`}>Open linked request</Link> : null}
             </div>
-            <details className="register-guidance"><summary>How to hand over this folder</summary><ol className="register-steps"><li>Open the document in SmartFlow</li><li>Forward (OUT) and choose the receiving office</li><li>Receiving office opens Incoming and confirms receipt (IN)</li></ol></details>
+            <details className="register-guidance"><summary>How to send this folder to the next office</summary><ol className="register-steps"><li>Open the folder in SmartFlow</li><li>Press Send this folder and choose the office it is going to</li><li>That office presses Receive when the folder arrives</li></ol></details>
             <div className="register-success__links">
               <button type="button" className="btn-ghost" onClick={() => copyText(id, 'Tracking ID copied')}>Copy ID</button>
               <button
@@ -342,12 +357,29 @@ export default function RegisterPage() {
       />
       <CreationRecovery kind="document" onRecovered={(data) => { setCreated(data.document); setError('') }} />
       {linkedRequest ? <div className="request-next-step"><h4>For {linkedRequest.request_code}</h4><p>{linkedRequest.purpose}</p><p className="hint">Register the folder already on your desk. Its QR and this request will be linked together.</p><Link to={`/requests?id=${linkedRequest.id}`}>Back to request</Link></div> : null}
+      {!requestId && user.role === 'staff' && waiting.status === 'error' ? <p className="muted register-waiting__note" role="status">
+        Could not check accepted requests for this office. <button type="button" className="btn-ghost" onClick={() => { setWaiting((state) => ({ ...state, status: 'idle' })); setWaitingRetry((value) => value + 1) }}>Try again</button></p> : null}
+      {!requestId && user.role === 'staff' && waiting.status === 'ready' && waiting.requests.length ? <section className="card sf-life__panel register-waiting" aria-label="Accepted requests waiting for a folder">
+        <h3 className="section-title">Accepted requests waiting for a folder</h3>
+        <p className="muted register-waiting__note">Your office accepted these. If you already hold the folder, register it here to link it to the request. Registering is optional and does not complete the request.</p>
+        <ul className="register-waiting__list">
+          {waiting.requests.slice(0, 5).map((request) => <li key={request.id}>
+            <div>
+              <strong>{request.request_code}</strong> · {folderTypeForRequest(request)}
+              <p className="register-waiting__purpose">{request.purpose}</p>
+              {request.required_by ? <span className={request.is_overdue ? 'error' : 'muted'}>Required by {request.required_by_display || request.required_by}{request.is_overdue ? ' · overdue' : ''}</span> : null}
+            </div>
+            <Link className="btn-secondary" to={`/register?request_id=${encodeURIComponent(request.id)}`}>Register for this request</Link>
+          </li>)}
+        </ul>
+        {waiting.requests.length > 5 || waiting.partial ? <p className="muted register-waiting__note">Showing {Math.min(5, waiting.requests.length)} of {waiting.requests.length}{waiting.partial ? '+' : ''}. <Link to="/requests">Open Requests</Link> for the rest.</p> : null}
+      </section> : null}
       <div className="register-layout register-layout--entry">
         <aside className="card sf-life__panel register-qr register-guidance-panel" aria-label="Registration guidance">
           <h3 className="section-title">Before you register</h3>
-          <p className="muted finishing-section-lead">{isCollectionReceipt ? 'Register the collection receipt Treasury is holding, then Mark OUT → Accounting for the journal.' : officeTip(user.office_code)}</p>
-          <ol className="register-guidance-list"><li>Check that the folder is physically at your office.</li><li>Copy its logbook details and count the actual pages.</li><li>Register to record IN at your office and create its tracking ID and QR label.</li></ol>
-          <p className="register-guidance-note">Already has a SmartFlow label? <Link to="/scan">Look up the folder</Link> to record its next handoff.</p>
+          <p className="muted finishing-section-lead">{isCollectionReceipt ? 'Register the collection receipt Treasury is holding, then send it to Accounting for the journal.' : officeTip(user.office_code)}</p>
+          <ol className="register-guidance-list"><li>The folder is at your office.</li><li>Fill in the title and count the pages.</li><li>Press Register. This records the folder as received at your office and gives it a tracking ID and QR label.</li></ol>
+          <p className="register-guidance-note">Does the folder already have a SmartFlow label? <Link to="/scan">Open Scan</Link> to find it and send it on.</p>
           <p className="muted finishing-section-lead">To ask another office for a folder, <Link to="/requests">create a request</Link>.</p>
         </aside>
         <form className="form-card sf-life__panel" onSubmit={onSubmit}>
@@ -356,7 +388,7 @@ export default function RegisterPage() {
           {error ? <div className="error" role="alert">{error}</div> : null}
           {needsReceivedFrom && officeError ? <div className="error" role="alert">{officeError}<button type="button" className="btn-secondary" onClick={() => { setOfficeError(''); setOfficeRetry(value => value + 1) }}>Retry sender offices</button></div> : null}
           <fieldset className="finishing-form-section">
-          <legend>Folder identity</legend>
+          <legend>Folder</legend>
           <div className="form-grid">
             <div className="profile-readonly__row register-office-context" role="group" aria-labelledby="register-origin-label">
               <span id="register-origin-label"><SfIcon name="lock" size={16} />Registering office</span>
@@ -403,21 +435,21 @@ export default function RegisterPage() {
             <legend>Logbook details</legend>
             <p className="muted finishing-section-lead">
               {isDv
-                ? 'Logbook fields (required for DV). Mirror municipal logbook — reference, payee, fund source.'
+                ? 'Copy these from your office logbook. For a DV, all three are required: reference number, payee and fund source.'
                 : needsReference
-                  ? 'Logbook fields. Reference no. is required; payee and fund source are optional.'
-                  : 'Logbook fields (optional). Mirror municipal logbook — reference, payee, fund source.'}
+                  ? 'Copy these from your office logbook. The reference number is required. Payee and fund source are optional.'
+                  : 'Copy these from your office logbook if you have them. They are optional.'}
             </p>
             <div className="form-grid">
             {needsReceivedFrom ? (
               <div className="field">
-                <label htmlFor="register-received-from">Received from office (required)</label>
+                <label htmlFor="register-received-from">Which office sent you this folder? (required)</label>
                 <select id="register-received-from" value={receivedFrom} onChange={(e) => setReceivedFrom(e.target.value)} required>
-                  <option value="">Select office</option>
+                  <option value="">Choose an office</option>
                   {offices.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.code})</option>)}
                 </select>
                 <p className="muted profile-readonly__hint">
-                  Accounting does not originate project DVs. Register only a DV folder that arrived without a QR label.
+                  Use this only for a DV that reached you without a QR label.
                 </p>
               </div>
             ) : null}
@@ -449,8 +481,9 @@ export default function RegisterPage() {
           </fieldset>
           <FolderChecklists type={type} inventory={inventory} onApply={setInventory} disabled={loading} />
           <FolderInventoryEditor value={inventory} onChange={setInventory} disabled={loading} />
-          <fieldset className="finishing-form-section">
-            <legend>Notes and deadline</legend>
+          {/* Optional fields start closed so the required ones are all a clerk sees; a filled value keeps them open. */}
+          <details className="finishing-form-section register-more" open={Boolean(comment.trim() || dueDate)}>
+            <summary>More details (optional): comment and due date</summary>
             <div className="form-grid">
             <div className="field">
               <label htmlFor="register-comment">Comment (optional)</label>
@@ -465,14 +498,15 @@ export default function RegisterPage() {
                 min={new Date().toISOString().slice(0, 10)}
                 onChange={(e) => setDueDate(e.target.value)}
               />
-              <p className="muted profile-readonly__hint">Pick a date — or leave blank for pilot thresholds.</p>
+              <p className="muted profile-readonly__hint">Choose a date, or leave it empty to use your office’s usual time limit.</p>
             </div>
           </div>
-          </fieldset>
+          </details>
           <div className="register-submit-actions">
           <button className="btn" type="submit" disabled={loading || title.trim().length < 3 || (requestId && !linkedRequest)}>
             {loading ? 'Registering…' : 'Register folder'}
           </button>
+          {!loading && title.trim().length < 3 ? <p className="muted register-submit-hint">Type the folder title to turn on the Register button.</p> : null}
           {formDirty && !loading ? (
             <button className="btn-ghost" type="button" onClick={clearForm}>Clear form</button>
           ) : null}

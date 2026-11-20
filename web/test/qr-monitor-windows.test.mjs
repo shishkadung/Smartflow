@@ -54,22 +54,22 @@ test('accepted and rejected counts, staff to review and top reject reasons are s
   assert.match(html, /<b>3<\/b><span>Accepted<\/span>/)
   assert.match(html, /<b>2<\/b><span>Rejected<\/span>/)
   assert.match(html, /Needs review/)
-  assert.match(html, /Staff with 3\+ rejected scans in this window/)
+  assert.match(html, /Staff whose scans were rejected 3 or more times in this period/)
   assert.match(html, /Ana Reyes/)
-  assert.match(html, /Top reject reasons/)
-  assert.match(html, /WRONG_OFFICE · 3/)
-  assert.match(html, /DUPLICATE · 1/)
+  assert.match(html, /Why scans were refused/)
+  assert.match(html, /<strong>WRONG_OFFICE<\/strong> <span class="status-pill status-pill--warn">3<\/span>/, 'a code with no plain label is still shown, with its count')
+  assert.match(html, /<strong>DUPLICATE<\/strong> <span class="status-pill status-pill--warn">1<\/span>/)
 })
 
 test('without verified data there are no counts, review list or reasons to claim', () => {
   const html = render({ ...props, data: null, error: 'Service unavailable' })
-  assert.doesNotMatch(html, /Accepted<\/span>|Needs review|Top reject reasons/)
+  assert.doesNotMatch(html, /Accepted<\/span>|Needs review|Why scans were refused/)
   assert.match(html, /QR monitor unavailable/)
 })
 
 test('a window with no scans points to a longer one, and shows no review list', () => {
   const html = render({ ...props, data: { ...data, rows: [], suspicious: [], topReasons: [], summary: { accepted: 0, rejected: 0, total: 0 } } })
   assert.match(html, /No scan events\. Try a longer time window/)
-  assert.doesNotMatch(html, /Needs review|Top reject reasons/)
+  assert.doesNotMatch(html, /Needs review|Why scans were refused/)
   assert.match(html, /<b>0<\/b><span>Accepted<\/span>/)
 })

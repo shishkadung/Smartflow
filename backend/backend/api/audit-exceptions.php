@@ -6,7 +6,7 @@
 //   wrong_receiver  — OUT to one office but IN at another
 //   incomplete_contents — a DV whose declared contents are incomplete or differ from the registered count
 //   skipped_office  — reached a control office without the earlier control office in the trail
-//                     (DV: BUD before ACC; BUD + ACC before TRE/MAY · Approved Budget: BUD before ACC)
+//                     (DV: BUD before ACC; BUD + ACC before TRE/MAY. An Approved Budget has no route, so no order is checked.)
 // With a period, only documents active in that period and exceptions dated inside it are returned.
 // Auth: admin at Accounting office.
 
@@ -105,7 +105,7 @@ foreach ($stmtDocs->fetchAll() as $doc) {
         $dest = $last['destination_code'] ?? '?';
         $exceptions[] = $base + [
             'exception_type'  => 'unforwarded',
-            'detail'          => "Marked OUT to {$dest} — no IN scan after {$hours}h",
+            'detail'          => "Sent to {$dest}. Not received after {$hours} hours.",
             'last_scanned_at' => $lastScanned,
             'office_code'     => $last['office_code'],
         ];
@@ -120,8 +120,8 @@ foreach ($stmtDocs->fetchAll() as $doc) {
         if ((int)$cur['office_id'] !== (int)$prev['destination_office_id'] && $inRange((string)$cur['scanned_at'])) {
             $exceptions[] = $base + [
                 'exception_type'  => 'wrong_receiver',
-                'detail'          => 'OUT to ' . ($prev['destination_code'] ?? '?')
-                    . ' but IN at ' . ($cur['office_code'] ?? '?'),
+                'detail'          => 'Sent to ' . ($prev['destination_code'] ?? '?')
+                    . ' but received at ' . ($cur['office_code'] ?? '?') . ' instead.',
                 'last_scanned_at' => (string)$cur['scanned_at'],
                 'office_code'     => (string)$cur['office_code'],
             ];
@@ -130,7 +130,6 @@ foreach ($stmtDocs->fetchAll() as $doc) {
     }
 
     $isDv = smartflow_type_is_dv((string)$doc['type']);
-    $isBudget = smartflow_type_is_approved_budget((string)$doc['type']);
     if ($isDv) {
         // Uses only what the offices declared and counted; nothing is inferred when contents were never recorded.
         $inventory = smartflow_contents_decode($doc['folder_inventory'] ?? null);
@@ -147,15 +146,15 @@ foreach ($stmtDocs->fetchAll() as $doc) {
             $exceptions[] = $base + [
                 'exception_type'  => 'incomplete_contents',
                 'detail'          => $contentsStatus === 'incomplete'
-                    ? 'Declared required attachments are missing or short'
-                    : 'Counted contents differ from what was registered',
+                    ? 'Some required attachments are missing or fewer than expected.'
+                    : 'The pages counted are not the same as the pages registered.',
                 'last_scanned_at' => $contentsAt,
                 'office_code'     => (string)$last['office_code'],
             ];
         }
     }
     $isCollection = smartflow_type_is_collection_receipt((string)$doc['type']);
-    if (!$isDv && !$isBudget && !$isCollection) {
+    if (!$isDv && !$isCollection) {
         continue;
     }
     $seen = [];
@@ -172,7 +171,6 @@ foreach ($stmtDocs->fetchAll() as $doc) {
             $required = match (true) {
                 $isDv && $code === 'ACC' => ['BUD'],
                 $isDv && in_array($code, ['TRE', 'MAY'], true) => ['BUD', 'ACC'],
-                $isBudget && $code === 'ACC' => ['BUD'],
                 $isCollection && $code === 'ACC' => ['TRE'],
                 default => [],
             };
@@ -181,8 +179,8 @@ foreach ($stmtDocs->fetchAll() as $doc) {
                 if ($inRange((string)$m['scanned_at'])) {
                     $exceptions[] = $base + [
                         'exception_type'  => 'skipped_office',
-                        'detail'          => 'Reached ' . $label($code) . ' without '
-                            . implode(' and ', array_map($label, $missing)) . ' in the trail',
+                        'detail'          => 'Reached ' . $label($code) . ' but no record shows it passed '
+                            . implode(' and ', array_map($label, $missing)) . ' first.',
                         'last_scanned_at' => (string)$m['scanned_at'],
                         'office_code'     => $code,
                     ];

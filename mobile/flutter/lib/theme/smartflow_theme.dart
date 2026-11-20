@@ -102,9 +102,9 @@ ThemeData buildSmartflowTheme() {
         height: 1.3,
       ),
       bodyLarge: sans.bodyLarge?.copyWith(fontSize: 16, height: 1.4),
-      bodyMedium: sans.bodyMedium?.copyWith(fontSize: 14, height: 1.4),
+      bodyMedium: sans.bodyMedium?.copyWith(fontSize: 16, height: 1.4),
       bodySmall: sans.bodySmall?.copyWith(
-        fontSize: 12,
+        fontSize: 14,
         height: 1.4,
         color: SfColors.muted,
       ),
@@ -132,8 +132,8 @@ ThemeData buildSmartflowTheme() {
         backgroundColor: SfColors.navy,
         foregroundColor: Colors.white,
         elevation: 0,
-        minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 56),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
@@ -141,8 +141,8 @@ ThemeData buildSmartflowTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: SfColors.navy,
-        minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 56),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         side: const BorderSide(color: SfColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -165,7 +165,7 @@ ThemeData buildSmartflowTheme() {
         borderSide: const BorderSide(color: SfColors.blue, width: 1.5),
       ),
       labelStyle: const TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
         color: SfColors.muted,
       ),

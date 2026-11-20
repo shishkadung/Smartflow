@@ -240,7 +240,7 @@ class _CustodyReportRegisterState extends State<CustodyReportRegister>
               : 'Folders with a recorded handoff or registration in this period. Custody below is shown as of the reporting cutoff; open tracking for the latest status.',
           style: const TextStyle(
             color: SfColors.muted,
-            fontSize: 13,
+            fontSize: 14,
             height: 1.4,
           ),
         ),
@@ -373,7 +373,7 @@ class _CustodyReportRegisterState extends State<CustodyReportRegister>
             'Open folder and Full history show the current record.',
             style: const TextStyle(
               color: SfColors.muted,
-              fontSize: 12,
+              fontSize: 14,
               height: 1.4,
             ),
           ),
@@ -454,17 +454,17 @@ class _CustodyReportRegisterState extends State<CustodyReportRegister>
             const SizedBox(height: 4),
             Text(
               '$id · ${row['type'] ?? 'Type not recorded'}',
-              style: const TextStyle(color: SfColors.muted, fontSize: 12),
+              style: const TextStyle(color: SfColors.muted, fontSize: 14),
             ),
             const SizedBox(height: 8),
             Text(
-              '$classification · ${outgoing ? 'OUT' : row['current_status'] ?? 'Status not recorded'}',
+              '$classification · ${outgoing ? 'Sent' : row['current_status'] == 'IN' ? 'Received' : row['current_status'] ?? 'Status not recorded'}',
             ),
             Text(outgoing ? 'Sent from $office → $destination' : 'At $office'),
             if (row['carried_forward'] == true)
               const Text(
-                'Carried forward from before this period',
-                style: TextStyle(color: SfColors.muted, fontSize: 12),
+                'Sent before this period',
+                style: TextStyle(color: SfColors.muted, fontSize: 14),
               ),
             if (outgoing && row['receipt_wait_hours'] != null)
               Text(
@@ -480,7 +480,7 @@ class _CustodyReportRegisterState extends State<CustodyReportRegister>
             Text('Last send: ${evidence('last_sent_at', 'sent_by')}'),
             Text(
               '${row['movement_count'] ?? 0} movements through cutoff',
-              style: const TextStyle(color: SfColors.muted, fontSize: 12),
+              style: const TextStyle(color: SfColors.muted, fontSize: 14),
             ),
             const SizedBox(height: 8),
             Wrap(

@@ -34,7 +34,7 @@ for (const [role, Component] of [['head', HeadDashboardContent], ['admin', Admin
     assert.match(html, /Dashboard unavailable/)
     assert.match(html, /Cannot reach portal/)
     assert.match(html, /Try again/)
-    assert.doesNotMatch(html, /workspace-metrics|No documents in the office queue|Counts appear after an IN or OUT scan|On track/)
+    assert.doesNotMatch(html, /workspace-metrics|No documents in the office queue|Counts appear after folders are received or sent|On track/)
   })
 
   test(`${role} keeps last successful metrics but labels a failed refresh as stale`, () => {
@@ -43,9 +43,9 @@ for (const [role, Component] of [['head', HeadDashboardContent], ['admin', Admin
     assert.match(html, /Refresh failed/)
     assert.match(html, /Showing previously loaded data; counts may be out of date/)
     assert.match(html, /workspace-metrics/)
-    assert.doesNotMatch(html, /No documents in the office queue|Counts appear after an IN or OUT scan/)
+    assert.doesNotMatch(html, /No documents in the office queue|Counts appear after folders are received or sent/)
     const recovered = render(Component, { error: '', loading: false, data })
     assert.doesNotMatch(recovered, /Refresh failed|Dashboard unavailable/)
-    assert.match(recovered, role === 'head' ? /No documents in the office queue/ : /Counts appear after an IN or OUT scan/)
+    assert.match(recovered, role === 'head' ? /No documents in the office queue/ : /Counts appear after folders are received or sent/)
   })
 }

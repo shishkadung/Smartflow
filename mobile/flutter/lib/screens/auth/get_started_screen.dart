@@ -31,7 +31,7 @@ class GetStartedScreen extends StatelessWidget {
               Text(
                 'Need an account? ',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: SfColors.muted.withValues(alpha: 0.95),
                 ),
               ),
@@ -42,7 +42,7 @@ class GetStartedScreen extends StatelessWidget {
                   style: TextStyle(
                     color: SfColors.blue,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: 14,
                   ),
                 ),
               ),
@@ -82,7 +82,7 @@ class _AuthTrustStrip extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: SfColors.ink,
                 height: 1.25,
@@ -98,7 +98,7 @@ class _AuthTrustStrip extends StatelessWidget {
       children: [
         // Same three signals as web auth-split__points (short labels for icon strip).
         cell(Icons.qr_code_2_rounded, 'QR handoffs'),
-        cell(Icons.history_edu_rounded, 'Custody log'),
+        cell(Icons.history_edu_rounded, 'Folder history'),
         cell(Icons.verified_outlined, 'COA preparation'),
       ],
     );

@@ -355,8 +355,8 @@ void main() {
         (r) => r.url.path.endsWith('office-documents.php'),
       );
       expect(detail.url.queryParameters, {'id': _docId});
-      expect(find.text('Send (OUT)'), findsNothing);
-      expect(find.text('Receive (IN)'), findsNothing);
+      expect(find.text('Send this folder'), findsNothing);
+      expect(find.text('Receive this folder'), findsNothing);
       expect(find.text('File this folder'), findsNothing);
       expect(find.text('Correct recorded destination'), findsNothing);
       expect(auth.requests.where((r) => r.method != 'GET'), isEmpty);

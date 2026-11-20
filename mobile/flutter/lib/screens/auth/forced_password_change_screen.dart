@@ -127,7 +127,7 @@ class _ForcedPasswordChangeScreenState
                     '${name.isEmpty ? 'Your' : '$name, your'} administrator issued a temporary password. '
                     'Replace it to continue. You will sign in again with the new password.',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: SfColors.muted,
                       height: 1.4,
                     ),

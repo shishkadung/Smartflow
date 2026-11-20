@@ -37,8 +37,8 @@ test('helpers word the trend, month and hours honestly', () => {
   assert.equal(trendLabel({ direction: 'slower', earlier_avg_hours: 10, later_avg_hours: 30, change_hours: 20 }), 'Slower by 20 h (10 h → 30 h)')
   assert.equal(trendLabel({ direction: 'faster', earlier_avg_hours: 40, later_avg_hours: 12.8, change_hours: -27.2 }), 'Faster by 27.2 h (40 h → 12.8 h)')
   assert.equal(trendLabel({ direction: 'steady', earlier_avg_hours: 100, later_avg_hours: 105, change_hours: 5 }), 'Steady (100 h → 105 h)')
-  assert.equal(trendLabel({ direction: 'insufficient', change_hours: null }), 'Not enough forwarded folders to show a trend')
-  assert.equal(trendLabel(null), 'Not enough forwarded folders to show a trend')
+  assert.equal(trendLabel({ direction: 'insufficient', change_hours: null }), 'Not enough sent folders to show a trend')
+  assert.equal(trendLabel(null), 'Not enough sent folders to show a trend')
   assert.equal(monthLabel('2026-05'), 'May 2026')
   assert.equal(monthLabel('2026-05', 'short'), 'May')
   assert.equal(formatHours(60), '60 h (2.5 days)')
@@ -89,7 +89,7 @@ test('every bar carries its number, and months without a forwarded folder stay e
 test('the bars describe themselves for assistive technology', () => {
   const html = render({ data })
   assert.match(html, /role="img" aria-label="Average hours per month\. May 2026: 55 h \(2\.3 days\), slow; June 2026: 62 h \(2\.6 days\), slow; July 2026: 70 h \(2\.9 days\), slow\."/)
-  assert.match(html, /aria-label="Average hours per month\. May 2026: no forwarded folders; June 2026: no forwarded folders/)
+  assert.match(html, /aria-label="Average hours per month\. May 2026: no folders sent; June 2026: no folders sent/)
 })
 
 test('the default desk limit is a dashed line, scales the bars with it and is explained once', () => {
@@ -126,7 +126,7 @@ test('the view shows the window, the recurring bottleneck, each office and a mon
   assert.match(html, /May 2026 to October 2026 · each month is measured at its own end · 27 office visits in total/)
   assert.match(html, /Recurring bottleneck<\/strong><ul><li><strong>Treasury Office \(TRE\)<\/strong>: slow in 4 of 6 months · 42\.3% of visits late/)
   assert.match(html, /Treasury Office<\/strong><span class="department-performance__code">TRE<\/span><span class="status-pill status-pill--warn">Recurring bottleneck/)
-  assert.match(html, /61\.4 h \(2\.6 days\) on average before forwarding · 13 visits · 8 late \(61\.5%\)/)
+  assert.match(html, /61\.4 h \(2\.6 days\) on average before sending · 13 visits · 8 late \(61\.5%\)/)
   assert.match(html, /Slower by 32\.5 h \(40 h → 72\.5 h\)/)
   assert.match(html, /All offices/)
   assert.match(html, /Month by month/)
@@ -135,7 +135,10 @@ test('the view shows the window, the recurring bottleneck, each office and a mon
   assert.match(html, /How these are counted/)
   assert.ok(html.indexOf('Treasury Office</strong>') < html.indexOf('Engineering Office</strong>') && html.indexOf('Engineering Office</strong>') < html.indexOf('Human Resources</strong>'), 'slowest office first')
   assert.match(html, /aria-selected="true" class="is-active">6 months/)
-  assert.match(html, /No folder forwarded yet · 0 visits|No office visits in this window/)
+  assert.match(html, /No folder sent yet · 0 visits|No office visits in this window/)
+  assert.match(html, /<th scope="col">Sent<\/th>/)
+  assert.match(html, /average hours before sending, with the number on it/)
+  assert.doesNotMatch(html, /forward/i, 'the administrator wording says sent, never forwarded')
   assert.doesNotMatch(html, /NaN|undefined|null/)
 })
 

@@ -279,7 +279,7 @@ class _SignupScreenState extends State<SignupScreen> {
         keyboardType: TextInputType.emailAddress,
         decoration: const InputDecoration(
           labelText: 'Email',
-          hintText: 'name@urbiztondo.gov.ph',
+          hintText: 'name@example.com',
         ),
       ),
       const SizedBox(height: 12),
@@ -344,7 +344,7 @@ class _SignupScreenState extends State<SignupScreen> {
         Text(
           'Loading offices…',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: SfColors.muted),
+          style: TextStyle(fontSize: 14, color: SfColors.muted),
         ),
       ];
     }
@@ -387,13 +387,13 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
         child: const Text(
           'Choose your municipal office, then the role you need.',
-          style: TextStyle(fontSize: 11, color: SfColors.blue),
+          style: TextStyle(fontSize: 13, color: SfColors.blue),
         ),
       ),
       const SizedBox(height: 14),
       const Text(
         'Requested role',
-        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
       ),
       const SizedBox(height: 8),
       SfRoleSelectGrid(
@@ -403,16 +403,16 @@ class _SignupScreenState extends State<SignupScreen> {
       const SizedBox(height: 8),
       Text(
         _roleHints[_role] ?? '',
-        style: const TextStyle(fontSize: 12, color: SfColors.muted),
+        style: const TextStyle(fontSize: 14, color: SfColors.muted),
       ),
     ];
   }
 }
 
 const _roleHints = {
-  'staff': 'Records folder handoffs (register, IN, OUT) for your office.',
+  'staff': 'Registers folders and records receiving and sending for your office.',
   'head':
-      'Monitors your office, decides requests and sets checklists. Does not record handoffs.',
+      'Watches your office, decides requests and sets checklists. Does not receive or send folders.',
   'admin':
       'Manages accounts, offices and time limits for the whole municipality.',
 };

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/smartflow_api.dart';
 import '../../utils/api_error.dart';
 import '../../theme/smartflow_theme.dart';
 import '../../widgets/sf_widgets.dart';
@@ -22,6 +24,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   String? _error;
   bool _obscure = true;
+  final _codeCtrl = TextEditingController();
+  MfaChallenge? _challenge;
   AuthProvider? _auth;
   int? _attempt;
 
@@ -30,6 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_attempt case final attempt?) _auth?.cancelLoginAttempt(attempt);
     _userCtrl.dispose();
     _passCtrl.dispose();
+    _codeCtrl.dispose();
     super.dispose();
   }
 
@@ -42,12 +47,25 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final installed = await auth.login(
-        _userCtrl.text.trim(),
-        _passCtrl.text,
-        attempt: attempt,
-      );
-      if (!mounted || !installed || _attempt != attempt) return;
+      final challenge = _challenge;
+      final installed = challenge != null
+          ? await auth.verifyLoginCode(_codeCtrl.text.trim(), attempt: attempt)
+          : await auth.login(
+              _userCtrl.text.trim(),
+              _passCtrl.text,
+              attempt: attempt,
+            );
+      if (!mounted || _attempt != attempt) return;
+      if (!installed) {
+        if (challenge == null && auth.pendingChallenge != null) {
+          setState(() {
+            _challenge = auth.pendingChallenge;
+            _passCtrl.clear();
+            _codeCtrl.clear();
+          });
+        }
+        return;
+      }
       context.go('/home');
     } on ApiException catch (e) {
       if (mounted && _attempt == attempt) setState(() => _error = e.message);
@@ -78,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
           label: const Text(
             'Back to welcome',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
           ),
         ),
       ),
@@ -98,35 +116,57 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-          TextField(
-            controller: _userCtrl,
-            autocorrect: false,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Username',
-              prefixIcon: Icon(Icons.person_outline, size: 20),
+          if (_challenge != null) ...[
+            Text(
+              'We emailed a 6-digit code to ${_challenge!.emailHint}. '
+              'It expires in ${(_challenge!.expiresIn / 60).round()} minutes and works once.',
+              style: const TextStyle(color: SfColors.green, fontSize: 14),
             ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _passCtrl,
-            obscureText: _obscure,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _loading ? null : _submit(),
-            decoration: InputDecoration(
-              labelText: 'Password',
-              hintText: 'Enter your password',
-              suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscure = !_obscure),
-                icon: Icon(
-                  _obscure
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
+            const SizedBox(height: 14),
+            TextField(
+              controller: _codeCtrl,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              autofocus: true,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onSubmitted: (_) => _loading ? null : _submit(),
+              decoration: const InputDecoration(
+                labelText: 'Sign-in code',
+                prefixIcon: Icon(Icons.pin_outlined, size: 20),
+                counterText: '',
+              ),
+            ),
+          ] else ...[
+            TextField(
+              controller: _userCtrl,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Username',
+                prefixIcon: Icon(Icons.person_outline, size: 20),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _passCtrl,
+              obscureText: _obscure,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _loading ? null : _submit(),
+              decoration: InputDecoration(
+                labelText: 'Password',
+                hintText: 'Enter your password',
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 20,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -148,10 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Expanded(
                     child: Text(
                       _error!,
-                      style: const TextStyle(
-                        color: SfColors.red,
-                        fontSize: 12.5,
-                      ),
+                      style: const TextStyle(color: SfColors.red, fontSize: 14),
                     ),
                   ),
                 ],
@@ -160,17 +197,31 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
           const SizedBox(height: 18),
           SfPrimaryButton(
-            label: 'Sign in',
+            label: _challenge != null ? 'Verify and sign in' : 'Sign in',
             navy: true,
             loading: _loading,
             onPressed: _loading ? null : _submit,
           ),
+          if (_challenge != null)
+            TextButton(
+              onPressed: _loading
+                  ? null
+                  : () {
+                      _auth?.cancelPendingChallenge();
+                      setState(() {
+                        _challenge = null;
+                        _codeCtrl.clear();
+                        _error = null;
+                      });
+                    },
+              child: const Text('Back to sign in'),
+            ),
           const SizedBox(height: 12),
           Text(
             'This sign-in is recorded.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 13,
               color: SfColors.muted.withValues(alpha: 0.9),
               height: 1.4,
             ),
@@ -192,7 +243,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     color: SfColors.blue,
                     fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    fontSize: 14,
                   ),
                 ),
               ),
@@ -206,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     color: SfColors.blue,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: 14,
                   ),
                 ),
               ),

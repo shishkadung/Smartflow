@@ -118,8 +118,8 @@ void main() {
         await tester.enterText(find.byType(TextField), folderId);
         await tester.tap(find.text('Look up document'));
         await frames(tester);
-        await tester.ensureVisible(find.text('Receive (IN)'));
-        await tester.tap(find.text('Receive (IN)'));
+        await tester.ensureVisible(find.text('Receive this folder'));
+        await tester.tap(find.text('Receive this folder'));
         await frames(tester);
         expect(find.text('Check folder contents'), findsOneWidget);
         if (endFirst) {
@@ -132,8 +132,6 @@ void main() {
         expect(auth.user?.id, 2);
         expect(find.text('Check folder contents'), findsNothing);
         if (find.text('Check folder contents').evaluate().isNotEmpty) {
-          await tester.tap(find.byType(CheckboxListTile));
-          await frames(tester);
           await tester.tap(find.text('Confirm receipt'));
           await frames(tester);
         }
@@ -261,8 +259,8 @@ void main() {
               await frames(tester);
             }
             final label = switch (action) {
-              'receipt' => 'Receive (IN)',
-              'send' => 'Send (OUT)',
+              'receipt' => 'Receive this folder',
+              'send' => 'Send this folder',
               'file' => 'File this folder',
               _ => 'Correct recorded destination',
             };
@@ -382,8 +380,8 @@ void main() {
       await tester.tap(find.text('Look up document'));
       await frames(tester);
       final original = tester.state(find.byType(ScannerScreen));
-      await tester.ensureVisible(find.text('Receive (IN)'));
-      await tester.tap(find.text('Receive (IN)'));
+      await tester.ensureVisible(find.text('Receive this folder'));
+      await tester.tap(find.text('Receive this folder'));
       await frames(tester);
       expect(
         await auth.refreshUser(
@@ -395,8 +393,6 @@ void main() {
       await frames(tester);
       expect(tester.state(find.byType(ScannerScreen)), same(original));
       expect(find.text('Check folder contents'), findsOneWidget);
-      await tester.tap(find.byType(CheckboxListTile));
-      await frames(tester);
       await tester.tap(find.text('Confirm receipt'));
       await frames(tester);
       expect(writes, 1);

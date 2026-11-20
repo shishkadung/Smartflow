@@ -19,15 +19,15 @@ export function clerkScanActions({ lastStatus, lastOfficeId, myOfficeId, current
     return {
       canIn: false,
       canOut: false,
-      statusLine: lastStatus && lastOfficeId != null ? `${lastStatus} at ${currentOfficeName || `office #${lastOfficeId}`}` : 'No custody recorded yet',
-      blockReason: 'Read-only custody view. Office staff register folders and record physical handoffs.',
+      statusLine: lastStatus && lastOfficeId != null ? `${lastStatus} at ${currentOfficeName || `office #${lastOfficeId}`}` : 'Nothing recorded yet',
+      blockReason: 'View only. Office staff register folders and record receiving and sending.',
     }
   }
   if (!lastStatus || lastOfficeId == null) {
     return {
       canIn: true,
       canOut: false,
-      statusLine: 'No scans yet — mark IN when the document arrives',
+      statusLine: 'Nothing recorded yet. Receive the folder when it arrives.',
       blockReason: null,
     }
   }
@@ -44,7 +44,7 @@ export function clerkScanActions({ lastStatus, lastOfficeId, myOfficeId, current
       canIn: false,
       canOut: false,
       statusLine,
-      blockReason: 'Already forwarded from your office. Receiving office must scan IN.',
+      blockReason: 'You already sent this folder. The receiving office will press Receive when it arrives.',
     }
   }
   if (status === 'IN' && lastOfficeId !== myOfficeId) {
@@ -52,7 +52,7 @@ export function clerkScanActions({ lastStatus, lastOfficeId, myOfficeId, current
       canIn: false,
       canOut: false,
       statusLine,
-      blockReason: `Still at ${office}. They must mark OUT before you can receive it.`,
+      blockReason: `Still at ${office}. That office must send it first before you can receive it.`,
     }
   }
   if (status === 'OUT' && Number(destinationOfficeId) > 0 && Number(destinationOfficeId) !== Number(myOfficeId)) {
@@ -70,7 +70,7 @@ export const OFFICE_DOCUMENT_TYPES = {
   ENG: ['Disbursement Voucher'],
   HR: [],
   BUD: ['Approved Budget'],
-  ACC: ['Disbursement Voucher', 'Approved Budget'],
+  ACC: ['Disbursement Voucher'],
   TRE: ['Disbursement Voucher', 'Collection Receipt'],
   MAY: ['Disbursement Voucher'],
 }

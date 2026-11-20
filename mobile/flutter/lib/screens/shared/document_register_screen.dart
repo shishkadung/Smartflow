@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/office_document_types.dart';
 import '../../utils/printable_label.dart';
+import '../../utils/register_waiting.dart';
 import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
@@ -58,6 +59,8 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
   final _titleCtrl = TextEditingController();
   final _otherCtrl = TextEditingController();
   final _commentCtrl = TextEditingController();
+  bool _detailsOpen = false;
+  int _detailsRevision = 0;
   final _refCtrl = TextEditingController();
   final _payeeCtrl = TextEditingController();
   final _fundCtrl = TextEditingController();
@@ -81,6 +84,10 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
   int? _receivedFromOfficeId;
   List<Map<String, dynamic>> _offices = const [];
   String? _officeError;
+  // Accepted requests this office can answer by registering a folder it already holds.
+  List<Map<String, dynamic>> _waiting = const [];
+  bool _waitingFailed = false;
+  bool _waitingMore = false;
   bool _loading = false;
   String? _error;
   Map<String, dynamic>? _created;
@@ -150,6 +157,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
           'For request ${request['request_code'] ?? request['id']}\n\n$purpose';
       _dueDate = DateTime.tryParse('${request['required_by'] ?? ''}');
     }
+    _detailsOpen = _commentCtrl.text.trim().isNotEmpty || _dueDate != null;
     _titleCtrl.addListener(_onFormChanged);
     _otherCtrl.addListener(_onFormChanged);
     _commentCtrl.addListener(_onFormChanged);
@@ -160,6 +168,38 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
       _loadOffices(user.officeId);
     }
     _restoreDraft();
+    if (widget.request == null && user.role == 'staff') _loadWaiting();
+  }
+
+  Future<void> _loadWaiting() async {
+    try {
+      final data = await _api.documentRequestsList(
+        view: 'inbox',
+        status: 'approved',
+        pageSize: 100,
+      );
+      if (!_current) return;
+      final list = requestsWaitingForFolder(
+        (data['requests'] as List?) ?? const [],
+        _user.officeId,
+        documentTypesForOffice(_user.officeCode),
+      );
+      setState(() {
+        _waiting = list;
+        _waitingMore = data['has_more'] == true;
+        _waitingFailed = false;
+      });
+    } catch (_) {
+      if (_current) setState(() => _waitingFailed = true);
+    }
+  }
+
+  Future<void> _registerForRequest(Map<String, dynamic> request) async {
+    await context.push(
+      '${widget.homeRoute}/register?request_id=${request['id']}',
+      extra: {'request': request},
+    );
+    if (_current) await _loadWaiting();
   }
 
   Future<void> _restoreDraft() async {
@@ -186,6 +226,11 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
           entry.value.text = '${value[entry.key] ?? ''}';
         }
         _dueDate = DateTime.tryParse('${value['due'] ?? ''}');
+        // A restored draft that used the optional extras reopens them (a new key rebuilds the folded section once).
+        if (_commentCtrl.text.trim().isNotEmpty || _dueDate != null) {
+          _detailsOpen = true;
+          _detailsRevision++;
+        }
         _receivedFromOfficeId = (value['sender'] as num?)?.toInt();
         _inventoryDraft = contents;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -403,7 +448,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
           children: [
             Text(
               '“$reference” was used by ${matches.length == 1 ? 'this document' : 'these documents'}:',
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 10),
             ...matches.map(
@@ -412,7 +457,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                 child: Text(
                   '• ${m['id']} · ${m['type']} · ${m['origin_office_code']}',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     height: 1.35,
                   ),
@@ -423,7 +468,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
             const Text(
               'Register a new tracking ID anyway, or cancel and verify first.',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 color: SfColors.muted,
                 height: 1.4,
               ),
@@ -575,7 +620,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
           const SizedBox(height: 16),
           const SfInfoBanner(
             text:
-                'Heads and administrators monitor custody. Use Documents to review folders and their history.',
+                'Heads and administrators can only look. Use Documents to see folders and their history.',
           ),
           const SizedBox(height: 12),
           OutlinedButton(
@@ -633,11 +678,41 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
               const SfPageTitle(
                 title: 'Register folder',
                 subtitle:
-                    'Register an unlabelled folder already held by your office. Registration records its initial IN.',
+                    'Register a folder without a label that is already at your office. Registering it also records that your office received it.',
               ),
               const SizedBox(height: 10),
               _RegisterGuidance(officeCode: user.officeCode),
               const SizedBox(height: 8),
+            ],
+            if (widget.request == null && _user.role == 'staff') ...[
+              if (_waitingFailed) ...[
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Could not check accepted requests for this office.',
+                        style: TextStyle(color: SfColors.muted),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() => _waitingFailed = false);
+                        _loadWaiting();
+                      },
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_waiting.isNotEmpty) ...[
+                _WaitingRequestsCard(
+                  requests: _waiting,
+                  more: _waitingMore,
+                  onRegister: _registerForRequest,
+                ),
+                const SizedBox(height: 12),
+              ],
             ],
             SfFormCard(
               child: Column(
@@ -703,14 +778,14 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                             const Text(
                               'Registering office',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: SfColors.muted,
                               ),
                             ),
                             Text(
                               '${user.officeName} · ${user.officeCode}',
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w500,
                                 color: SfColors.ink,
                               ),
@@ -724,7 +799,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                   const Text(
                     'Document title (required)',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: SfColors.muted,
                     ),
@@ -748,7 +823,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                   const Text(
                     'Document type (required)',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: SfColors.muted,
                     ),
@@ -827,17 +902,6 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                       ),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _commentCtrl,
-                    maxLines: 3,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'Comment (optional)',
-                      hintText: 'Notes for the next office or for your logbook',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -847,7 +911,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _RegisterSectionHeading(
-                    title: 'Logbook & deadline',
+                    title: 'Logbook details',
                     description: _isDv
                         ? 'Reference number, payee and fund source are required for a DV.'
                         : _needsReference
@@ -896,7 +960,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                     const Text(
                       'Accounting does not originate project DVs. Register only a DV folder that arrived without a QR label.',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 16,
                         color: SfColors.muted,
                         height: 1.35,
                       ),
@@ -944,14 +1008,49 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                     ),
                     textCapitalization: TextCapitalization.characters,
                   ),
-                  const SizedBox(height: 14),
-                  _DueDateField(
-                    dueDate: _dueDate,
-                    onPick: _pickDueDate,
-                    onClear: () {
-                      setState(() => _dueDate = null);
-                      _onFormChanged();
-                    },
+                  const SizedBox(height: 6),
+                  // Optional extras stay folded so the required fields come first; they open by themselves when filled.
+                  Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      key: ValueKey('register-more-$_detailsRevision'),
+                      initiallyExpanded: _detailsOpen,
+                      onExpansionChanged: (open) => _detailsOpen = open,
+                      tilePadding: EdgeInsets.zero,
+                      childrenPadding: const EdgeInsets.only(bottom: 8),
+                      minTileHeight: 48,
+                      title: const Text(
+                        'More details (optional)',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      children: [
+                        TextField(
+                          controller: _commentCtrl,
+                          maxLines: 3,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: const InputDecoration(
+                            labelText: 'Comment (optional)',
+                            hintText:
+                                'Notes for the next office or for your logbook',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        _DueDateField(
+                          dueDate: _dueDate,
+                          onPick: _pickDueDate,
+                          onClear: () {
+                            setState(() => _dueDate = null);
+                            _onFormChanged();
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -993,7 +1092,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                   const Text(
                     'Registration records this folder at your office and creates its tracking ID.',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -1035,7 +1134,7 @@ class _RegisterSectionHeading extends StatelessWidget {
       Text(
         description,
         style: const TextStyle(
-          fontSize: 14,
+          fontSize: 16,
           color: SfColors.muted,
           height: 1.4,
         ),
@@ -1058,31 +1157,31 @@ class _RegisterGuidance extends StatelessWidget {
     switch (code) {
       case 'ENG':
         body =
-            'Register your DV packet here. If you asked Budget for a file, use New request in Requests — then Receive (IN) when it arrives (do not register as DV).';
+            'Register your Disbursement Voucher (DV) folder here. If you need a file from Budget, send a request in Requests. When it arrives, receive it with Scan. Do not register it again.';
         break;
       case 'BUD':
         body =
-            'After approving a budget request, register Approved Budget, then Send (OUT) → ACC.';
+            'After you approve a budget request, register the Approved Budget here. Send it to any office that needs it, and file it when its last office is done.';
         break;
       case 'HR':
         body =
-            'Physical payroll folders are not registered in Phase 1. Accounting prepares payroll; HR supports plantilla.';
+            'Payroll folders are not registered in this pilot. Accounting prepares payroll; HR supports it with the plantilla.';
         break;
       case 'ACC':
         body =
-            'Accounting does not originate project DVs — register a DV only if it arrived without a QR label. After supporting-doc check, Send (OUT) → Treasury.';
+            'Accounting does not start project DVs. Register a DV only if it reached you without a QR label. A budget from the Budget Office is received with Scan, not registered. After you check the papers, send the folder to Treasury.';
         break;
       case 'TRE':
         body =
-            'Receive (IN) from Accounting, then Send (OUT) → Mayor. After Mayor returns the folder, Receive (IN) and release the check. For a Collection Receipt you hold, register it with its receipt no., then Send (OUT) → Accounting.';
+            'Receive the folder from Accounting, then send it to the Mayor. When the Mayor returns it, receive it again and release the check. For a Collection Receipt you hold, register it with its receipt number, then send it to Accounting.';
         break;
       case 'MAY':
         body =
-            'Receive (IN) when Treasury delivers the DV. After signature, Send (OUT) back to Treasury.';
+            'Receive the folder when Treasury brings the DV. After you sign, send it back to Treasury.';
         break;
       default:
         body =
-            'Folder must be on your desk. To ask another office for files, send a request in Requests first.';
+            'The folder must be on your desk. To ask another office for a file, send a request in Requests first.';
     }
 
     return Material(
@@ -1100,7 +1199,7 @@ class _RegisterGuidance extends StatelessWidget {
               'Already has a tracking ID? Open it in Scan or Documents.\n'
               'Held by another office? Create a request.',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 color: SfColors.muted,
                 height: 1.3,
               ),
@@ -1115,13 +1214,13 @@ class _RegisterGuidance extends StatelessWidget {
               dense: true,
               title: const Text(
                 'Tips for your office',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
               children: [
                 Text(
                   body,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 16,
                     color: SfColors.muted,
                     height: 1.45,
                   ),
@@ -1172,7 +1271,7 @@ class _DueDateField extends StatelessWidget {
         const Text(
           'Target due date (optional)',
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             color: SfColors.muted,
           ),
@@ -1192,7 +1291,7 @@ class _DueDateField extends StatelessWidget {
                 child: Text(
                   dueDate == null ? 'Choose date' : _format(dueDate!),
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: dueDate == null
                         ? FontWeight.w500
                         : FontWeight.w700,
@@ -1218,7 +1317,7 @@ class _DueDateField extends StatelessWidget {
           const SizedBox(height: 6),
           const Text(
             'Leave blank to use office alert time limits.',
-            style: TextStyle(fontSize: 13, color: SfColors.muted, height: 1.35),
+            style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.35),
           ),
         ],
       ],
@@ -1287,10 +1386,10 @@ class _SuccessView extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 initialIn
-                    ? 'Initial IN recorded at ${user.officeName}. No extra scan is needed for registration.'
-                    : 'Folder saved. Open the folder in Documents to verify its current custody before the next handoff.',
+                    ? 'Done. This folder is now recorded as received at ${user.officeName}. You do not need to scan it again.'
+                    : 'Folder saved. Open the folder in Documents to check where it is before you send it on.',
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 16,
                   color: SfColors.muted,
                   height: 1.45,
                 ),
@@ -1305,7 +1404,7 @@ class _SuccessView extends StatelessWidget {
               const SizedBox(height: 14),
               const Text(
                 'Tracking ID',
-                style: TextStyle(fontSize: 14, color: SfColors.muted),
+                style: TextStyle(fontSize: 16, color: SfColors.muted),
               ),
               const SizedBox(height: 4),
               SelectableText(
@@ -1332,7 +1431,7 @@ class _SuccessView extends StatelessWidget {
                   tilePadding: EdgeInsets.zero,
                   title: const Text(
                     'Registration details',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   children: [
                     DocumentSummary(
@@ -1377,14 +1476,14 @@ class _SuccessView extends StatelessWidget {
           Text(
             'Signed label · valid until ${_shortQrExpiry(qrExpires)}',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: SfColors.muted),
+            style: const TextStyle(fontSize: 14, color: SfColors.muted),
           ),
         ],
         const SizedBox(height: 12),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
           title: const Text(
-            'How to hand over this folder',
+            'How to send this folder to the next office',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -1443,25 +1542,21 @@ class _RegisterNextStepsCard extends StatelessWidget {
         children: [
           const Text(
             'Do these next',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
           const SizedBox(height: 4),
           const Text(
-            'Use Documents to forward and receive. No printed QR is required.',
-            style: TextStyle(
-              fontSize: 11.5,
-              color: SfColors.muted,
-              height: 1.35,
-            ),
+            'Use Documents to send and receive the folder. You do not need to print the QR label.',
+            style: TextStyle(fontSize: 13, color: SfColors.muted, height: 1.35),
           ),
           const SizedBox(height: 12),
-          _step('1', 'Open the document in SmartFlow'),
+          _step('1', 'Open the folder in SmartFlow'),
           const SizedBox(height: 8),
-          _step('2', 'Forward (OUT) and choose the receiving office'),
+          _step('2', 'Press Send this folder and choose the office it is going to'),
           const SizedBox(height: 8),
           _step(
             '3',
-            'Receiving office opens Incoming and confirms receipt (IN)',
+            'That office presses Receive when the folder arrives',
           ),
         ],
       ),
@@ -1482,7 +1577,7 @@ class _RegisterNextStepsCard extends StatelessWidget {
         child: Text(
           n,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: FontWeight.w800,
             color: SfColors.blue,
           ),
@@ -1490,7 +1585,7 @@ class _RegisterNextStepsCard extends StatelessWidget {
       ),
       const SizedBox(width: 10),
       Expanded(
-        child: Text(text, style: const TextStyle(fontSize: 12, height: 1.4)),
+        child: Text(text, style: const TextStyle(fontSize: 14, height: 1.4)),
       ),
     ],
   );
@@ -1516,5 +1611,71 @@ String _shortQrExpiry(String iso) {
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   } catch (_) {
     return iso.length > 10 ? iso.substring(0, 10) : iso;
+  }
+}
+
+/// Accepted requests waiting for a folder, shown above the form when none is open.
+class _WaitingRequestsCard extends StatelessWidget {
+  const _WaitingRequestsCard({
+    required this.requests,
+    required this.more,
+    required this.onRegister,
+  });
+
+  final List<Map<String, dynamic>> requests;
+  final bool more;
+  final ValueChanged<Map<String, dynamic>> onRegister;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = requests.take(5).toList();
+    return SfFormCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Accepted requests waiting for a folder',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Your office accepted these. If you already hold the folder, register it here to link it to the request. Registering is optional and does not complete the request.',
+            style: TextStyle(color: SfColors.muted),
+          ),
+          for (final request in shown) ...[
+            const Divider(height: 20),
+            Text(
+              '${request['request_code'] ?? request['id']} · ${folderTypeForRequest(request)}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 2),
+            Text('${request['purpose'] ?? ''}'),
+            if ('${request['required_by'] ?? ''}'.isNotEmpty)
+              Text(
+                'Required by ${request['required_by_display'] ?? request['required_by']}${request['is_overdue'] == true ? ' · overdue' : ''}',
+                style: TextStyle(
+                  color: request['is_overdue'] == true
+                      ? SfColors.red
+                      : SfColors.muted,
+                ),
+              ),
+            const SizedBox(height: 6),
+            OutlinedButton(
+              key: ValueKey('register-for-request-${request['id']}'),
+              onPressed: () => onRegister(request),
+              child: const Text('Register for this request'),
+            ),
+          ],
+          if (requests.length > 5 || more)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Showing ${shown.length} of ${requests.length}${more ? '+' : ''}. Open Requests for the rest.',
+                style: const TextStyle(color: SfColors.muted),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

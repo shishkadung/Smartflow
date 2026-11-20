@@ -152,7 +152,7 @@ void main() {
         250,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Send (OUT)'), findsOneWidget);
+      expect(find.text('Send this folder'), findsOneWidget);
       expect(api.lookups, 1);
       expect(tester.takeException(), isNull);
 
@@ -164,7 +164,7 @@ void main() {
       );
       expect(
         find.text(
-          'Register an unlabelled folder already held by your office. Registration records its initial IN.',
+          'Register a folder without a label that is already at your office. Registering it also records that your office received it.',
         ),
         findsOneWidget,
       );

@@ -52,13 +52,13 @@ function text(node) {
 test('registration explains initial custody before submission and keeps the QR secondary to opening the folder', async () => {
   const render = await registration()
   const form = render()
-  assert.match(text(form), /Register to record IN at your office and create its tracking ID and QR label/)
+  assert.match(text(form), /Press Register\. This records the folder as received at your office and gives it a tracking ID and QR label/)
   assert.match(text(walk(form, node => node.type === 'button' && node.props.type === 'submit')), /Register folder/)
   assert.doesNotMatch(text(form), /Register folder & get QR/)
   const recovery = walk(form, node => node.type === 'CreationRecovery')
   recovery.props.onRecovered({ document: { id: 'DOC-2026-000001', title: 'Recovered folder', initial_in_recorded: true, qr_payload: 'synthetic-label', current_status: 'OUT', current_office_name: 'Another office', tray: 'forwarded' } })
   const success = render()
-  assert.match(text(success), /Initial IN recorded at Engineering Office during registration\. No extra scan is needed for registration\./)
+  assert.match(text(success), /This folder is now recorded as received at Engineering Office\. You do not need to scan it again\./)
   const summary = walk(success, node => node.type === 'DocumentSummary').props.document
   assert.equal(summary.current_status, undefined, 'creation evidence must not become a claim about current custody')
   assert.equal(summary.current_office_name, undefined)
@@ -67,8 +67,8 @@ test('registration explains initial custody before submission and keeps the QR s
   assert.equal(open.props.className, 'btn as-link')
   assert.match(text(open), /Open folder/)
   assert.match(text(success), /Print \/ Save QR label/)
-  assert.match(text(success), /Forward \(OUT\) and choose the receiving office/)
-  assert.match(text(success), /Receiving office opens Incoming and confirms receipt \(IN\)/)
+  assert.match(text(success), /Press Send this folder and choose the office it is going to/)
+  assert.match(text(success), /That office presses Receive when the folder arrives/)
   assert.equal(walk(success, node => node.type === 'Link' && node.props.to === '/scan'), null)
 })
 
@@ -77,8 +77,8 @@ test('a saved response without explicit initial-IN evidence asks for custody ver
     const render = await registration()
     walk(render(), node => node.type === 'CreationRecovery').props.onRecovered({ document: { id: 'DOC-2026-000002', title: 'Legacy recovered folder', ...(value !== undefined ? { initial_in_recorded: value } : {}) } })
     const success = render()
-    assert.match(text(success), /Folder saved\. Open the folder to verify its current custody before the next handoff\./)
-    assert.doesNotMatch(text(success), /Initial IN recorded|No extra scan is needed/)
+    assert.match(text(success), /Folder saved\. Open the folder to check where it is before you send it on\./)
+    assert.doesNotMatch(text(success), /is now recorded as received|do not need to scan it again/)
     assert.equal(walk(success, node => node.type === 'DocumentSummary').props.document.current_status, undefined)
     assert.ok(walk(success, node => node.type === 'Link' && node.props.to === '/documents?id=DOC-2026-000002'))
   }

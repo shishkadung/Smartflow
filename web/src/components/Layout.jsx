@@ -55,13 +55,14 @@ const SHARED_NAV = [
   { to: '/checklists', icon: 'checklist', desktop: 'Office checklists', managerOnly: true },
   { to: '/history', icon: 'history', mobile: 'History', desktop: 'History' },
   { to: '/alerts', icon: 'alerts', mobile: 'Alerts', desktop: 'Alerts' },
+  // Sits next to Alerts, above the divided administration block: on a laptop-height window the Accounting Head's sidebar scrolls and the bottom links are out of view.
+  { to: '/admin/qr-monitor', icon: 'qrMonitor', desktop: 'QR monitor', adminOnly: true },
 ]
 
 const ADMIN_NAV = [
   { to: '/admin/users', icon: 'users', label: 'Users' },
   { to: '/admin/offices', icon: 'offices', label: 'Offices' },
   { to: '/admin/thresholds', icon: 'thresholds', label: 'Thresholds' },
-  { to: '/admin/qr-monitor', icon: 'qrMonitor', label: 'QR monitor' },
   { to: '/admin/system', icon: 'system', label: 'System' },
 ]
 

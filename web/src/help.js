@@ -4,12 +4,12 @@ import { isAccountingAdmin } from './accounting-workspace.js'
 export const HELP_PAGES = {
   documents: {
     title: 'How to use Documents',
-    purpose: 'Open a folder to see its current holder, deadline, next action, and full custody history.',
+    purpose: 'Open a folder to see where it is now, when it is due, what to do next, and everywhere it has been.',
     steps: [
-      'Use Incoming for folders sent to your office; receive only when the actual folder arrives.',
-      'Use At your office to forward a folder or return it for correction with a reason.',
-      'Administrators can filter municipal records by office and overdue status for oversight.',
-      'Heads and administrators monitor folders; office staff record physical handoffs.',
+      'Incoming: folders sent to your office. Press Receive only when the paper folder is in your hands.',
+      'At your office: folders you hold. Send one to the next office, or send it back with a reason if something is wrong.',
+      'Administrators can look at any office and see which folders are late.',
+      'Heads and administrators can only look. Office staff receive and send folders.',
       'Completed folders keep their QR and history. Filing is separate from payment release.',
     ],
   },
@@ -18,44 +18,44 @@ export const HELP_PAGES = {
     purpose:
       'Home shows today’s work for your office — what arrived, what you sent, and what is still on your desk.',
     steps: [
-      'Tap an arriving folder to receive it, or a folder on your desk to send it.',
-      'Scan is for the moment the label is in your hands.',
-      'Register only when the paper folder is already here. Asking another office for a file? Use Requests.',
-      'History is the audit trail. It is not where you receive or send.',
+      'Press Receive on a folder that arrived, or Send on a folder on your desk.',
+      'Use Scan when the label is in your hands.',
+      'Press Register only when the paper folder is already at your office. To ask another office for a file, use Requests.',
+      'History is the record of what happened. You do not receive or send from History.',
     ],
   },
   scan: {
     title: 'How to use Scan',
     purpose:
-      'Scan or enter an ID to find a folder. Only a staff member’s confirmed Receive or Send records a physical handoff.',
+      'Scan the QR label or type the tracking ID to find a folder. Looking it up records nothing. A folder is recorded as received or sent only when office staff confirm it.',
     steps: [
-      'Point the camera at the label, or paste the tracking ID.',
-      'Staff see the action allowed by current custody: Receive or Send. Heads and administrators inspect the folder.',
+      'Point the camera at the label, or type or paste the tracking ID.',
+      'You will see the one thing you can do next: Receive or Send. Heads and administrators can only look.',
       'Already here? Do not receive it again — send it when it leaves.',
-      'Missing QR? Type the Document ID (DOC-…). The full record still has the label.',
+      'Label missing or damaged? Type the Document ID. It starts with DOC-.',
     ],
   },
   register: {
     title: 'How to use Register',
     purpose:
-      'Register only when the physical folder is already in your custody. This creates the tracking ID and QR label.',
+      'Register a folder only when the paper folder is already at your office. This gives it a tracking ID and QR label.',
     steps: [
       'Use Register only if the paper folder is on your desk now.',
-      'Do not register just to “ask” another office — use Requests instead.',
-      'Open Documents, then QR label to view or download the QR. Printing is optional.',
-      'Forward (OUT) to the receiving office. They open Incoming and confirm actual receipt (IN).',
+      'Do not register a folder just to ask another office for it. Use Requests.',
+      'To see or print the QR label, open the folder in Documents and choose QR label. Printing is optional.',
+      'To pass it on, press Send this folder and choose the office. That office presses Receive when it arrives.',
     ],
   },
   requests: {
     title: 'How to use Requests',
     purpose:
-      'Requests are tickets (“please prepare / please send a file”). They are not the same as scanning a folder.',
+      'A request is a written ask, such as “please prepare this” or “please send me this file”. It is not the same as scanning a folder.',
     steps: [
-      'Inbox = requests sent to your office (Accept or Decline).',
-      'My requests = tickets you sent to other offices.',
-      'Active includes pending and accepted work. Past requests keeps closed, declined and cancelled tickets.',
-      'Accepting does not receive a folder. Link an existing folder; staff register only an unlabelled folder already at their office.',
-      'Disbursement tickets: Accounting Accepts; Treasury marks payment released when done.',
+      'Inbox: requests sent to your office. Accept or Decline each one.',
+      'My requests: requests you sent to other offices.',
+      'Active means waiting or accepted. Past keeps finished, declined and cancelled requests.',
+      'Accepting a request does not receive a folder. You can link a folder that already exists. Staff register only a folder that is at their office and has no label.',
+      'Payment requests: Accounting accepts; Treasury marks the payment as released when it is done.',
     ],
   },
   officeChecklists: {
@@ -82,11 +82,11 @@ export const HELP_PAGES = {
   alerts: {
     title: 'How to use Alerts',
     purpose:
-      'Alerts explain overdue folders and sends without a recorded receipt. Administrators see municipal alerts; office users see their office scope.',
+      'Alerts tell you which folders are late or have not been received yet. Administrators see all offices; everyone else sees their own office.',
     steps: [
       'Open an alert to see which document needs attention.',
-      'Overdue means the folder passed its applicable deadline. Read the alert reason for the rule used.',
-      'Receipt not recorded means the send is recorded but the receiving office has not recorded its receipt. It does not prove the folder never arrived.',
+      'Overdue means the folder passed its deadline. The alert tells you which time limit was used.',
+      'Receipt not recorded means the folder was sent, but the receiving office has not pressed Receive yet. The folder may have arrived.',
       'Other offices’ delays appear on their Alerts (or Admin municipal view).',
     ],
   },
@@ -102,12 +102,12 @@ export const HELP_PAGES = {
   adminHome: {
     title: 'How to use Admin Home',
     purpose:
-      'Municipal overview across offices. You monitor custody and COA support — clerks do the scanning.',
+      'Overview of all offices. You watch the folders and prepare COA support. Clerks do the receiving and sending.',
     steps: [
       'Check active documents, overdue items, and pending sign-ups.',
       'Open office tiles to see health per department.',
       'Open Custody reports from the main navigation for audit preparation. QR monitor, account management and Thresholds are also in the navigation.',
-      'Do not use this account for everyday Mark IN/OUT — the Accounting clerk account does that.',
+      'Do not use this account to receive or send folders every day. The Accounting clerk account does that.',
     ],
   },
   adminUsers: {
@@ -134,10 +134,11 @@ export const HELP_PAGES = {
     purpose: 'Choose when to flag a folder that stays at an office or has no recorded receipt after being sent.',
     steps: [
       'Choose the office and document type. Edit a current rule or add a new one.',
+      'Offices start with 48 processing hours (72 for an Approved Budget) and 24 hours to record receipt. These are starting values: change any of them to fit how each office works.',
       'Processing hours start from the recorded receipt at the office. Receipt hours start from that office’s recorded send.',
       'Calendar hours run continuously, including nights, weekends and holidays. 48 hours = 2 days.',
       'A deadline set on an individual folder takes priority over these limits.',
-      'Thresholds flag delays; they do not record a handoff or release payment.',
+      'These are SmartFlow’s own alert limits, not a legal or official deadline. They only flag delays. They do not receive or send a folder, and they do not release payment.',
     ],
   },
   adminOffices: {
@@ -146,7 +147,7 @@ export const HELP_PAGES = {
     steps: [
       'Each office lists its current document-type rules.',
       'Open Manage thresholds to review or change those limits.',
-      'When no custom rule exists, the default processing and receipt limits apply.',
+      'When no custom rule exists, the starting limits apply: 48 processing hours and 24 hours to record receipt.',
     ],
   },
   adminSystem: {
@@ -234,12 +235,12 @@ export function roleTipFor(user) {
   if (isAccountingAdmin(user)) {
     return {
       title: 'Your account: Accounting Head / Admin',
-      purpose: 'One sign-in covers your Accounting office work and municipal oversight. Office staff record physical handoffs.',
+      purpose: 'One sign-in covers your Accounting office work and your view of all offices. Office staff record receiving and sending.',
       bullets: [
         'Accounting office groups your queue, office documents, analytics, folder lookup, Requests and Office checklists.',
-        'Office documents includes Incoming, At your office, Forwarded and Completed. Folder lookup only finds and reviews a folder.',
-        'Dashboard, municipal Documents, History, Alerts and Custody reports keep your municipal oversight available.',
-        'Users, Offices, Thresholds, QR monitor and System remain available for administration.',
+        'Office documents includes Incoming, At your office, Sent and Completed. Folder lookup only finds and reviews a folder.',
+        'You can also see every office. Use Dashboard, Documents, History, Alerts, QR monitor and Custody reports for that.',
+        'Users, Offices, Thresholds and System remain available for administration.',
       ],
     }
   }
@@ -247,11 +248,10 @@ export function roleTipFor(user) {
     return {
       title: 'Your account: Municipal Accountant (Admin)',
       purpose:
-        'You monitor folders across municipal offices and review custody reports. Office staff record physical receipts and sends.',
+        'You watch folders across all offices and review the custody reports. Office staff record receiving and sending.',
       bullets: [
         'Use Dashboard and Custody reports from the main navigation. QR monitor, account management and Thresholds are also directly available there.',
-        'For Accounting handoffs, the Accounting clerk account does the scanning.',
-        'Reopen tips anytime from Account & security.',
+        'For Accounting folders, the Accounting clerk account does the receiving and sending.',
       ],
     }
   }
@@ -259,12 +259,12 @@ export function roleTipFor(user) {
     return {
       title: `Your account: Department Head · ${office}`,
       purpose:
-        'You monitor your office queue and delays. Office staff register folders and record physical handoffs.',
+        'You watch your office’s folders and delays. Office staff register folders and record receiving and sending.',
       bullets: [
-        'Open a folder from the queue to review its custody and history.',
-        'Scan a QR label to look up a folder. Lookup does not record a handoff.',
+        'Open a folder from the queue to see where it is and where it has been.',
+        'Scan a QR label to find a folder. Looking it up records nothing.',
         'Use Requests to ask another office for a folder or inter-office work.',
-        'History is the audit trail, not the place you move a folder.',
+        'History is the record of what happened. You do not receive or send from History.',
       ],
     }
   }
@@ -275,7 +275,7 @@ export function roleTipFor(user) {
       'Home: Receive what arrived. Send what is already on your desk.',
       'Scan when the label is in your hands. One button is ready: Receive or Send.',
       'Asking another office for a file? Use Requests. Do not register that folder.',
-      'History is the audit trail, not the place you move a folder.',
+      'History is the record of what happened. You do not receive or send from History.',
     ],
   }
 }

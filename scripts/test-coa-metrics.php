@@ -16,6 +16,7 @@ try {
     $dv = 'Disbursement Voucher'; $budget = 'Approved Budget'; $other = 'Others: Memo';
     $d = fn(string $md, string $time = '08:00') => "2020-$md $time:00";
     // office, status, time, destination. 'complete' is labelled by hand for the end of September and for the whole year.
+    // Every date is in 2020, before SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF, so F3 completes by the earlier Approved Budget rule.
     $folders = [
         'F1 DV through Mayor back to Treasury' => ['type' => $dv, 'sep' => true, 'year' => true, 'moves' => [
             [1, 'IN', $d('09-01')], [1, 'OUT', $d('09-01', '20:00'), 3], [3, 'IN', $d('09-02')], [3, 'OUT', $d('09-03'), 4], [4, 'IN', $d('09-03', '20:00')],
@@ -72,7 +73,7 @@ try {
     $f->check($status === 200 && $report['totals']['documents_in_period'] === 12 && count($expected['cohort']) === 12, 'September cohort is the 12 folders with activity (the August-only folder is excluded)');
     $completedSep = count(array_filter($expected['cohort'], fn($label) => $folders[$label]['sep']));
     $f->check($completedSep === 4 && $report['completion']['completed'] === 4 && $report['completion']['of'] === 12 && $report['completion']['percent'] === 33.3,
-        'completion is 4 of 12 folders (33.3%): the finished DV, the Approved Budget at Accounting, the filed folder and the DV completed at Accounting');
+        'completion is 4 of 12 folders (33.3%): the finished DV, the Approved Budget received at Accounting before the rule change, the filed folder and the DV completed at Accounting');
     $f->check($report['completion']['of'] === $report['totals']['documents_in_period'], 'the completion denominator is the existing documents-in-period count');
     $f->check(str_contains($report['completion']['basis'], 'not financial approval'), 'completion states that it measures the physical trail');
     $byCode = array_column($report['office_totals'], null, 'office_code');
@@ -121,12 +122,18 @@ try {
     $snapshot = ['month' => '2020-09', 'movement_watermark' => $watermark, 'as_of' => $report['as_of']];   // the report as first generated, before the late event
     [, , $csv] = $summary($snapshot, 'csv');
     foreach (['"Trail completion at cutoff",Folders,Percent', '"Complete or filed",4,33.3', '"Folders with activity in the period",12,', '"All offices",4.9,15,10',
-        '"Average hours at office before forwarding"', ',ENG,7,4,5,2'] as $needle) {
+        '"Average hours at office before sending"', '"Times sent"', '"Still at office (not sent yet)"', '"Awaiting receipt",', '"Sent before the period",', ',ENG,7,4,5,2'] as $needle) {
         $f->check(str_contains($csv, $needle), "CSV contains $needle");
     }
     $f->check(str_contains($csv, '"Documents in period",12'), 'CSV keeps its existing rows');
     [, , $print] = $summary($snapshot, 'print');
-    foreach (['4 of 12 folders (33.3%)', 'Average 4.9 hours at an office before forwarding', 'Forwarded stays', 'Average hours at office'] as $needle) $f->check(str_contains($print, $needle), "printable summary contains: $needle");
+    foreach (['4 of 12 folders (33.3%)', 'Average 4.9 hours at an office before sending', '15 times sent', '<th>Times sent</th>', '<td>Awaiting receipt</td>', 'still at the office, not sent yet.', 'Sent before the period: ', 'Average hours at office'] as $needle) $f->check(str_contains($print, $needle), "printable summary contains: $needle");
+    foreach (['export CSV' => $csv, 'printable summary' => $print, 'classification note' => $report['classification_note'], 'time-at-office basis' => $report['processing_time']['basis']] as $name => $text) {
+        $f->check(preg_match('/forward/i', $text) === 0, "the $name has no 'forward' word");
+    }
+    foreach (['classification note' => $report['classification_note'], 'time-at-office basis' => $report['processing_time']['basis']] as $name => $text) {
+        $f->check(preg_match('/\b(?:IN|OUT)\b/', $text) === 0, "the $name does not use the IN or OUT movement codes");
+    }
     [$status, ] = $f->call('reports-summary.php?office_id=1&month=2020-09&format=csv', $f->login('metrics_engineering_admin'));
     $f->check($status === 403, 'only Accounting administrators can export the new figures');
 
@@ -136,7 +143,7 @@ try {
         && $empty['processing_time']['forwarded_stays'] === 0, 'a period without activity reports no completion rate and no average');
     [, , $emptyCsv] = $summary(['month' => '2019-01'], 'csv');
     [, , $emptyPrint] = $summary(['month' => '2019-01'], 'print');
-    $f->check(str_contains($emptyCsv, 'No forwarded folders') && str_contains($emptyPrint, 'No folders were forwarded in this period'), 'exports of an empty period say that nothing was forwarded');
+    $f->check(str_contains($emptyCsv, 'No folders sent') && str_contains($emptyPrint, 'No folders were sent in this period') && preg_match('/forward/i', $emptyCsv . $emptyPrint) === 0, 'exports of an empty period say that nothing was sent, in plain words');
     $f->assertCopies();
 } finally {
     $f->close();

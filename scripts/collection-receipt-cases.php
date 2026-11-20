@@ -29,8 +29,11 @@ function smartflow_test_collection_receipts(PDO $pdo, array $tokens): void
     check(smartflow_suggest_forward_destination('Collection Receipt', 'ENG', [])['code'] === 'TRE',
         'an unexpected holder is pointed back to Treasury');
     check(smartflow_suggest_forward_destination('Disbursement Voucher', 'TRE', [])['code'] === 'MAY'
-        && smartflow_suggest_forward_destination('Approved Budget', 'BUD', [])['code'] === 'ACC',
-        'DV and Approved Budget routes are unchanged');
+        && smartflow_suggest_forward_destination('Approved Budget', 'BUD', []) === null,
+        'the DV route is unchanged and Approved Budget has no suggested office (Accountant: no order)');
+    check(smartflow_suggest_forward_destination('Approved Budget', 'ACC', []) === null
+        && smartflow_suggest_forward_destination('Approved Budget', 'ACC', ['BUD']) === null,
+        'Approved Budget never suggests a next office, including back to Budget');
     $treToAcc = [
         ['status' => 'IN', 'office_code' => 'TRE', 'scanned_at' => '2026-11-01 08:00:00'],
         ['status' => 'OUT', 'office_code' => 'TRE', 'scanned_at' => '2026-11-01 09:00:00'],

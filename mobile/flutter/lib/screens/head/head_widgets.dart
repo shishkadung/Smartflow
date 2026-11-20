@@ -73,7 +73,7 @@ class SfHeadPageOverviewCard extends StatelessWidget {
       case SfHeadScreen.scan:
         title = 'Scan';
         body =
-            'Look up a folder and review custody. Office staff record physical handoffs.';
+            'Look up a folder. Office staff record receiving and sending.';
       case SfHeadScreen.register:
         title = 'Register';
         body = registerSubtitleForOffice(user.officeCode);
@@ -83,7 +83,7 @@ class SfHeadPageOverviewCard extends StatelessWidget {
       case SfHeadScreen.alerts:
         title = 'Alerts';
         body =
-            'Overdue folders, or OUT from ${user.officeCode} with no receive yet.';
+            'Late folders, or folders sent from ${user.officeCode} and not received yet.';
       case SfHeadScreen.analytics:
         title = 'Analytics';
         body = 'On-time rate and slow documents for your office.';
@@ -136,7 +136,7 @@ class SfHeadStatRow extends StatelessWidget {
         SfDashboardStatCell(
           value: '$inOffice',
           label: 'In office',
-          sublabel: 'Current custody',
+          sublabel: 'At your office now',
           color: SfColors.navy,
           onTap: onInOfficeTap,
         ),
@@ -158,7 +158,7 @@ class SfHeadStatRow extends StatelessWidget {
   }
 }
 
-/// The views of the head queue, in the order the web shows them. [forwarded] is "Awaiting receive".
+/// The views of the head queue, in the order the web shows them. [forwarded] is "Not received yet".
 enum SfHeadQueueFilter { active, overdue, inOffice, forwarded, completed, all }
 
 extension SfHeadQueueFilterKey on SfHeadQueueFilter {
@@ -176,7 +176,7 @@ extension SfHeadQueueFilterKey on SfHeadQueueFilter {
     SfHeadQueueFilter.active => 'Active',
     SfHeadQueueFilter.overdue => 'Overdue',
     SfHeadQueueFilter.inOffice => 'In office',
-    SfHeadQueueFilter.forwarded => 'Awaiting receive',
+    SfHeadQueueFilter.forwarded => 'Not received yet',
     SfHeadQueueFilter.completed => 'Completed',
     SfHeadQueueFilter.all => 'All',
   };
@@ -256,8 +256,10 @@ class SfHeadStaffActivityList extends StatelessWidget {
                 child: Row(
                   children: [
                     SfStatusPill(
-                      label: st == 'OUT' ? 'SENT' : 'IN',
-                      tone: st == 'OUT' ? SfPillTone.neutral : SfPillTone.success,
+                      label: st == 'OUT' ? 'SENT' : 'RECEIVED',
+                      tone: st == 'OUT'
+                          ? SfPillTone.neutral
+                          : SfPillTone.success,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -268,7 +270,7 @@ class SfHeadStaffActivityList extends StatelessWidget {
                             docId,
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                              fontSize: 14,
                             ),
                           ),
                           Text(
@@ -276,7 +278,7 @@ class SfHeadStaffActivityList extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: SfColors.muted,
                             ),
                           ),
@@ -320,14 +322,14 @@ class SfHeadForwardedPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SfClerkSectionHeader(
-          title: 'Forwarded · awaiting receive',
+          title: 'Sent · not received yet',
           link: 'View queue',
           onLinkTap: onViewAll,
         ),
         const SizedBox(height: 6),
         const Text(
-          'OUT from your office with no IN scan at the next office yet.',
-          style: TextStyle(fontSize: 13, color: SfColors.muted, height: 1.4),
+          'Sent from your office and not received at the next office yet.',
+          style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
         ),
         const SizedBox(height: 8),
         ...items.take(3).map((m) {
@@ -354,13 +356,13 @@ class SfHeadForwardedPreview extends StatelessWidget {
                             id,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 12,
+                              fontSize: 14,
                             ),
                           ),
                           Text(
-                            m['meta']?.toString() ?? '',
+                            plainQueueMeta(m['meta']?.toString() ?? ''),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: SfColors.muted,
                             ),
                           ),
@@ -421,7 +423,9 @@ class SfHeadQueueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final overdue = statusLabel == 'overdue';
-    final forwarded = statusPill == 'On time' && meta.contains('Forwarded');
+    final forwarded =
+        statusPill == 'On time' &&
+        (meta.contains('Forwarded') || meta.contains('Sent from'));
     final accent = overdue
         ? SfColors.red
         : (forwarded ? SfColors.gold : SfColors.green);
@@ -447,7 +451,7 @@ class SfHeadQueueRow extends StatelessWidget {
                         documentId.isNotEmpty ? documentId : '—',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 14,
+                          fontSize: 16,
                           color: SfColors.ink,
                         ),
                       ),
@@ -473,7 +477,7 @@ class SfHeadQueueRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: SfColors.ink,
                       height: 1.4,
                     ),
@@ -484,7 +488,7 @@ class SfHeadQueueRow extends StatelessWidget {
                   Text(
                     meta,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -512,7 +516,7 @@ class SfHeadQueueRow extends StatelessWidget {
                       Text(
                         waitLabel!,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: pillTone == SfPillTone.success
                               ? SfColors.muted
@@ -523,7 +527,7 @@ class SfHeadQueueRow extends StatelessWidget {
                       Text(
                         '${hoursPending}h',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: accent,
                         ),
@@ -589,13 +593,13 @@ class SfHeadOverduePreview extends StatelessWidget {
                             id,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 12,
+                              fontSize: 14,
                             ),
                           ),
                           Text(
-                            m['meta']?.toString() ?? '',
+                            plainQueueMeta(m['meta']?.toString() ?? ''),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: SfColors.muted,
                             ),
                           ),

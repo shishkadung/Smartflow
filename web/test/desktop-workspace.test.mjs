@@ -32,6 +32,21 @@ test('document table retains custody, deadline, waiting and completed states alo
   assert.match(html, /mobile-document-list/)
 })
 
+test('a folder counted short of its required papers is flagged in the list, in plain words, and only then', () => {
+  const rows = [
+    { ...documents[0], id: 'DOC-DV', type: 'Disbursement Voucher', contents_status: 'incomplete' },
+    { ...documents[1], id: 'DOC-OTHER', type: 'Others', contents_status: 'incomplete' },
+    { ...documents[1], id: 'DOC-OK', type: 'Disbursement Voucher', contents_status: 'complete' },
+    { ...documents[1], id: 'DOC-DIFF', type: 'Disbursement Voucher', contents_status: 'discrepancy' },
+    { ...documents[1], id: 'DOC-NONE', type: 'Disbursement Voucher', contents_status: 'unrecorded' },
+  ]
+  const html = renderToStaticMarkup(React.createElement(DocumentList, { documents: rows, selected: '', onSelect() {} }))
+  // each flagged folder is drawn twice, once in the desktop table and once as a phone card
+  assert.equal((html.match(/Supporting documents incomplete/g) || []).length, 2)
+  assert.equal((html.match(/Contents incomplete/g) || []).length, 2)
+  assert.doesNotMatch(html, /checked complete|compliant|complies/i)
+})
+
 test('native row button activates the correct folder for keyboard clicks without bubbling twice', () => {
   const selected = []
   const tree = DocumentList({ documents, selected: documents[0].id, onSelect: id => selected.push(id) })

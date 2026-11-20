@@ -82,7 +82,7 @@ export function AdminDashboardContent({ data, error, loading, onRetry }) {
           <Link className="linkish" to="/admin/offices">All offices</Link>
         </div>
         {offices.length === 0 && !error ? (
-          <LifeEmpty icon="users" tone="ok">Counts appear after an IN or OUT scan.</LifeEmpty>
+          <LifeEmpty icon="users" tone="ok">Counts appear after folders are received or sent.</LifeEmpty>
         ) : (
           <div className="admin-office-health">
             {offices.map((o) => {

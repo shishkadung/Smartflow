@@ -44,7 +44,7 @@ if ($user['role'] !== 'staff') {
         $userId, $officeId > 0 ? $officeId : null,
         in_array($status, ['IN', 'OUT'], true) ? $status : null,
         'role_forbidden',
-        'Only office staff can record physical handoffs. Heads and administrators can look up and monitor folders.',
+        'Only office staff can receive or send folders. Heads and administrators can look up and watch folders.',
         403
     );
 }
@@ -59,19 +59,19 @@ if ($documentId === '' || $officeId <= 0 || ($status !== 'IN' && $status !== 'OU
 if ($isReturn && $status !== 'OUT') {
     json_response([
         'success' => false,
-        'message' => 'Returns are recorded as Mark OUT',
+        'message' => 'A return is recorded when you send the folder back.',
         'scan_error' => 'invalid_request',
     ], 400);
 }
 // A scan timestamp does not prove that this is still the movement the user reviewed.
 // Explicit zero preserves Scan lookup of a legacy folder with no recorded movement.
 if ((!is_int($displayedMovement) && !is_string($displayedMovement)) || $expectedMovementId === false) {
-    json_response(['success' => false, 'message' => 'Look up the current folder and review its latest movement before recording a handoff.', 'scan_error' => 'confirmation_required'], 400);
+    json_response(['success' => false, 'message' => 'Look up the folder and check where it is before you receive or send it.', 'scan_error' => 'confirmation_required'], 400);
 }
 
 if ($fromSystem) {
     if ($expectedMovementId <= 0 || ($status === 'IN' && ($body['receipt_confirmed'] ?? false) !== true)) {
-        json_response(['success' => false, 'message' => 'Open the current document and confirm actual receipt before receiving.', 'scan_error' => 'confirmation_required'], 400);
+        json_response(['success' => false, 'message' => 'Open the folder and confirm you really have it before you press Receive.', 'scan_error' => 'confirmation_required'], 400);
     }
 }
 // Both scanner and system handoffs share this lock and state validation.
@@ -359,8 +359,8 @@ try {
     // Build and persist the exact successful response before committing the movement.
     $last = smartflow_last_movement($pdo, $documentId);
     $message = $status === 'IN'
-        ? 'Document received (IN) at ' . $user['office_code']
-        : 'Document ' . ($isReturn ? 'returned' : 'forwarded') . ' (OUT) from ' . $user['office_code'] . ' → ' . ($destOffice['code'] ?? '?');
+        ? 'Done. Folder received at ' . $user['office_code'] . '.'
+        : 'Done. Folder ' . ($isReturn ? 'returned' : 'sent') . ' from ' . $user['office_code'] . ' to ' . ($destOffice['code'] ?? '?') . '.';
     if ($contentsReceipt !== null && $contentsReceipt['status'] !== 'complete') $message .= ' · ' . ($contentsReceipt['status'] === 'incomplete' ? 'Incomplete contents recorded' : 'Contents discrepancy recorded');
     $response = [
         'success'=>true, 'message'=>$message, 'movement_id'=>$movementId, 'document_id'=>$documentId,

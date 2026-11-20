@@ -102,7 +102,7 @@ Future<void> showSfHelpSheet(BuildContext context, SfHelpPage page) {
                   Text(
                     guide.purpose,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       height: 1.45,
                       color: SfColors.ink,
                     ),
@@ -111,7 +111,7 @@ Future<void> showSfHelpSheet(BuildContext context, SfHelpPage page) {
                   const Text(
                     'Steps',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.4,
                       color: SfColors.muted,
@@ -136,7 +136,7 @@ Future<void> showSfHelpSheet(BuildContext context, SfHelpPage page) {
                             child: Text(
                               '$n',
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w800,
                                 color: SfColors.navy,
                               ),
@@ -147,7 +147,7 @@ Future<void> showSfHelpSheet(BuildContext context, SfHelpPage page) {
                             child: Text(
                               e.value,
                               style: const TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 16,
                                 height: 1.4,
                                 color: SfColors.ink,
                               ),
@@ -199,7 +199,7 @@ Future<void> showSfRoleTipDialog(
             children: [
               Text(
                 tip.purpose,
-                style: const TextStyle(fontSize: 14, height: 1.45),
+                style: const TextStyle(fontSize: 16, height: 1.45),
               ),
               const SizedBox(height: 12),
               ...tip.bullets.map(
@@ -208,11 +208,11 @@ Future<void> showSfRoleTipDialog(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('•  ', style: TextStyle(fontSize: 14)),
+                      const Text('•  ', style: TextStyle(fontSize: 16)),
                       Expanded(
                         child: Text(
                           b,
-                          style: const TextStyle(fontSize: 13.5, height: 1.4),
+                          style: const TextStyle(fontSize: 16, height: 1.4),
                         ),
                       ),
                     ],
@@ -221,9 +221,9 @@ Future<void> showSfRoleTipDialog(
               ),
               const SizedBox(height: 4),
               Text(
-                'Tip: open Menu in the bottom navigation for page help anytime.',
+                'Page help: tap Menu, the last button at the bottom of the screen, and then Help.',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 16,
                   color: SfColors.muted.withValues(alpha: 0.95),
                   height: 1.35,
                 ),

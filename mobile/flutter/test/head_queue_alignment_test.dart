@@ -85,7 +85,7 @@ void main() {
     );
 
     test(
-      'Overdue, In office and Awaiting receive keep their earlier meaning',
+      'Overdue, In office and Not received yet keep their earlier meaning',
       () {
         expect(_ids(filterQueue(_sample, filter: 'overdue')), [
           'DOC-E',
@@ -279,7 +279,7 @@ void main() {
           'Active (5)',
           'Overdue (2)',
           'In office (2)',
-          'Awaiting receive (1)',
+          'Not received yet (1)',
           'Completed (2)',
           'All',
         ]) {

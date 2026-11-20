@@ -11,22 +11,23 @@ const { formatHours } = await server.ssrLoadModule('/src/report-metrics.js')
 const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props))
 
 const completion = { completed: 4, of: 12, percent: 33.3, basis: 'Completion counts folders whose trail was finished at the cutoff. It measures the physical trail, not financial approval or payment.' }
-const processingTime = { average_hours: 4.9, forwarded_stays: 15, open_stays: 10, basis: 'Average time at an office covers forwarded folders only.' }
+const processingTime = { average_hours: 4.9, forwarded_stays: 15, open_stays: 10, basis: 'Average time at an office covers sent folders only.' }
 
 test('completion rate and average time at an office are shown with their counts and basis', () => {
   const html = render(ReportFlowMetrics, { data: { completion, processing_time: processingTime } })
   assert.match(html, /Completion and time at offices/)
   assert.match(html, /4 of 12 folders · 33\.3%/)
-  assert.match(html, /4\.9 h before forwarding · 15 forwarded, 10 still at the office/)
+  assert.match(html, /4\.9 h before sending · 15 sent, 10 still at the office/)
   assert.match(html, /How these are counted/)
   assert.match(html, /not financial approval or payment/)
-  assert.match(html, /covers forwarded folders only/)
+  assert.match(html, /covers sent folders only/)
+  assert.doesNotMatch(html, /forward/i)
 })
 
 test('an empty period shows no invented completion rate or average', () => {
   const html = render(ReportFlowMetrics, { data: { completion: { completed: 0, of: 0, percent: null, basis: '' }, processing_time: { average_hours: null, forwarded_stays: 0, open_stays: 0, basis: '' } } })
   assert.match(html, /No folders with activity in this period/)
-  assert.match(html, /No folders were forwarded in this period/)
+  assert.match(html, /No folders were sent in this period/)
   assert.doesNotMatch(html, /NaN|0%|0 h/)
 })
 
@@ -39,7 +40,7 @@ test('long stays are also expressed in days', () => {
   assert.equal(formatHours(4.9), '4.9 h')
   assert.equal(formatHours(47.9), '47.9 h')
   assert.equal(formatHours(60), '60 h (2.5 days)')
-  assert.match(render(ReportFlowMetrics, { data: { processing_time: { average_hours: 72, forwarded_stays: 2, open_stays: 0, basis: '' } } }), /72 h \(3\.0 days\) before forwarding/)
+  assert.match(render(ReportFlowMetrics, { data: { processing_time: { average_hours: 72, forwarded_stays: 2, open_stays: 0, basis: '' } } }), /72 h \(3\.0 days\) before sending/)
 })
 
 test('office totals add the average time per office and keep the existing counts', () => {
@@ -49,7 +50,7 @@ test('office totals add the average time per office and keep the existing counts
     { office_id: 3, office_code: 'BUD', office_name: 'Budget Office', docs_processed: 2 },
   ] }
   const html = render(ReportOfficeTotals, { data, loading: false, periodNoun: 'month' })
-  assert.match(html, /Engineering Office<\/strong><span class="muted">7 folders with activity · avg 5 h before forwarding/)
-  assert.match(html, /3 folders with activity · none forwarded/)
+  assert.match(html, /Engineering Office<\/strong><span class="muted">7 folders with activity · avg 5 h before sending/)
+  assert.match(html, /3 folders with activity · none sent/)
   assert.match(html, /2 folders with activity<\/span>/, 'an older response keeps the original wording')
 })

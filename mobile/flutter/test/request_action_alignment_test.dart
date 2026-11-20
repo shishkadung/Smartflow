@@ -268,7 +268,7 @@ void main() {
         await _open(tester, 'Cancel request');
         expect(find.textContaining('cannot be undone'), findsOneWidget);
         expect(
-          find.textContaining('custody and history remain unchanged'),
+          find.textContaining('The folder and its history stay as they are'),
           findsOneWidget,
         );
         expect(find.text('Cancellation notes (optional)'), findsOneWidget);

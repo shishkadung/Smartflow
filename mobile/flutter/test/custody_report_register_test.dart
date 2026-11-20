@@ -267,6 +267,15 @@ void main() {
     },
   );
 
+  testWidgets('a folder sent before the period says so in plain words', (
+    tester,
+  ) async {
+    await _mount(tester, _Api());
+    expect(find.text('Sent before this period'), findsOneWidget);
+    expect(find.textContaining('Carried forward'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'changed view ignores late activity rows and keeps filters on server',
     (tester) async {

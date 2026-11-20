@@ -183,6 +183,8 @@ void main() {
 
         await _mount(tester, const AdminReportsScreen(), scale);
         expect(find.text('Monthly'), findsOneWidget);
+        await tester.ensureVisible(find.text('Quarterly'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Quarterly'));
         await tester.pump(const Duration(milliseconds: 400));
         expect(tester.takeException(), isNull);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:smartflow/models/user.dart';
 import 'package:smartflow/providers/auth_provider.dart';
@@ -119,6 +120,68 @@ Map<String, dynamic> _performance(int months) => {
   ],
 };
 
+Map<String, dynamic> _workflow(String month) => {
+  'success': true,
+  'month': month,
+  'rejection': {
+    'scans': {
+      'total': 40,
+      'rejected': 6,
+      'rejection_percent': 15.0,
+      'top_reasons': [
+        {
+          'reason': 'Only the selected receiving office can confirm receipt.',
+          'count': 6,
+        },
+      ],
+    },
+    'requests': {'decided': 8, 'rejected': 2, 'rejection_percent': 25.0},
+  },
+  'workload': [
+    {
+      'office_id': 5,
+      'office_code': 'TRE',
+      'office_name': 'Treasury Office',
+      'on_desk': 5,
+      'incoming': 2,
+      'pending_requests': 4,
+    },
+  ],
+  'aging': {
+    'basis':
+        'Hours since the folder was sent (not yet received) or the request was made (not yet answered), measured now.',
+    'folders_on_the_way': {
+      'under_24h': 1,
+      'one_to_three_days': 1,
+      'over_three_days': 2,
+      'oldest_hours': 100,
+    },
+    'requests_pending': {
+      'under_24h': 2,
+      'one_to_three_days': 0,
+      'over_three_days': 1,
+    },
+  },
+  'delayed_types': [
+    {
+      'type': 'Disbursement Voucher',
+      'visits': 12,
+      'late': 5,
+      'late_percent': 41.7,
+    },
+  ],
+  'delay_reasons': [
+    {
+      'reason_code': 'incomplete_documents',
+      'reason': 'Supporting papers incomplete or missing',
+      'count': 4,
+      'folders': 3,
+    },
+  ],
+  'basis':
+      'Custody-monitoring figures only. They do not show that work was completed, payment made or financial rules met.',
+};
+
 Map<String, dynamic> _register() => {
   'period_label': 'October 2026',
   'as_of': '2026-10-23 10:00:00',
@@ -133,8 +196,10 @@ class _Api extends SmartflowApi {
   _Api() : super(ApiClient());
   bool unknownFigures = false;
   bool failDepartments = false;
+  bool failWorkflow = false;
   final registerQueries = <Map<String, String>>[];
   final departmentMonths = <int>[];
+  final workflowMonths = <String>[];
   int exceptionCalls = 0;
 
   @override
@@ -180,7 +245,7 @@ class _Api extends SmartflowApi {
         'average_hours': 60,
         'forwarded_stays': 5,
         'open_stays': 2,
-        'basis': 'Time at an office runs from receipt to forwarding.',
+        'basis': 'Time at an office runs from receipt to sending.',
       },
     },
     'office_totals': [
@@ -239,6 +304,13 @@ class _Api extends SmartflowApi {
     departmentMonths.add(months);
     if (failDepartments) throw ApiException('Controlled department failure');
     return _performance(months);
+  }
+
+  @override
+  Future<Map<String, dynamic>> workflowAnalytics(String month) async {
+    workflowMonths.add(month);
+    if (failWorkflow) throw ApiException('Controlled workflow failure');
+    return _workflow(month);
   }
 }
 
@@ -321,6 +393,12 @@ Future<void> _show(WidgetTester tester, Finder finder) async {
 }
 
 Future<void> _open(WidgetTester tester, String section) async {
+  // The part buttons are at the top; the page may have been scrolled down into a long part.
+  tester
+      .state<ScrollableState>(find.byType(Scrollable).first)
+      .position
+      .jumpTo(0);
+  await tester.pump();
   final chip = _chip(section);
   await _show(tester, chip);
   await tester.tap(chip);
@@ -329,6 +407,16 @@ Future<void> _open(WidgetTester tester, String section) async {
 
 bool _selected(WidgetTester tester, String label) =>
     tester.widget<ChoiceChip>(_chip(label)).selected;
+
+/// Any Text, plain or rich, with "forward" in it. The administrator screens say sent / sending.
+final _forwardWords = find.byWidgetPredicate(
+  (widget) =>
+      widget is Text &&
+      RegExp(
+        'forward',
+        caseSensitive: false,
+      ).hasMatch(widget.data ?? widget.textSpan?.toPlainText() ?? ''),
+);
 
 void main() {
   testWidgets(
@@ -388,18 +476,18 @@ void main() {
       expect(find.text('Average time at an office'), findsOneWidget);
       expect(
         find.text(
-          '60 h (2.5 days) before forwarding · 5 forwarded, 2 still at the office',
+          '60 h (2.5 days) before sending · 5 sent, 2 still at the office',
         ),
         findsOneWidget,
       );
       await _show(tester, find.text('By office'));
       expect(find.text('Office totals'), findsNothing);
       expect(
-        find.text('4 folders with activity · avg 5 h before forwarding'),
+        find.text('4 folders with activity · avg 5 h before sending'),
         findsOneWidget,
       );
       expect(
-        find.text('3 folders with activity · none forwarded'),
+        find.text('3 folders with activity · none sent'),
         findsOneWidget,
       );
       expect(find.text('2 folders with activity'), findsOneWidget);
@@ -464,7 +552,7 @@ void main() {
       findsOneWidget,
       reason: 'the explanation matches the web wording',
     );
-    expect(find.text('Unforwarded OUT'), findsOneWidget);
+    expect(find.text('Not received yet'), findsOneWidget);
     expect(find.text('Unreceived transfer evidence'), findsOneWidget);
     expect(find.textContaining('skipped Budget/Accounting'), findsNothing);
   });
@@ -499,10 +587,16 @@ void main() {
         find.textContaining('The dashed line is the 24 h default desk limit'),
         findsOneWidget,
       );
+      expect(
+        find.textContaining(
+          'average hours before sending, with the number on it',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('All offices'), findsOneWidget);
       expect(
         find.text(
-          '15.3 h on average before forwarding · 27 visits · 8 late (29.6%)',
+          '15.3 h on average before sending · 27 visits · 8 late (29.6%)',
         ),
         findsOneWidget,
       );
@@ -513,13 +607,24 @@ void main() {
         'Human Resources',
       ].map((name) => tester.getTopLeft(find.text(name)).dy).toList();
       expect(order, [...order]..sort());
-      expect(find.text('No folder forwarded yet'), findsNothing);
+      expect(find.text('No folder sent yet'), findsNothing);
       expect(find.text('No office visits in this window'), findsOneWidget);
       expect(find.text('Slower by 32.5 h (40 h → 72.5 h)'), findsOneWidget);
       expect(
-        find.text('Not enough forwarded folders to show a trend'),
+        find.text('Not enough sent folders to show a trend'),
         findsOneWidget,
       );
+      // The month table is folded away until it is opened; it counts what was Sent.
+      await _show(tester, find.text('Month by month').first);
+      await tester.tap(find.text('Month by month').first);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Visits 4 · Sent 4 · Average hours 55 · Late 3'),
+        findsOneWidget,
+      );
+      expect(_forwardWords, findsNothing);
+      // The window buttons sit below the workflow monitoring figures, so they are brought into view first.
+      await _show(tester, find.text('12 months'));
       await tester.tap(find.text('12 months'));
       await tester.pumpAndSettle();
       expect(api.departmentMonths, [6, 12]);
@@ -552,6 +657,7 @@ void main() {
       expect(find.textContaining('it may be out of date'), findsOneWidget);
       expect(find.text('Treasury Office'), findsWidgets);
       // Another window is never shown from an earlier read: it is unavailable with a working retry.
+      await _show(tester, find.text('3 months'));
       await tester.tap(find.text('3 months'));
       await tester.pumpAndSettle();
       expect(
@@ -562,6 +668,7 @@ void main() {
       expect(find.text('Treasury Office'), findsNothing);
       expect(find.text('No office visits in this window'), findsNothing);
       api.failDepartments = false;
+      await _show(tester, find.text('Retry department performance'));
       await tester.tap(find.text('Retry department performance'));
       await tester.pumpAndSettle();
       expect(find.text('Treasury Office'), findsWidgets);
@@ -569,6 +676,104 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Departments also shows workflow monitoring above the office comparison, read only when opened',
+    (tester) async {
+      final api = _Api();
+      await _mount(tester, api);
+      final month = DateFormat('yyyy-MM').format(DateTime.now());
+      expect(
+        api.workflowMonths,
+        isEmpty,
+        reason: 'nothing is requested until the part is opened',
+      );
+      await _open(tester, 'Departments');
+      expect(api.workflowMonths, [month]);
+      expect(find.text('Workflow monitoring'), findsOneWidget);
+      expect(find.text('Department performance'), findsOneWidget);
+      // The same order as the web page.
+      expect(
+        tester.getTopLeft(find.text('Workflow monitoring')).dy,
+        lessThan(tester.getTopLeft(find.text('Department performance')).dy),
+      );
+      expect(find.text('of scans refused'), findsOneWidget);
+      expect(find.text('Treasury Office (TRE)'), findsOneWidget);
+      expect(
+        find.text('Disbursement Voucher (5 late of 12 visits)'),
+        findsOneWidget,
+      );
+      // Leaving and coming back keeps what was read; Refresh report reads both parts again.
+      await _open(tester, 'Overview');
+      await _open(tester, 'Departments');
+      expect(api.workflowMonths, [month]);
+      expect(api.departmentMonths, [6]);
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(api.workflowMonths, [month, month]);
+      expect(api.departmentMonths, [6, 6]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'workflow monitoring and the office comparison fail independently',
+    (tester) async {
+      final api = _Api()..failWorkflow = true;
+      await _mount(tester, api);
+      await _open(tester, 'Departments');
+      expect(
+        find.textContaining('Workflow monitoring unavailable.'),
+        findsOneWidget,
+      );
+      expect(find.text('of scans refused'), findsNothing);
+      // The office comparison is not hidden by the other part's failure.
+      expect(
+        find.textContaining('Department performance unavailable.'),
+        findsNothing,
+      );
+      expect(find.text('Treasury Office'), findsWidgets);
+      api.failWorkflow = false;
+      await _show(tester, find.text('Retry workflow monitoring'));
+      await tester.tap(find.text('Retry workflow monitoring'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Workflow monitoring unavailable.'),
+        findsNothing,
+      );
+      expect(find.text('of scans refused'), findsOneWidget);
+      // And the other way round: a failed comparison leaves the monitoring figures as they were.
+      api.failDepartments = true;
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Department performance refresh failed.'),
+        findsOneWidget,
+      );
+      expect(find.text('of scans refused'), findsOneWidget);
+      expect(
+        find.textContaining('Workflow monitoring refresh failed.'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('workflow monitoring fits 320px with doubled text on the page', (
+    tester,
+  ) async {
+    final api = _Api();
+    await _mount(tester, api, width: 320, scale: 2);
+    await _open(tester, 'Departments');
+    await _show(tester, find.text('Treasury Office (TRE)'));
+    await _show(tester, find.text('How these are counted').first);
+    expect(find.text('Treasury Office (TRE)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('the department bars fit 320px with doubled text', (
     tester,

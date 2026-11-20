@@ -5,6 +5,8 @@
 
 require __DIR__ . '/config.php';
 require_once __DIR__ . '/users-helper.php';
+require_once __DIR__ . '/mfa-helper.php';
+require_once __DIR__ . '/mailtrap-api-config.php';
 
 smartflow_ensure_users_active_column($pdo);
 smartflow_ensure_users_password_reset_columns($pdo);
@@ -43,7 +45,7 @@ if ($pending && $pending['status'] === 'pending' && password_verify($password, $
 // Serialize issuance with password changes and account deactivation.
 $pdo->beginTransaction();
 $stmt = $pdo->prepare('
-    SELECT u.id, u.name, u.username, u.password_hash, u.role, u.is_active,
+    SELECT u.id, u.name, u.username, u.email, u.password_hash, u.role, u.is_active,
            u.must_change_password, (u.temp_password_expires_at IS NOT NULL AND u.temp_password_expires_at < NOW()) AS temp_expired,
            o.id AS office_id, o.name AS office_name, o.code AS office_code
     FROM users u
@@ -79,24 +81,35 @@ if ((int)$user['must_change_password'] && (int)$user['temp_expired']) {
     ], 403);
 }
 
-// Generate secure token (stored in database if table exists)
-$token = generate_auth_token((int)$user['id'], 86400); // 24 hour TTL
+if (smartflow_mfa_required_for((string)$user['role'])) {
+    $email = trim((string)($user['email'] ?? ''));
+    if ($email === '') {
+        $pdo->rollBack();
+        json_response([
+            'success' => false,
+            'message' => 'This account needs an email address on file for the sign-in code. Contact your municipal administrator.',
+        ], 403);
+    }
+    [$challengeId, $code] = smartflow_mfa_issue($pdo, (int)$user['id']);
+    $pdo->commit();
+    $sent = smartflow_send_email($email, 'SmartFlow sign-in code',
+        "Hello {$user['name']},\n\nYour SmartFlow sign-in code is: $code\n\nIt expires in 10 minutes and works once. " .
+        "If you did not just sign in, change your password and tell your administrator.\n\nSmartFlow LGU System", 'login_code');
+    if (empty($sent['success'])) {
+        $pdo->prepare('UPDATE login_challenges SET used_at = NOW() WHERE id = ?')->execute([$challengeId]);
+        json_response([
+            'success' => false,
+            'message' => 'The sign-in code could not be emailed. Try again later or contact your municipal administrator.',
+        ], 503);
+    }
+    json_response([
+        'success' => true,
+        'mfa_required' => true,
+        'challenge_id' => $challengeId,
+        'expires_in' => SMARTFLOW_MFA_TTL_SECONDS,
+        'email_hint' => smartflow_mfa_email_hint($email),
+    ]);
+}
+
 $pdo->commit();
-
-$full = smartflow_fetch_user_by_id($pdo, (int)$user['id']);
-
-json_response([
-    'success' => true,
-    'token' => $token,
-    'user' => smartflow_user_payload($full ?: [
-        'id' => (int)$user['id'],
-        'name' => $user['name'],
-        'username' => $user['username'],
-        'role' => $user['role'],
-        'office_id' => (int)$user['office_id'],
-        'office_name' => $user['office_name'],
-        'office_code' => $user['office_code'],
-        'is_active' => 1,
-        'avatar_path' => null,
-    ]),
-]);
+smartflow_login_success($pdo, $user);

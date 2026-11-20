@@ -9,7 +9,7 @@ function smartflow_test_system_gaps(PDO $pdo, array $tokens): void
     require_once __DIR__ . '/../backend/backend/api/creation-requests-helper.php';
 
     // Monitor roles must be denied even for their own office, not merely for cross-office writes.
-    foreach ([['head', 'bud', 3, 'Approved Budget'], ['admin', 'acc', 4, 'Approved Budget']] as [$monitor, $staff, $office, $type]) {
+    foreach ([['head', 'bud', 3, 'Approved Budget'], ['admin', 'acc', 4, 'Disbursement Voucher']] as [$monitor, $staff, $office, $type]) {
         $before = (int)$pdo->query('SELECT COUNT(*) FROM documents')->fetchColumn();
         [$http] = register($monitor, $office, $type);
         check($http === 403 && $before === (int)$pdo->query('SELECT COUNT(*) FROM documents')->fetchColumn(),

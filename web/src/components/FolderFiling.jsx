@@ -8,7 +8,7 @@ export function FolderFilingConfirmation({ document: doc, onCancel, onConfirm })
   </>}>
     <p><strong>{doc?.title}</strong><br />{doc?.id}</p>
     <p>File this folder only when the work is complete and it will remain at your office. It leaves the active trays and can no longer be sent to another office.</p>
-    <p className="muted">The folder and its full custody history remain available under Completed.</p>
+    <p className="muted">The folder and its full history stay available under Completed.</p>
   </Modal>
 }
 

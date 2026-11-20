@@ -32,8 +32,8 @@ try {
     $f->check(count($db->query("SHOW INDEX FROM movements WHERE Column_name='destination_office_id' AND Seq_in_index=1")->fetchAll())===1,'repaired destination index is installed once');
     $f->check($f->call('auth-session.php',$admin)[0]===200&&count($db->query("SHOW INDEX FROM movements WHERE Column_name='destination_office_id' AND Seq_in_index=1")->fetchAll())===1,'repeat bootstrap preserves the existing index');
     $db->exec("UPDATE documents SET filed_at=NOW(),filed_by=204 WHERE id='DOC-1900-900001'");
-    $db->exec("INSERT INTO documents(id,title,type,origin_office_id,created_by) VALUES('DOC-1903-000001','Synthetic computed route completion','Approved Budget',3,204)");
-    $db->exec("INSERT INTO movements(document_id,office_id,status,user_id,scanned_at,destination_office_id) VALUES('DOC-1903-000001',3,'IN',204,DATE_SUB(NOW(),INTERVAL 4 HOUR),NULL),('DOC-1903-000001',3,'OUT',204,DATE_SUB(NOW(),INTERVAL 3 HOUR),4),('DOC-1903-000001',4,'IN',203,DATE_SUB(NOW(),INTERVAL 2 HOUR),NULL)");
+    $db->exec("INSERT INTO documents(id,title,type,origin_office_id,created_by) VALUES('DOC-1903-000001','Synthetic computed route completion','Collection Receipt',5,204)");
+    $db->exec("INSERT INTO movements(document_id,office_id,status,user_id,scanned_at,destination_office_id) VALUES('DOC-1903-000001',5,'IN',204,DATE_SUB(NOW(),INTERVAL 4 HOUR),NULL),('DOC-1903-000001',5,'OUT',204,DATE_SUB(NOW(),INTERVAL 3 HOUR),4),('DOC-1903-000001',4,'IN',203,DATE_SUB(NOW(),INTERVAL 2 HOUR),NULL)");
     [$status,$page]=$f->call('office-documents.php?scope=municipal&limit=25&tray=completed',$admin);
     $rows=array_column($page['documents']??[],null,'id');
     $f->check($status===200&&!empty($rows['DOC-1900-900001']['filed_at']),'authorized tray rows retain explicit filing timestamp');

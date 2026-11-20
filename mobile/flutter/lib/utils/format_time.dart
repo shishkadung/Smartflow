@@ -81,11 +81,11 @@ String dashboardSubtitleForOffice(String officeCode) {
 }
 
 String registerSubtitleForOffice(String officeCode) {
-  return 'Only when the folder is already in your custody.';
+  return 'Only when the folder is already at your office.';
 }
 
 String scanSubtitleForOffice(String officeCode) {
-  return 'Receive (IN) when a folder arrives · Send (OUT) when you send it.';
+  return 'Receive when a folder arrives · Send when you pass it to another office.';
 }
 
 /// Head dashboard caption (office-agnostic).
@@ -104,5 +104,5 @@ String requestsSubtitleForOffice(String officeCode) {
 
 /// Head monitor view for office request inbox.
 String headRequestsSubtitleForOffice(String officeCode) {
-  return 'Monitor tickets for your office — clerks fulfill handoffs.';
+  return 'Watch your office’s requests. Clerks receive and send the folders.';
 }

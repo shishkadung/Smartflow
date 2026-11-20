@@ -96,7 +96,7 @@ class MovementRecovery {
     try {
       if (await pending() != null) {
         throw ApiException(
-          'Check the pending movement at the top of the screen before another IN/OUT.',
+          'Check the unfinished action at the top of the screen before you receive or send again.',
         );
       }
       final random = Random.secure();
@@ -145,7 +145,7 @@ class MovementRecovery {
           /* Keep the persisted request for the recovery controls. */
         }
         throw ApiException(
-          'Connection interrupted. Your movement outcome is pending. Use Check result before another IN/OUT.',
+          'Connection interrupted. We do not know yet if your action was saved. Press Check result before you receive or send again.',
         );
       }
     } finally {

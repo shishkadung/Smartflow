@@ -154,21 +154,21 @@ function smartflow_qr_verify(string $rawPayload): array
 {
     $raw = trim($rawPayload);
     if ($raw === '') {
-        return smartflow_qr_verify_fail('invalid', 'Empty QR payload');
+        return smartflow_qr_verify_fail('invalid', 'No QR information was read. Try scanning the label again.');
     }
 
     if (!str_starts_with($raw, SMARTFLOW_QR_PREFIX . '.')) {
-        return smartflow_qr_verify_fail('invalid', 'Unrecognized QR format');
+        return smartflow_qr_verify_fail('invalid', 'This is not a SmartFlow QR label.');
     }
 
     $parts = explode('.', $raw);
     if (count($parts) !== 3 || $parts[0] !== SMARTFLOW_QR_PREFIX) {
-        return smartflow_qr_verify_fail('malformed', 'Malformed secured QR code');
+        return smartflow_qr_verify_fail('malformed', 'This QR label cannot be read. It may be damaged. Type the tracking ID instead.');
     }
 
     [, $payloadPart, $sigPart] = $parts;
     if ($payloadPart === '' || $sigPart === '') {
-        return smartflow_qr_verify_fail('malformed', 'Malformed secured QR code');
+        return smartflow_qr_verify_fail('malformed', 'This QR label cannot be read. It may be damaged. Type the tracking ID instead.');
     }
 
     $expectedSig = smartflow_qr_b64url_encode(
@@ -177,23 +177,23 @@ function smartflow_qr_verify(string $rawPayload): array
     if (!hash_equals($expectedSig, $sigPart)) {
         return smartflow_qr_verify_fail(
             'tampered',
-            'Invalid QR — image may be damaged or forged. Open the document in SmartFlow to download its QR.'
+            'This QR label is not valid. It may be damaged or not made by SmartFlow. Type the tracking ID, or print a new label from the folder.'
         );
     }
 
     $jsonRaw = smartflow_qr_b64url_decode($payloadPart);
     if ($jsonRaw === null) {
-        return smartflow_qr_verify_fail('malformed', 'Malformed secured QR code');
+        return smartflow_qr_verify_fail('malformed', 'This QR label cannot be read. It may be damaged. Type the tracking ID instead.');
     }
 
     try {
         $data = json_decode($jsonRaw, true, 512, JSON_THROW_ON_ERROR);
     } catch (Throwable $e) {
-        return smartflow_qr_verify_fail('malformed', 'Malformed secured QR code');
+        return smartflow_qr_verify_fail('malformed', 'This QR label cannot be read. It may be damaged. Type the tracking ID instead.');
     }
 
     if (!is_array($data)) {
-        return smartflow_qr_verify_fail('malformed', 'Malformed secured QR code');
+        return smartflow_qr_verify_fail('malformed', 'This QR label cannot be read. It may be damaged. Type the tracking ID instead.');
     }
 
     $documentId = strtoupper(trim((string)($data['d'] ?? '')));
@@ -206,7 +206,7 @@ function smartflow_qr_verify(string $rawPayload): array
         || $expiresAt <= 0
         || $expiresAt < $issuedAt
     ) {
-        return smartflow_qr_verify_fail('invalid', 'Invalid QR token contents');
+        return smartflow_qr_verify_fail('invalid', 'This QR label is not valid. Type the tracking ID instead.');
     }
 
     if (time() > $expiresAt) {
@@ -214,7 +214,7 @@ function smartflow_qr_verify(string $rawPayload): array
             'valid'        => false,
             'document_id'  => $documentId,
             'reason'       => 'expired',
-            'message'      => 'This QR has expired. Open the document in SmartFlow to download its renewed QR.',
+            'message'      => 'This QR label has expired. Open the folder in SmartFlow and print a new label.',
             'issued_at'    => gmdate('c', $issuedAt),
             'expires_at'   => gmdate('c', $expiresAt),
         ];

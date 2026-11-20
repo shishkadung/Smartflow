@@ -121,7 +121,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
           label: const Text(
             'Back to sign in',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
           ),
         ),
       ),
@@ -150,7 +150,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     child: Text(
                       _successMessage!,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: SfColors.ink,
                         height: 1.35,
@@ -164,7 +164,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             const Text(
               'Redirecting to sign in…',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: SfColors.muted),
+              style: TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ] else ...[
             TextField(
@@ -254,7 +254,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         _error!,
                         style: const TextStyle(
                           color: SfColors.red,
-                          fontSize: 12.5,
+                          fontSize: 14,
                         ),
                       ),
                     ),

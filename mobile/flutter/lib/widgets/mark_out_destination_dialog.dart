@@ -249,7 +249,7 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
     return AlertDialog(
       scrollable: true,
       title: Text(
-        _isReturn ? 'Return to which office?' : 'Forward to which office?',
+        _isReturn ? 'Return to which office?' : 'Send to which office?',
       ),
       content: SizedBox(
         width: double.maxFinite,
@@ -265,8 +265,8 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Mark ${widget.documentId} as OUT from ${widget.myOfficeName}.',
-                    style: const TextStyle(fontSize: 13, height: 1.45),
+                    'Send ${widget.documentId} from ${widget.myOfficeName}.',
+                    style: const TextStyle(fontSize: 14, height: 1.45),
                   ),
                   if (_previousHolderCodes.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -278,13 +278,13 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
                       title: const Text(
                         'Return to a previous office',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       subtitle: const Text(
                         'Incomplete or needs correction — a reason is required.',
-                        style: TextStyle(fontSize: 11),
+                        style: TextStyle(fontSize: 13),
                       ),
                     ),
                   ],
@@ -321,7 +321,7 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
                         'then Treasury again for check release. SmartFlow tracks '
                         'the folder — it does not approve payment.',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           color: SfColors.muted,
                           height: 1.35,
                         ),
@@ -339,14 +339,14 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
                           'Suggested: ${suggestOffice['code']} — ${suggestOffice['name']}',
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
+                            fontSize: 14,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           _suggestReason!,
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 13,
                             color: SfColors.muted,
                             height: 1.35,
                           ),
@@ -403,33 +403,36 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Row(
+                                      // Wrap, not Row: at a large text size the tag drops under the code instead of overflowing.
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 2,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
                                         children: [
                                           Text(
                                             code,
                                             style: TextStyle(
                                               fontWeight: FontWeight.w800,
-                                              fontSize: 14,
+                                              fontSize: 16,
                                               color: dept,
                                             ),
                                           ),
-                                          if (isSuggested) ...[
-                                            const SizedBox(width: 8),
+                                          if (isSuggested)
                                             const Text(
                                               'Suggested',
                                               style: TextStyle(
-                                                fontSize: 9,
+                                                fontSize: 13,
                                                 fontWeight: FontWeight.w800,
                                                 color: SfColors.muted,
                                               ),
                                             ),
-                                          ],
                                         ],
                                       ),
                                       Text(
                                         name,
                                         style: const TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 14,
                                           color: SfColors.muted,
                                         ),
                                       ),
@@ -453,7 +456,7 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
         ),
         FilledButton(
           onPressed: _canConfirm ? _confirm : null,
-          child: Text(_isReturn ? 'Return (OUT)' : 'Send (OUT)'),
+          child: Text(_isReturn ? 'Return folder' : 'Send this folder'),
         ),
       ],
     );

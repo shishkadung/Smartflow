@@ -31,6 +31,7 @@ import '../staff/clerk_widgets.dart';
 import 'admin_widgets.dart';
 import 'custody_report_register.dart';
 import 'department_performance.dart';
+import 'workflow_monitoring.dart';
 
 // ─── Shell ───────────────────────────────────────────────────────────────────
 
@@ -351,7 +352,7 @@ class _AdminProfileViewState extends State<AdminProfileView> {
             'Municipality of Urbiztondo · Official document tracking · COA support',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted.withValues(alpha: 0.85),
               height: 1.4,
             ),
@@ -498,7 +499,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           if (month != null && month.isNotEmpty) ...[
             Text(
               '$month · $pilotOffices office${pilotOffices == 1 ? '' : 's'}',
-              style: const TextStyle(fontSize: 12, color: SfColors.muted),
+              style: const TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],
           if (!_loading && offices.isNotEmpty) ...[
@@ -529,7 +530,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             const SfEmptyState(
               icon: Icons.domain_outlined,
               title: 'No office activity yet',
-              subtitle: 'Counts appear after an IN or OUT scan.',
+              subtitle: 'Counts appear after folders are received or sent.',
             ),
           ],
         ],
@@ -668,12 +669,12 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               const SizedBox(height: 4),
               Text(
                 '${user['role']} · ${user['office_name'] ?? ''}',
-                style: const TextStyle(fontSize: 13, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
               const SizedBox(height: 4),
               Text(
                 'Reset email: ${email.isEmpty ? 'not set' : email}${sfEmailNeedsCheck(user) ? ' · check this address' : ''}',
-                style: const TextStyle(fontSize: 13, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
               const SizedBox(height: 8),
               ListTile(
@@ -695,7 +696,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
                     'Password reset is available for active accounts only.',
-                    style: TextStyle(fontSize: 13, color: SfColors.muted),
+                    style: TextStyle(fontSize: 14, color: SfColors.muted),
                   ),
                 ),
             ],
@@ -1161,7 +1162,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               const Text(
                 'Check the requested office and role before approving access.',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: SfColors.muted,
                   height: 1.4,
                 ),
@@ -1233,7 +1234,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           ? 'Showing ${filteredUsers.length} of ${_users.length} accounts'
                           : '${_users.length} ${_users.length == 1 ? 'account' : 'accounts'}',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: SfColors.muted,
                       ),
                     ),
@@ -1293,7 +1294,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       selectedColor: SfColors.navy.withValues(alpha: 0.12),
       checkmarkColor: SfColors.navy,
       labelStyle: TextStyle(
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
         color: selected ? SfColors.navy : SfColors.ink,
       ),
@@ -1382,7 +1383,7 @@ class _AdminOfficesScreenState extends State<AdminOfficesScreen> {
               child: Text(
                 code.isNotEmpty ? code : '?',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: dept,
                 ),
@@ -1407,7 +1408,7 @@ class _AdminOfficesScreenState extends State<AdminOfficesScreen> {
                     const Text(
                       'No custom alert rules configured.',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: SfColors.muted,
                         height: 1.35,
                       ),
@@ -1422,7 +1423,7 @@ class _AdminOfficesScreenState extends State<AdminOfficesScreen> {
                             Text(
                               '${rule['document_type']}',
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: SfColors.ink,
                               ),
@@ -1430,7 +1431,7 @@ class _AdminOfficesScreenState extends State<AdminOfficesScreen> {
                             Text(
                               ruleSummary(rule),
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: SfColors.muted,
                                 height: 1.35,
                               ),
@@ -1512,14 +1513,14 @@ class _AdminOfficesScreenState extends State<AdminOfficesScreen> {
             const SizedBox(height: 4),
             const Text(
               'Refreshing offices. Previously loaded rules may be out of date.',
-              style: TextStyle(fontSize: 13, color: SfColors.muted),
+              style: TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],
           if (updated != null) ...[
             const SizedBox(height: 4),
             Text(
               '${_loading || _error != null ? 'Last successful update' : 'Updated'} ${formatSmartflowTime(updated.toIso8601String())} · pull to refresh',
-              style: const TextStyle(fontSize: 12, color: SfColors.muted),
+              style: const TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],
           const SizedBox(height: 12),
@@ -1655,7 +1656,7 @@ class _AdminSystemScreenState extends State<AdminSystemScreen> {
               const SizedBox(height: 4),
               Text(
                 body,
-                style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
             ],
           ),
@@ -1747,14 +1748,14 @@ class _AdminSystemScreenState extends State<AdminSystemScreen> {
                         Text(
                           '${stale ? 'Last reported: ' : ''}${st['api'] ?? '—'}',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: SfColors.muted,
                           ),
                         ),
                         Text(
                           st['php_version']?.toString() ?? '',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: SfColors.muted,
                           ),
                         ),
@@ -1836,7 +1837,7 @@ class _AdminSystemScreenState extends State<AdminSystemScreen> {
               Text(
                 '${stale ? 'Last successful check' : 'Updated'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   color: SfColors.muted,
                   fontWeight: FontWeight.w600,
                 ),
@@ -2189,7 +2190,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   };
 
   static const _basisCounted =
-      'Each folder with activity in the period is counted once. A receipt more than 72 calendar hours after sending takes priority as Late receipt; otherwise an OUT awaiting receipt is counted as Awaiting receipt. Remaining received folders are On time / in process, including folders still at an office. This does not establish that processing met its deadline or that a folder is complete. Alerts use the configured office limits.';
+      'Each folder with activity in the period is counted once. A receipt more than 72 calendar hours after sending takes priority as Late receipt; otherwise a folder that was sent and is waiting to be received is counted as Awaiting receipt. Remaining received folders are On time / in process, including folders still at an office. This does not establish that processing met its deadline or that a folder is complete. Alerts use the configured office limits.';
   static const _basisExceptions =
       'Audit exceptions separately flag missing receipts after 24 hours and route evidence for review. A flagged route is not proof of an unauthorized handoff. Outstanding transfers also includes earlier sends without a receipt at the cutoff.';
 
@@ -2211,13 +2212,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         children: [
           Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 2),
           Text(
             value,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.4,
             ),
@@ -2247,8 +2248,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               row(
                 'Average time at an office',
                 time['average_hours'] == null
-                    ? 'No folders were forwarded in this period'
-                    : '${formatHours(time['average_hours'])} before forwarding · ${time['forwarded_stays']} forwarded, ${time['open_stays']} still at the office',
+                    ? 'No folders were sent in this period'
+                    : '${formatHours(time['average_hours'])} before sending · ${time['forwarded_stays']} sent, ${time['open_stays']} still at the office',
               ),
             if (basis.isNotEmpty)
               ExpansionTile(
@@ -2256,7 +2257,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 dense: true,
                 title: const Text(
                   'How these are counted',
-                  style: TextStyle(fontSize: 13),
+                  style: TextStyle(fontSize: 14),
                 ),
                 childrenPadding: const EdgeInsets.only(bottom: 8),
                 expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -2267,7 +2268,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       child: Text(
                         text,
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: SfColors.muted,
                           height: 1.45,
                         ),
@@ -2290,7 +2291,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           _loading
               ? 'Loading office totals…'
               : 'Office totals are unavailable until the report loads.',
-          style: const TextStyle(color: SfColors.muted, fontSize: 13),
+          style: const TextStyle(color: SfColors.muted, fontSize: 14),
         )
       else if (offices.isEmpty)
         SfEmptyState(
@@ -2301,7 +2302,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       else ...[
         const Text(
           'Distinct folders with activity at each office. A folder can appear under several offices; these counts do not mean completed work.',
-          style: TextStyle(fontSize: 12, color: SfColors.muted, height: 1.35),
+          style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.35),
         ),
         const SizedBox(height: 8),
         for (final office in offices) _officeTotalTile(office as Map),
@@ -2317,8 +2318,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     final time = forwarded == null
         ? ''
         : average == null
-        ? ' · none forwarded'
-        : ' · avg ${formatHours(average)} before forwarding';
+        ? ' · none sent'
+        : ' · avg ${formatHours(average)} before sending';
     return SfListTile(
       title: row['office_name']?.toString() ?? code,
       subtitle: '${count ?? '—'} folders with activity$time',
@@ -2331,7 +2332,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       const SizedBox(height: 4),
       const Text(
         'Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents. Review the full history; permitted route exceptions may need context.',
-        style: TextStyle(fontSize: 12, color: SfColors.muted, height: 1.4),
+        style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
       ),
       const SizedBox(height: 8),
       if (_exceptionsLoaded && _exceptions.isNotEmpty)
@@ -2418,7 +2419,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           const SfPageTitle(
             title: 'Custody reports',
             subtitle:
-                'Review handoff metrics and custody exceptions by period.',
+                'How folders moved, and any problems, by period.',
           ),
           Align(
             alignment: Alignment.centerLeft,
@@ -2472,7 +2473,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             const SizedBox(height: 8),
             Text(
               'Generated ${_report?['generated_at']} (${_report?['timezone']})\n${_report?['scope']} · Prepared by ${_report?['prepared_by']}',
-              style: const TextStyle(fontSize: 13, color: SfColors.muted),
+              style: const TextStyle(fontSize: 14, color: SfColors.muted),
             ),
             const SizedBox(height: 14),
             SfComplianceRates(
@@ -2495,7 +2496,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               dense: true,
               title: const Text(
                 'How these numbers are counted',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: 14),
               ),
               childrenPadding: const EdgeInsets.only(bottom: 8),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -2503,7 +2504,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 Text(
                   _basisCounted,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: SfColors.muted,
                     height: 1.45,
                   ),
@@ -2512,7 +2513,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 Text(
                   _basisExceptions,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: SfColors.muted,
                     height: 1.45,
                   ),
@@ -2524,7 +2525,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   '${_report?['outstanding_transfers']} outstanding transfers at cutoff · ${_report?['carried_forward_transfers'] ?? '—'} sent before this period',
-                  style: const TextStyle(fontSize: 13, color: SfColors.muted),
+                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
                 ),
               ),
           ] else ...[
@@ -2575,8 +2576,16 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               if (_departmentsOpened)
                 Offstage(
                   offstage: section != _ReportSection.departments,
-                  child: DepartmentPerformanceSection(
-                    reloadKey: _departmentRefresh,
+                  // The same order as the web page: workflow monitoring first, then the comparison between offices.
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      WorkflowMonitoringSection(reloadKey: _departmentRefresh),
+                      const SizedBox(height: 14),
+                      DepartmentPerformanceSection(
+                        reloadKey: _departmentRefresh,
+                      ),
+                    ],
                   ),
                 )
               else
@@ -2835,7 +2844,7 @@ class _AdminThresholdsScreenState extends State<AdminThresholdsScreen> {
             const Text(
               'Choose a rule to review or edit both time limits below.',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 color: SfColors.muted,
                 height: 1.4,
               ),
@@ -2843,7 +2852,7 @@ class _AdminThresholdsScreenState extends State<AdminThresholdsScreen> {
             const SizedBox(height: 8),
             if (_rules.isEmpty)
               const Text(
-                'No custom rules for this office. Default limits are 48 processing hours and 24 hours to record receipt. Add one below.',
+                'No custom rules for this office. The starting limits apply: 48 processing hours and 24 hours to record receipt. Add one below.',
               ),
             for (final rule in _rules)
               Padding(
@@ -2887,7 +2896,7 @@ class _AdminThresholdsScreenState extends State<AdminThresholdsScreen> {
                   const Text(
                     'Save both limits for the selected office and document type.',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -3013,7 +3022,7 @@ class _AdminEditEmailDialogState extends State<_AdminEditEmailDialog> {
             const Text(
               'Use an address the person can open. Any unused reset code sent to the old address stops working.',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 color: SfColors.muted,
                 height: 1.4,
               ),

@@ -33,7 +33,7 @@ $creatorOfficeId = (int)$creator['office_id'];
 if ($role !== 'staff') {
     json_response([
         'success' => false,
-        'message' => 'Only office staff can register physical folders. Heads and administrators monitor custody.',
+        'message' => 'Only office staff can register folders. Heads and administrators can only look.',
     ], 403);
 }
 
@@ -107,10 +107,17 @@ $typesByOffice = [
     'ENG' => ['Disbursement Voucher'],
     'HR' => [],
     'BUD' => ['Approved Budget'],
-    'ACC' => ['Disbursement Voucher', 'Approved Budget'],
+    'ACC' => ['Disbursement Voucher'],
     'TRE' => ['Disbursement Voucher', 'Collection Receipt'],
     'MAY' => ['Disbursement Voucher'],
 ];
+if ($originCode === 'ACC' && $type === 'Approved Budget') {
+    // The Approved Budget route is BUD → ACC; Accounting receives it and does not originate it.
+    json_response([
+        'success' => false,
+        'message' => 'The Budget Office registers the Approved Budget and sends it to Accounting. When it arrives, use Scan to receive it. Do not register it again.',
+    ], 400);
+}
 $knownTypes = $typesByOffice[$originCode] ?? ['Disbursement Voucher', 'Approved Budget'];
 $otherName = '';
 if (str_starts_with($type, 'Others:')) {
@@ -136,7 +143,7 @@ if ($originCode === 'ACC' && $type === 'Disbursement Voucher') {
     if ($receivedFromOfficeId <= 0 || $receivedFromOfficeId === $originOfficeId) {
         json_response([
             'success' => false,
-            'message' => 'Accounting does not originate project DVs — choose the office that sent this folder',
+            'message' => 'Accounting does not start project DVs. Choose the office that sent you this folder.',
         ], 400);
     }
     $stmtFrom = $pdo->prepare('SELECT id, name, code FROM offices WHERE id = :id LIMIT 1');
@@ -257,7 +264,7 @@ try {
     smartflow_require_locked_writer($pdo, ['id'=>$userId] + $creator);
     $response = [
         'success' => true,
-        'message' => 'Document registered and marked IN at origin office',
+        'message' => 'Done. Folder registered and recorded as received at your office.',
         'document' => [
             'id' => $docId, 'request_id' => $requestId > 0 ? $requestId : null,
             'title' => $title, 'type' => $type, 'origin_office_id' => $originOfficeId,

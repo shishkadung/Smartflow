@@ -28,6 +28,40 @@ Future<void> enter(WidgetTester tester, String label, String value) async {
   await tester.pumpAndSettle();
 }
 
+// Revision 2.0, step S6: the receipt dialog has one confirmation, not a tick box plus a button.
+const receiptStatement =
+    'By pressing the button below, you confirm that you physically received this folder and checked its reference and contents.';
+
+class _Receipt {
+  Map<String, dynamic>? saved;
+  bool resolved = false;
+}
+
+Future<_Receipt> _openReceipt(
+  WidgetTester tester,
+  Map<String, dynamic> document,
+) async {
+  final receipt = _Receipt();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              receipt.saved = await showFolderReceiptDialog(context, document);
+              receipt.resolved = true;
+            },
+            child: const Text('Receive'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Receive'));
+  await tester.pumpAndSettle();
+  return receipt;
+}
+
 void main() {
   testWidgets(
     'Registration counts physical pages and declares missing attachments',
@@ -67,7 +101,7 @@ void main() {
     },
   );
   testWidgets(
-    'Missing contents require actual counts, confirmation and a reason',
+    'Missing contents require actual counts and a reason before the one button saves',
     (tester) async {
       Map<String, dynamic>? saved;
       await tester.pumpWidget(
@@ -98,12 +132,8 @@ void main() {
       );
       await enter(tester, 'Main document — received pages', '2');
       await enter(tester, 'Supporting document — received pages', '0');
-      final confirm = find.text(
-        'I physically received this folder and checked its reference and contents.',
-      );
-      await tester.ensureVisible(confirm);
-      await tester.tap(confirm);
-      await tester.pumpAndSettle();
+      expect(find.byType(CheckboxListTile), findsNothing);
+      await tester.ensureVisible(find.text('Receive incomplete folder'));
       await tester.tap(find.text('Receive incomplete folder'));
       await tester.pumpAndSettle();
       expect(saved, isNull);
@@ -151,6 +181,95 @@ void main() {
     expect(resolved, isTrue);
     expect(result, isNull);
   });
+  testWidgets(
+    'The receipt dialog has one confirmation: a statement and one button, no tick box',
+    (tester) async {
+      final receipt = await _openReceipt(tester, {
+        'id': 'DOC-2026-000001',
+        'folder_inventory': inventory,
+      });
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.text(receiptStatement), findsOneWidget);
+      // Before any count is typed the button has its plain label and is not disabled.
+      final button = find.widgetWithText(FilledButton, 'Confirm receipt');
+      expect(button, findsOneWidget);
+      expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+      expect(field('Discrepancy / missing item details'), findsNothing);
+      // The one button does not skip the count: blank counts are refused and nothing is saved.
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(receipt.resolved, isFalse);
+      expect(
+        find.text('Enter actual whole page counts from 0–999 (total up to 9999).'),
+        findsOneWidget,
+      );
+      // Matching counts and one press save one confirmed receipt.
+      await enter(tester, 'Main document — received pages', '2');
+      await enter(tester, 'Supporting document — received pages', '6');
+      expect(find.text('Confirm receipt'), findsOneWidget);
+      await tester.tap(find.text('Confirm receipt'));
+      await tester.pumpAndSettle();
+      expect(receipt.resolved, isTrue);
+      expect(receipt.saved, {
+        'confirmed': true,
+        'items': [
+          {'id': 'main', 'pages': 2},
+          {'id': 'attachment-1', 'pages': 6},
+        ],
+        'reason': '',
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'A count that differs shows the discrepancy button and still needs details',
+    (tester) async {
+      final receipt = await _openReceipt(tester, {
+        'id': 'DOC-2026-000001',
+        'folder_inventory': inventory,
+      });
+      await enter(tester, 'Main document — received pages', '3');
+      await enter(tester, 'Supporting document — received pages', '6');
+      expect(find.text('Receive with discrepancy'), findsOneWidget);
+      await tester.ensureVisible(find.text('Receive with discrepancy'));
+      await tester.tap(find.text('Receive with discrepancy'));
+      await tester.pumpAndSettle();
+      expect(receipt.resolved, isFalse);
+      expect(
+        find.text('Describe the discrepancy (at least 5 characters).'),
+        findsOneWidget,
+      );
+      await enter(
+        tester,
+        'Discrepancy / missing item details',
+        'One extra page in the main document',
+      );
+      await tester.ensureVisible(find.text('Receive with discrepancy'));
+      await tester.tap(find.text('Receive with discrepancy'));
+      await tester.pumpAndSettle();
+      expect(receipt.saved!['confirmed'], isTrue);
+      expect(receipt.saved!['items'][0]['pages'], 3);
+      expect(receipt.saved!['reason'], 'One extra page in the main document');
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'An older folder with no recorded contents is confirmed with one press',
+    (tester) async {
+      final receipt = await _openReceipt(tester, {'id': 'DOC-2026-000001'});
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.text(receiptStatement), findsOneWidget);
+      await tester.tap(find.text('Confirm receipt'));
+      await tester.pumpAndSettle();
+      expect(receipt.saved, {
+        'confirmed': true,
+        'items': isEmpty,
+        'reason': '',
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
   test(
     'Flow Dots renders phone and export PNGs with the actual Flutter painter',
     () async {

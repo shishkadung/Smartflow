@@ -7,7 +7,8 @@ export const queueSorts = ['attention', 'hoursDesc', 'hoursAsc', 'id']
 const statusOf = (item) => String(item?.status_label || '').trim().toLowerCase()
 
 export function awaitingReceive(item) {
-  return item?.last_status === 'OUT' && String(item?.meta || '').toLowerCase().includes('awaiting receive')
+  const meta = String(item?.meta || '').toLowerCase()
+  return item?.last_status === 'OUT' && (meta.includes('awaiting receive') || meta.includes('not received yet'))
 }
 
 /** The one state shown on a card: the server's overdue or completed label wins over the physical position. */

@@ -23,7 +23,7 @@ class FolderContentsSummary extends StatelessWidget {
     if (inventory == null) {
       return const Text(
         'Contents not recorded for this folder.',
-        style: TextStyle(fontSize: 13, color: SfColors.muted),
+        style: TextStyle(fontSize: 14, color: SfColors.muted),
       );
     }
     final receipt =
@@ -53,14 +53,14 @@ class FolderContentsSummary extends StatelessWidget {
         for (final item in folderItems(checked))
           Text(
             '${item['name']}: ${receipt == null ? '${item['pages']} pages' : '${item['registered_pages']} registered → ${item['pages']} received'}${_differenceLabel(item)}${item['required'] == true && item['pages'] == 0 ? ' · required item missing' : ''}',
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 14),
           ),
         if ('${receipt?['reason'] ?? ''}'.isNotEmpty)
-          Text('${receipt!['reason']}', style: const TextStyle(fontSize: 13)),
+          Text('${receipt!['reason']}', style: const TextStyle(fontSize: 14)),
         if (receipt?['checked_at'] != null)
           Text(
             'Checked by ${receipt?['checked_by'] ?? 'Recorded receiver'} · ${receipt?['office_name'] ?? ''}\n${formatMovementListTime(receipt!['checked_at'].toString())}',
-            style: const TextStyle(fontSize: 13, color: SfColors.muted),
+            style: const TextStyle(fontSize: 14, color: SfColors.muted),
           ),
       ],
     );
@@ -78,7 +78,7 @@ class FolderReceiptSummary extends StatelessWidget {
     if (recorded == null) {
       return const Text(
         'Contents not recorded for this receipt.',
-        style: TextStyle(fontSize: 13, color: SfColors.muted),
+        style: TextStyle(fontSize: 14, color: SfColors.muted),
       );
     }
     final status = recorded['status'];
@@ -97,7 +97,7 @@ class FolderReceiptSummary extends StatelessWidget {
               ? 'Receipt contents discrepancy recorded'
               : 'Recorded receipt contents',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: status == 'complete'
                 ? SfColors.green
@@ -113,15 +113,15 @@ class FolderReceiptSummary extends StatelessWidget {
             if (registered is! num && received is! num)
               'Page totals not recorded for this receipt.',
           ].join(' · '),
-          style: const TextStyle(fontSize: 13),
+          style: const TextStyle(fontSize: 14),
         ),
         for (final item in folderItems(recorded))
           Text(
             '${item['name'] ?? 'Recorded item'}: ${item['registered_pages'] is num ? '${item['registered_pages']} registered → ' : ''}${item['pages'] is num ? '${item['pages']} received' : 'received count not recorded'}${item['pages'] is num ? _differenceLabel(item) : ''}${item['required'] == true && item['pages'] == 0 ? ' · required item missing' : ''}',
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 14),
           ),
         if (reason.trim().isNotEmpty)
-          Text(reason, style: const TextStyle(fontSize: 13)),
+          Text(reason, style: const TextStyle(fontSize: 14)),
       ],
     );
   }
@@ -298,7 +298,7 @@ class FolderInventoryEditorState extends State<FolderInventoryEditor> {
           widget.checklistOnly
               ? 'Define attachment names and which are required. Staff enter actual page counts when registering a physical folder.'
               : 'Count all physical pages, including attachments. List required items even when missing; enter 0 pages. Your office decides which items are required.',
-          style: const TextStyle(fontSize: 13),
+          style: const TextStyle(fontSize: 14),
         ),
         const SizedBox(height: 12),
       ],
@@ -431,14 +431,15 @@ class _FolderReceiptDialogState extends State<_FolderReceiptDialog> {
   late final _items = folderItems(_inventory);
   late final _counts = [for (final _ in _items) TextEditingController()];
   final _reason = TextEditingController();
-  bool _confirmed = false;
   String? _error;
   List<int?> get _values => [
     for (final controller in _counts) int.tryParse(controller.text.trim()),
   ];
+  // A count that has not been typed yet is not a discrepancy, so the button
+  // keeps its plain "Confirm receipt" label until a typed count differs.
   bool get _different => List.generate(
     _items.length,
-    (i) => _values[i] != _items[i]['pages'],
+    (i) => _values[i] != null && _values[i] != _items[i]['pages'],
   ).any((v) => v);
   bool get _incomplete => List.generate(
     _items.length,
@@ -541,12 +542,11 @@ class _FolderReceiptDialogState extends State<_FolderReceiptDialog> {
                   onChanged: (_) => setState(() => _error = null),
                 ),
               ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _confirmed,
-              onChanged: (value) => setState(() => _confirmed = value ?? false),
-              title: const Text(
-                'I physically received this folder and checked its reference and contents.',
+            // One confirmation: the button below is it. No separate tick box.
+            const Padding(
+              padding: EdgeInsets.only(top: 14),
+              child: Text(
+                'By pressing the button below, you confirm that you physically received this folder and checked its reference and contents.',
               ),
             ),
             if (_error != null)
@@ -561,7 +561,7 @@ class _FolderReceiptDialogState extends State<_FolderReceiptDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: _confirmed ? _save : null,
+        onPressed: _save,
         child: Text(
           _incomplete
               ? 'Receive incomplete folder'

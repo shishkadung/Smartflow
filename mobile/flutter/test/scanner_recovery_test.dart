@@ -141,7 +141,7 @@ Future<void> _lookUp(WidgetTester tester, String input) async {
 void _expectLoaded(WidgetTester tester, String title) {
   expect(find.text(title), findsWidgets);
   expect(find.text('Document details'), findsOneWidget);
-  expect(find.text('Send (OUT)'), findsOneWidget);
+  expect(find.text('Send this folder'), findsOneWidget);
   expect(find.text('Look up another'), findsOneWidget);
   expect(find.byType(TextField), findsNothing);
   expect(tester.takeException(), isNull);
@@ -152,8 +152,8 @@ void _expectCleared(WidgetTester tester) {
   expect(find.text('Document loaded'), findsNothing);
   expect(find.text(_firstTitle), findsNothing);
   expect(find.text('Document details'), findsNothing);
-  expect(find.text('Receive (IN)'), findsNothing);
-  expect(find.text('Send (OUT)'), findsNothing);
+  expect(find.text('Receive this folder'), findsNothing);
+  expect(find.text('Send this folder'), findsNothing);
   expect(find.text('Tracking ID'), findsOneWidget);
   expect(tester.takeException(), isNull);
 }

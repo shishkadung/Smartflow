@@ -76,7 +76,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
           label: const Text(
             'Back to sign in',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
           ),
         ),
       ),
@@ -114,10 +114,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Expanded(
                     child: Text(
                       _error!,
-                      style: const TextStyle(
-                        color: SfColors.red,
-                        fontSize: 12.5,
-                      ),
+                      style: const TextStyle(color: SfColors.red, fontSize: 14),
                     ),
                   ),
                 ],
@@ -150,7 +147,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Text(
                     'If an active account exists, check its registered email for a reset code. You can also check your spam folder.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: SfColors.muted, fontSize: 12),
+                    style: TextStyle(color: SfColors.muted, fontSize: 14),
                   ),
                 ],
               ),
@@ -206,7 +203,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 style: TextStyle(
                   color: SfColors.blue,
                   fontWeight: FontWeight.w600,
-                  fontSize: 13,
+                  fontSize: 14,
                 ),
               ),
             ),

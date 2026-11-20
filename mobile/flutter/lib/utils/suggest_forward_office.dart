@@ -28,7 +28,8 @@ ForwardSuggestion? suggestForwardOffice({
     if (from == 'TRE') {
       return const ForwardSuggestion(
         officeCode: 'ACC',
-        reason: 'Treasury hands collection receipts to Accounting for the journal.',
+        reason:
+            'Treasury hands collection receipts to Accounting for the journal.',
       );
     }
     return const ForwardSuggestion(
@@ -38,25 +39,10 @@ ForwardSuggestion? suggestForwardOffice({
   }
 
   if (isApprovedBudgetDocumentType(documentType)) {
-    if (from == 'ACC' && visited.contains('BUD')) {
-      return null;
-    }
-    if (from == 'BUD') {
-      return const ForwardSuggestion(
-        officeCode: 'ACC',
-        reason: 'Approved budgets are forwarded to Accounting.',
-      );
-    }
-    if (from == 'ENG') {
-      return const ForwardSuggestion(
-        officeCode: 'BUD',
-        reason: 'Engineering often sends project files to Budget first.',
-      );
-    }
-    return const ForwardSuggestion(
-      officeCode: 'BUD',
-      reason: 'Budget office usually handles budget documents.',
-    );
+    // Municipal Accountant (17 November 2026, question 4b): offices handle the
+    // Approved Budget "at the same time. No order." No next office is
+    // suggested; staff choose, and the holding office files it.
+    return null;
   }
 
   if (isDisbursementDocumentType(documentType)) {
@@ -94,7 +80,7 @@ ForwardSuggestion? suggestForwardOffice({
       return const ForwardSuggestion(
         officeCode: 'MAY',
         reason:
-            'Treasury forwards the DV to the Office of the Mayor for signature.',
+            'Treasury sends the DV to the Office of the Mayor for signature.',
       );
     }
     if (from == 'MAY') {

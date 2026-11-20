@@ -15,7 +15,7 @@ test('only staff receive or send from the same custody snapshot', () => {
       const monitor = clerkScanActions({ ...context, role })
       assert.equal(monitor.canIn, false)
       assert.equal(monitor.canOut, false)
-      assert.match(monitor.blockReason, /Read-only custody/)
+      assert.match(monitor.blockReason, /View only/)
     }
   }
 })

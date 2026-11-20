@@ -260,7 +260,7 @@ export function UsersContent({ user, users, pending, loadError, error, ok, loadi
         </section>
 
         <section className="card sf-life__panel admin-directory" aria-labelledby="admin-directory-title">
-          <div className="finishing-panel-heading"><h3 className="section-title" id="admin-directory-title">Account directory</h3><p className="muted">Select an account’s status to review an access change. Existing custody records are retained.</p></div>
+          <div className="finishing-panel-heading"><h3 className="section-title" id="admin-directory-title">Account directory</h3><p className="muted">Select an account’s status to review an access change. Existing folder records are kept.</p></div>
           {users === null ? <p className="muted">{loading ? 'Loading directory…' : 'The account directory has not been verified.'}</p> : users.length === 0 && !loading && !loadError ? (
             <LifeEmpty icon="users">No users.</LifeEmpty>
           ) : (
@@ -312,7 +312,7 @@ export function UsersContent({ user, users, pending, loadError, error, ok, loadi
         <button className="btn-secondary" type="button" disabled={busy} onClick={() => setSelectedUser(null)}>Cancel</button>
         <button className={selectedUser?.is_active ? 'btn-danger' : 'btn'} type="button" disabled={busy || loading || Boolean(loadError)} onClick={() => toggleActive(selectedUser)}>{busy ? 'Saving…' : selectedUser?.is_active ? 'Deactivate' : 'Activate'}</button>
       </>}>
-        <p>{selectedUser?.name} (@{selectedUser?.username}) {selectedUser?.is_active ? 'will lose access to SmartFlow. Existing custody records stay in the audit trail.' : 'will be able to sign in to SmartFlow again.'}</p>
+        <p>{selectedUser?.name} (@{selectedUser?.username}) {selectedUser?.is_active ? 'will lose access to SmartFlow. Existing folder records stay in the audit trail.' : 'will be able to sign in to SmartFlow again.'}</p>
         {error ? <div className="error" role="alert">{error}</div> : null}
       </Modal>
     </div>

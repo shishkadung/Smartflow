@@ -33,7 +33,7 @@ test('completed folders have their own view, newest first, and All still reaches
   assert.deepEqual(ids(filterQueue(sample, { filter: 'all' })).slice(-2), ['DOC-A', 'DOC-F'])
 })
 
-test('Overdue, In office and Awaiting receive keep their earlier meaning', () => {
+test('Overdue, In office and Not received yet keep their earlier meaning', () => {
   assert.deepEqual(ids(filterQueue(sample, { filter: 'overdue' })), ['DOC-E', 'DOC-C'])
   assert.deepEqual(ids(filterQueue(sample, { filter: 'in_office' })), ['DOC-G', 'DOC-B'])
   assert.deepEqual(ids(filterQueue(sample, { filter: 'awaiting' })), ['DOC-D'])

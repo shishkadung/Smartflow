@@ -13,7 +13,7 @@ export function monthLabel(month, style = 'long') {
 
 /** One sentence for the earlier-versus-later comparison, or an honest note when there is too little to compare. */
 export function trendLabel(trend) {
-  if (!trend || trend.direction === 'insufficient') return 'Not enough forwarded folders to show a trend'
+  if (!trend || trend.direction === 'insufficient') return 'Not enough sent folders to show a trend'
   const change = Math.abs(Number(trend.change_hours))
   const span = `${trend.earlier_avg_hours} h → ${trend.later_avg_hours} h`
   if (trend.direction === 'slower') return `Slower by ${change} h (${span})`

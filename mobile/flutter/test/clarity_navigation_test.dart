@@ -485,6 +485,12 @@ void main() {
         find.textContaining('Previously loaded alerts may be stale.'),
         findsOneWidget,
       );
+      // The larger stale banner can push the retained card below the fold, so scroll to it first.
+      await tester.scrollUntilVisible(
+        find.text('Bridge repair folder'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Bridge repair folder'), findsOneWidget);
       await _capture(tester, 'alerts-stale');
       expect(tester.takeException(), isNull);

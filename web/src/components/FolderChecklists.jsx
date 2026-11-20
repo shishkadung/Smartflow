@@ -3,6 +3,7 @@ import { useAuth } from '../auth.jsx'
 import { SfIcon } from '../icons.jsx'
 import { CHECKLIST_NAME_MAX, checklistsForType, inventoryDirty, inventoryFromChecklist, readChecklistAttachments } from '../folder-checklists.js'
 import { Modal } from './ui.jsx'
+import { COA_DV_TEMPLATES, COA_SOURCE } from '../coa-checklists.js'
 
 const errorText = (error, fallback) => (error && error.message) || fallback
 
@@ -115,6 +116,16 @@ export default function FolderChecklists({ type, inventory, onApply, disabled = 
           </li>
         ))}
       </ul>
+      {management && type === 'Disbursement Voucher' ? (
+        <div className="folder-checklists__coa">
+          <p className="muted">Start a draft: the first four lists are the papers the Municipal Accountant named for each kind of Disbursement Voucher; the last two follow {COA_SOURCE}. Review, edit, then publish.</p>
+          <div className="folder-checklists__actions">
+            {COA_DV_TEMPLATES.map((template) => (
+              <button key={template.id} type="button" className="btn-secondary" disabled={!enabled} onClick={() => use({ items: template.items })}>{template.id === 'accountant-minimum' ? template.label : template.id.startsWith('accountant-') ? `Accountant's list: ${template.label}` : `COA draft: ${template.label}`}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {manager || management ? (
         <div className="folder-checklists__actions">
           {manager ? <button type="button" className="btn-ghost" disabled={!enabled} onClick={askPublish}>Publish attachments as checklist</button> : null}

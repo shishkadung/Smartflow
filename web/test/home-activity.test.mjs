@@ -29,15 +29,15 @@ test('a row says the time, where it went and who scanned it, as the phone does',
 })
 
 test('staff activity names the folder with its ID beneath; the head list leads with the ID', () => {
-  const staff = render(HomeActivity, { title: "Today's activity", caption: 'Latest scans at your office (newest first)', rows: [scan], named: true, onOpen() {} })
+  const staff = render(HomeActivity, { title: "Today's activity", caption: 'Latest activity at your office, newest first', rows: [scan], named: true, onOpen() {} })
   assert.match(staff, /Today&#x27;s activity/)
-  assert.match(staff, /Latest scans at your office \(newest first\)/)
+  assert.match(staff, /Latest activity at your office, newest first/)
   assert.match(staff, /<strong>DV – Road Repair<\/strong><span>DOC-2026-000003<\/span>/)
   assert.match(staff, />SENT</)
   const head = render(HomeActivity, { title: 'Staff activity today', rows: [{ ...scan, status: 'IN' }], onOpen() {} })
   assert.match(head, /<strong>DOC-2026-000003<\/strong>/)
   assert.doesNotMatch(head, /DV – Road Repair/)
-  assert.match(head, />IN</)
+  assert.match(head, />RECEIVED</)
 })
 
 test('the list shows at most the limit, and nothing at all when there are no scans', () => {
@@ -69,7 +69,7 @@ const head = (overrides = {}) => ({
 test('the head home shows staff activity and, when nothing is late or unconfirmed, says the office is on track', () => {
   const html = render(HeadDashboardContent, { data: head(), error: '', loading: false, onRetry() {} })
   assert.match(html, /Staff activity today/)
-  assert.match(html, /Office on track — no overdue or unconfirmed forwards right now\./)
+  assert.match(html, /Office on track — no overdue folders and no sent folders waiting to be received right now\./)
 })
 
 test('the on-track note is never claimed over an overdue folder, a failed refresh or a read in progress', () => {

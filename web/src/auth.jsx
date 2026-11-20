@@ -81,10 +81,7 @@ export function AuthProvider({ children }) {
   }, [token, client, setSessionMessage])
 
   const value = useMemo(() => {
-    const login = async (username, password) => {
-      const sequence = ++loginSequence.current
-      const previousToken = localStorage.getItem('sf_token')
-      const data = await smartflow.login(username, password)
+    const finishLogin = (data, sequence, previousToken) => {
       if (sequence !== loginSequence.current || localStorage.getItem('sf_token') !== previousToken) {
         throw new ApiError('The sign-in changed while this request was running. Use the current account or sign in again.', 409)
       }
@@ -94,6 +91,27 @@ export function AuthProvider({ children }) {
       setUser(data.user)
       setSessionMessage('')
       return homePath(data.user.role)
+    }
+
+    // Resolves to the home path, or { mfa: { challengeId, emailHint, expiresIn } } when an emailed code is required.
+    const login = async (username, password) => {
+      const sequence = ++loginSequence.current
+      const previousToken = localStorage.getItem('sf_token')
+      const data = await smartflow.login(username, password)
+      if (data.mfa_required) {
+        if (sequence !== loginSequence.current) {
+          throw new ApiError('The sign-in changed while this request was running. Use the current account or sign in again.', 409)
+        }
+        return { mfa: { challengeId: data.challenge_id, emailHint: data.email_hint, expiresIn: data.expires_in } }
+      }
+      return finishLogin(data, sequence, previousToken)
+    }
+
+    const verifyLogin = async (challengeId, code) => {
+      const sequence = ++loginSequence.current
+      const previousToken = localStorage.getItem('sf_token')
+      const data = await smartflow.verifyLoginCode(challengeId, code)
+      return finishLogin(data, sequence, previousToken)
     }
 
     const endSession = (expectedToken, message = '', tone = 'error') => {
@@ -124,6 +142,7 @@ export function AuthProvider({ children }) {
       sessionTone,
       isAuthenticated: Boolean(token && user),
       login,
+      verifyLogin,
       logout,
       endSession,
       updateUser,

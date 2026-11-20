@@ -164,27 +164,29 @@ void main() {
       expect(find.byType(CheckboxListTile), findsNothing);
       expect(find.text('Back to request'), findsNothing);
       expect(find.text('Back to documents'), findsOneWidget);
-      await tester.ensureVisible(find.text('Receive (IN)'));
-      await tester.tap(find.text('Receive (IN)'));
+      await tester.ensureVisible(find.text('Receive this folder'));
+      await tester.tap(find.text('Receive this folder'));
       await _settle(tester);
-      expect(find.byType(CheckboxListTile), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
       expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.textContaining('you confirm that you physically received'),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Receive with discrepancy'),
+              find.widgetWithText(FilledButton, 'Confirm receipt'),
             )
             .onPressed,
-        isNull,
+        isNotNull,
       );
       await tester.tap(find.text('Cancel'));
       await _settle(tester);
       expect(fixture.writes, isEmpty);
-      await tester.tap(find.text('Receive (IN)'));
+      await tester.tap(find.text('Receive this folder'));
       await _settle(tester);
       await tester.enterText(_field('Main document — received pages'), '5');
-      await tester.tap(find.byType(CheckboxListTile));
-      await _settle(tester);
       await tester.tap(find.text('Confirm receipt'));
       await _settle(tester);
       expect(fixture.writes, hasLength(1));
@@ -224,8 +226,8 @@ void main() {
         fixture,
         const DocumentsScreen(initialDocumentId: _id),
       );
-      await tester.ensureVisible(find.text('Send (OUT)'));
-      await tester.tap(find.text('Send (OUT)'));
+      await tester.ensureVisible(find.text('Send this folder'));
+      await tester.tap(find.text('Send this folder'));
       await _settle(tester);
       expect(find.text('Suggested: ACC — Accounting Office'), findsOneWidget);
       await tester.tap(find.byType(SwitchListTile));
@@ -247,7 +249,7 @@ void main() {
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Return (OUT)'),
+              find.widgetWithText(FilledButton, 'Return folder'),
             )
             .onPressed,
         isNull,
@@ -257,7 +259,7 @@ void main() {
         'Missing signed annex',
       );
       await _settle(tester);
-      await tester.tap(find.text('Return (OUT)'));
+      await tester.tap(find.text('Return folder'));
       await _settle(tester);
       expect(fixture.writes.single['destination_office_id'], 2);
       expect(fixture.writes.single['is_return'], isTrue);
@@ -285,8 +287,8 @@ void main() {
         fixture,
         const DocumentsScreen(initialDocumentId: _id),
       );
-      await tester.ensureVisible(find.text('Return to Accounting (OUT)'));
-      await tester.tap(find.text('Return to Accounting (OUT)'));
+      await tester.ensureVisible(find.text('Return to Accounting'));
+      await tester.tap(find.text('Return to Accounting'));
       await _settle(tester);
       expect(
         find.descendant(

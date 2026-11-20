@@ -28,7 +28,7 @@ function smartflow_report_classification(array $movements, string $periodStart):
 
 function smartflow_report_classification_note(): string
 {
-    return 'Activity counts distinct folders with a recorded movement in the period. A receipt more than 72 calendar hours after its preceding OUT takes precedence as Delayed; otherwise the latest OUT is Awaiting receipt (Unforwarded). Other folders with an IN are On time / in custody. These are receipt classifications, not desk-deadline compliance, financial approval or proof of completed processing.';
+    return 'Activity counts distinct folders with a recorded movement in the period. A receipt more than 72 calendar hours after the folder was sent takes precedence as Delayed; otherwise a folder that was sent and has not been received yet is Awaiting receipt. Other folders that were received are On time / in custody. These are receipt classifications, not desk-deadline compliance, financial approval or proof of completed processing.';
 }
 
 /** An explicit cutoff lets preview, supporting rows and export share one clock. */

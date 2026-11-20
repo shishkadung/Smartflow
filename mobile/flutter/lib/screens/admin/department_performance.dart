@@ -170,7 +170,7 @@ class _DepartmentPerformanceSectionState
       Text(
         '${reportMonthLabel(window['start_month'])} to ${reportMonthLabel(window['end_month'])} · each month is measured at its own end · ${reportNumber(visits)} office visits in total',
         style: const TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           color: SfColors.muted,
           height: 1.4,
         ),
@@ -216,13 +216,13 @@ class _DepartmentPerformanceSectionState
         else
           Text(
             'No office was slow in ${rules['recurring_slow_months']} or more months in this window.',
-            style: const TextStyle(fontSize: 13, color: SfColors.muted),
+            style: const TextStyle(fontSize: 14, color: SfColors.muted),
           ),
         const SizedBox(height: 10),
         Text(
-          "Each bar is a month's average hours before forwarding, with the number on it; orange marks a slow month, meaning at least ${rules['slow_month_late_percent'] ?? 25}% of its visits ran past their limit.${limit != null ? ' The dashed line is the ${reportNumber(limit)} h default desk limit; some folder types have their own limit.' : ''}",
+          "Each bar is a month's average hours before sending, with the number on it; orange marks a slow month, meaning at least ${rules['slow_month_late_percent'] ?? 25}% of its visits ran past their limit.${limit != null ? ' The dashed line is the ${reportNumber(limit)} h default desk limit; some folder types have their own limit.' : ''}",
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: 14,
             color: SfColors.muted,
             height: 1.4,
           ),
@@ -238,7 +238,7 @@ class _DepartmentPerformanceSectionState
           dense: true,
           title: const Text(
             'How these are counted',
-            style: TextStyle(fontSize: 13),
+            style: TextStyle(fontSize: 14),
           ),
           childrenPadding: const EdgeInsets.only(bottom: 8),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -246,7 +246,7 @@ class _DepartmentPerformanceSectionState
             Text(
               '${data['basis']}',
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: 14,
                 color: SfColors.muted,
                 height: 1.45,
               ),
@@ -305,7 +305,7 @@ class _OfficeBlock extends StatelessWidget {
               Text(
                 '${office['office_code']}',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: SfColors.navy,
                   letterSpacing: 0.4,
@@ -322,7 +322,7 @@ class _OfficeBlock extends StatelessWidget {
           Text(
             reportVisitsLine(office['totals'] as Map?),
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.35,
             ),
@@ -330,7 +330,7 @@ class _OfficeBlock extends StatelessWidget {
           Text(
             reportTrendLabel(office['trend'] as Map?),
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.35,
             ),
@@ -340,7 +340,7 @@ class _OfficeBlock extends StatelessWidget {
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             dense: true,
-            title: const Text('Month by month', style: TextStyle(fontSize: 13)),
+            title: const Text('Month by month', style: TextStyle(fontSize: 14)),
             childrenPadding: const EdgeInsets.only(bottom: 8),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -357,19 +357,19 @@ class _OfficeBlock extends StatelessWidget {
                         ),
                         TextSpan(
                           text:
-                              'Visits ${month['visits']} · Forwarded ${month['forwarded']} · Average hours ${month['avg_hours'] ?? '—'} · Late ${month['late']} · Late share ${month['late_percent'] == null ? '—' : '${month['late_percent']}%'}',
+                              'Visits ${month['visits']} · Sent ${month['forwarded']} · Average hours ${month['avg_hours'] ?? '—'} · Late ${month['late']} · Late share ${month['late_percent'] == null ? '—' : '${month['late_percent']}%'}',
                           style: const TextStyle(color: SfColors.muted),
                         ),
                       ],
                     ),
-                    style: const TextStyle(fontSize: 12.5, height: 1.4),
+                    style: const TextStyle(fontSize: 14, height: 1.4),
                   ),
                 ),
               if (types.isNotEmpty)
                 Text(
                   'Folder types with the most late visits: ${lateTypes.isEmpty ? 'none late' : lateTypes}.',
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: SfColors.muted,
                     height: 1.4,
                   ),
@@ -406,7 +406,7 @@ class MonthBars extends StatelessWidget {
     final parts = months
         .map((month) {
           final average = month['avg_hours'] == null
-              ? 'no forwarded folders'
+              ? 'no folders sent'
               : formatHours(month['avg_hours']);
           return '${reportMonthLabel(month['month'])}: $average${month['slow'] == true ? ', slow' : ''}';
         })
@@ -456,7 +456,7 @@ class MonthBars extends StatelessWidget {
                         '${reportNumber(limit!)} h',
                         textAlign: TextAlign.right,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: SfColors.muted,
                         ),
@@ -511,7 +511,7 @@ class MonthBars extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: slow ? const Color(0xFF92400E) : SfColors.muted,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -527,7 +527,7 @@ class MonthBars extends StatelessWidget {
             child: Text(
               reportMonthLabel(month['month'], short: true),
               maxLines: 1,
-              style: const TextStyle(fontSize: 11, color: SfColors.muted),
+              style: const TextStyle(fontSize: 13, color: SfColors.muted),
             ),
           ),
         ),

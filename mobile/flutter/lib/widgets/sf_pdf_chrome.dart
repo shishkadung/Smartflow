@@ -140,7 +140,7 @@ class SfPdfHeroCard extends StatelessWidget {
             body,
             textAlign: centerBody ? TextAlign.center : TextAlign.start,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.5,
             ),
@@ -189,7 +189,7 @@ class SfSignupStepProgress extends StatelessWidget {
         Text(
           '$step / $total',
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: SfColors.muted,
           ),
@@ -348,7 +348,7 @@ class _RoleTile extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 13,
+                  fontSize: 14,
                   color: SfColors.ink,
                 ),
               ),
@@ -356,7 +356,7 @@ class _RoleTile extends StatelessWidget {
               Text(
                 subtitle,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 13,
                   color: SfColors.muted,
                   height: 1.35,
                 ),
@@ -427,7 +427,7 @@ class SfPdfAlertCard extends StatelessWidget {
                             title,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 13,
+                              fontSize: 14,
                               color: SfColors.ink,
                             ),
                           ),
@@ -435,7 +435,7 @@ class SfPdfAlertCard extends StatelessWidget {
                           Text(
                             subtitle,
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 13,
                               color: SfColors.muted,
                               height: 1.4,
                             ),
@@ -468,7 +468,7 @@ class SfPdfAlertCard extends StatelessWidget {
                   Text(
                     rule!,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 13,
                       color: SfColors.muted.withValues(alpha: 0.9),
                       fontStyle: FontStyle.italic,
                     ),
@@ -514,7 +514,7 @@ class SfSecondaryOutlineButton extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
           ),
         ],
@@ -553,7 +553,7 @@ class SfLogoutCard extends StatelessWidget {
                 'Log out',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 14,
+                  fontSize: 16,
                   color: SfColors.red,
                 ),
               ),
@@ -561,7 +561,7 @@ class SfLogoutCard extends StatelessWidget {
               Text(
                 'Sign out and clear local session on this device.',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 13,
                   color: SfColors.muted,
                   height: 1.4,
                 ),
@@ -684,11 +684,7 @@ class SfInfoBanner extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          fontSize: 12.5,
-          color: SfColors.ink,
-          height: 1.5,
-        ),
+        style: const TextStyle(fontSize: 14, color: SfColors.ink, height: 1.5),
       ),
     );
   }

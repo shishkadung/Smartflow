@@ -56,7 +56,7 @@ test('linked requests open Documents directly and retain a separate history link
   assert.match(handlerHtml, /href="\/documents\?id=DOC-2026-000007"/)
   assert.match(handlerHtml, /Open in Documents/)
   assert.match(handlerHtml, /href="\/history\?id=DOC-2026-000007"/)
-  assert.match(handlerHtml, /View custody history/)
+  assert.match(handlerHtml, /View folder history/)
   assert.match(handlerHtml, /still awaiting completion/)
   assert.doesNotMatch(handlerHtml, /Select existing folder|Register folder/)
   for (const user of [requester, { ...handler, role: 'head' }, { ...handler, role: 'admin' }]) {

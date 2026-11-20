@@ -14,6 +14,32 @@ export function HomeMetrics({ items }) {
   </div>
 }
 
+/** The three jobs a clerk does all day, as large plain-word buttons. Receive and Send both open Scan: the scan decides which one is allowed. */
+export function HomeActions({ incoming, onDesk, incomingId = null, onDeskId = null }) {
+  const count = (value) => (value == null ? null : <span className="home-action__count">{value}</span>)
+  // With exactly one folder to receive (or send) the lookup is done for the clerk; it only opens the folder, nothing is recorded.
+  const scanTo = (id) => (id ? `/scan?id=${encodeURIComponent(id)}` : '/scan')
+  return <div className="home-actions" aria-label="What do you want to do?">
+    <Link className="home-action home-action--receive" to={scanTo(incomingId)}>
+      <SfIcon name="incoming" size={30} />
+      <strong>Receive</strong>
+      <span>A folder arrived at your office</span>
+      {count(incoming)}
+    </Link>
+    <Link className="home-action home-action--send" to={scanTo(onDeskId)}>
+      <SfIcon name="scan" size={30} />
+      <strong>Send</strong>
+      <span>Pass a folder to another office</span>
+      {count(onDesk)}
+    </Link>
+    <Link className="home-action home-action--register" to="/register">
+      <SfIcon name="folderAdd" size={30} />
+      <strong>Register</strong>
+      <span>A new folder at your office</span>
+    </Link>
+  </div>
+}
+
 export function HomeTaskLinks({ registration = false }) {
   const summary = useOutletContext() || {}
   const { pendingRequests, overdueRequests = 0, requestError = false } = summary
@@ -46,7 +72,7 @@ export function HomeActivity({ title, caption, rows, onOpen, limit = 5, named = 
         const name = named && m.title ? m.title : id
         return <li key={`${id}-${m.scanned_at}-${index}`}>
           <button type="button" className="home-activity__row" disabled={!id} onClick={() => onOpen(id)}>
-            <StatusPill tone={m.status === 'OUT' ? 'neutral' : 'ok'}>{m.status === 'OUT' ? 'SENT' : 'IN'}</StatusPill>
+            <StatusPill tone={m.status === 'OUT' ? 'neutral' : 'ok'}>{m.status === 'OUT' ? 'SENT' : 'RECEIVED'}</StatusPill>
             <span className="home-activity__copy">
               <strong>{name}</strong>
               {named && m.title ? <span>{id}</span> : null}

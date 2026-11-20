@@ -9,6 +9,7 @@ require_once __DIR__ . '/thresholds-helper.php';
 require_once __DIR__ . '/journey-helper.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 require_once __DIR__ . '/office-queue-helper.php';
+require_once __DIR__ . '/delay-reasons-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response(['success' => false, 'message' => 'Method not allowed'], 405);
@@ -119,6 +120,11 @@ if ($id !== '') {
     $doc['qr_payload'] = $issued['payload'];
     $doc['qr_expires_at'] = $issued['expires_at'];
     $doc['journey'] = smartflow_document_journey($pdo, $doc['id']);
+    $doc['delay_reasons'] = smartflow_delay_reasons_for_document($pdo, (string)$doc['id']);
+    $doc['delay_reason_options'] = SMARTFLOW_DELAY_REASONS;
+    $doc['can_record_delay_reason'] = !$doc['trail_complete'] && empty($doc['filed_at']) && smartflow_can_record_delay_reason($user, [
+        'office_id' => $doc['current_office_id'], 'status' => $doc['current_status'], 'destination_office_id' => $doc['destination_office_id'],
+    ]);
     $doc['visited_office_codes'] = array_values(array_unique(array_column(
         array_filter($doc['journey'], static fn(array $step): bool => $step['status'] === 'IN'), 'office_code'
     )));

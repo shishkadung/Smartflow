@@ -137,7 +137,8 @@ Future<void> showSfRoleMoreSheet(
             onTap: () => showSfMoreSheet(
               context,
               title: 'Accounting office',
-              subtitle: 'Your office · physical handoffs are recorded by staff.',
+              subtitle:
+                  'Your office · staff record receiving and sending.',
               destinations: [
                 const SfMoreDestination(
                   icon: SfIcons.headHome,
@@ -195,7 +196,7 @@ Future<void> showSfRoleMoreSheet(
           onTap: () => showSfMoreSheet(
             context,
             title: 'Municipal monitoring',
-            subtitle: 'Across municipal offices · read-only custody.',
+            subtitle: 'Across all offices · view only.',
             destinations: [
               documents,
               const SfMoreDestination(
@@ -411,9 +412,8 @@ class SfPageBackButton extends StatelessWidget {
         label: Text(label ?? 'Back'),
         style: TextButton.styleFrom(
           foregroundColor: SfColors.muted,
-          padding: EdgeInsets.zero,
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          minimumSize: const Size(48, 48),
         ),
       ),
     );
@@ -482,7 +482,7 @@ class _LegacyTabTitle extends StatelessWidget {
           Text(
             subtitle!,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.35,
             ),
@@ -578,7 +578,7 @@ class SfClerkPageOverviewCard extends StatelessWidget {
       case SfClerkScreen.scan:
         title = 'Scan';
         body =
-            'Receive (IN) when a folder arrives · Send (OUT) when you send it.';
+            'Receive when a folder arrives · Send when you pass it to another office.';
       case SfClerkScreen.register:
         title = 'Register';
         body = registerSubtitleForOffice(user.officeCode);
@@ -588,7 +588,7 @@ class SfClerkPageOverviewCard extends StatelessWidget {
       case SfClerkScreen.alerts:
         title = 'Alerts';
         body =
-            'Overdue folders, or OUT from ${user.officeCode} with no receive yet.';
+            'Late folders, or folders sent from ${user.officeCode} and not received yet.';
       case SfClerkScreen.profile:
         title = 'Profile';
         body = 'Your office account and desk stats.';
@@ -663,7 +663,7 @@ class SfPageOverviewCard extends StatelessWidget {
                   ? chip.label
                   : '${chip.label} ${chip.trailing}',
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: chip.highlight ?? SfColors.navy,
               ),
@@ -706,7 +706,7 @@ class SfOverviewNavHint extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 11,
+          fontSize: 13,
           height: 1.4,
           color: SfColors.blue,
           fontWeight: FontWeight.w600,
@@ -724,7 +724,7 @@ class SfClerkNavHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SfOverviewNavHint(
       text:
-          'Use the menu below: Scan handoffs · New to register · History · Alerts',
+          'Use the menu below: Scan · Register · History · Alerts',
     );
   }
 }
@@ -760,7 +760,7 @@ class SfOverviewChip extends StatelessWidget {
       child: Text(
         trailing == null ? label : '$label $trailing',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
           color: hi ?? SfColors.ink,
         ),
@@ -801,10 +801,9 @@ class SfClerkSectionHeader extends StatelessWidget {
                   onPressed: onLinkTap,
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 28),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    minimumSize: const Size(0, 48),
                     textStyle: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -813,7 +812,7 @@ class SfClerkSectionHeader extends StatelessWidget {
               : Text(
                   link!,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: SfColors.muted.withValues(alpha: 0.9),
                   ),
@@ -866,7 +865,7 @@ class SfClerkModuleGrid extends StatelessWidget {
                 iconColor: const Color(0xFF7C3AED),
                 title: 'Scan & Forward',
                 subtitle:
-                    'Record IN and OUT movements using the in-app scanner.',
+                    'Receive and send folders with the scanner in the app.',
                 onTap: onScan,
               ),
             ),
@@ -981,7 +980,7 @@ class SfClerkModuleTile extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 13,
+                  fontSize: 14,
                   height: 1.25,
                   color: SfColors.ink,
                 ),
@@ -1061,7 +1060,7 @@ class SfDashboardStatRow extends StatelessWidget {
           Text(
             hint!,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               color: SfColors.muted,
               height: 1.35,
             ),
@@ -1137,7 +1136,7 @@ class SfDashboardStatCell extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: SfColors.muted,
             ),
@@ -1147,7 +1146,7 @@ class SfDashboardStatCell extends StatelessWidget {
               sublabel,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: SfColors.muted,
               ),
@@ -1227,7 +1226,7 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
                         Text(
                           documentId,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: SfColors.muted,
                             height: 1.35,
                           ),
@@ -1238,7 +1237,7 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
                         Text(
                           formatMovementListTime(lastScannedAt),
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 13,
                             color: SfColors.muted,
                           ),
                         ),
@@ -1266,7 +1265,7 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.outbound_rounded, size: 18),
-              label: Text(markingOut ? 'Forwarding…' : 'Send (OUT)'),
+              label: Text(markingOut ? 'Sending…' : 'Send this folder'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: SfColors.blue,
                 side: BorderSide(color: SfColors.blue.withValues(alpha: 0.35)),
@@ -1351,7 +1350,7 @@ class SfClerkIncomingDocRow extends StatelessWidget {
                         Text(
                           documentId,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: SfColors.muted,
                             height: 1.35,
                           ),
@@ -1378,10 +1377,10 @@ class SfClerkIncomingDocRow extends StatelessWidget {
                             child: Text(
                               sentToOfficeCode != null &&
                                       sentToOfficeCode!.isNotEmpty
-                                  ? 'OUT · $fromOfficeCode → $sentToOfficeCode'
-                                  : 'OUT · $fromOfficeCode',
+                                  ? 'Sent · $fromOfficeCode → $sentToOfficeCode'
+                                  : 'Sent · $fromOfficeCode',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: fromColor,
                               ),
@@ -1391,7 +1390,7 @@ class SfClerkIncomingDocRow extends StatelessWidget {
                             Text(
                               formatMovementListTime(outAt),
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: SfColors.muted,
                               ),
                             ),
@@ -1423,7 +1422,7 @@ class SfClerkIncomingDocRow extends StatelessWidget {
                       ),
                     )
                   : const Icon(Icons.call_received_rounded, size: 18),
-              label: Text(receiving ? 'Receiving…' : 'Receive (IN)'),
+              label: Text(receiving ? 'Receiving…' : 'Receive this folder'),
               style: FilledButton.styleFrom(backgroundColor: SfColors.green),
             ),
           ),
@@ -1515,7 +1514,7 @@ class SfQuickActionTile extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: SfColors.ink,
                   height: 1.25,
@@ -1525,7 +1524,7 @@ class SfQuickActionTile extends StatelessWidget {
               Text(
                 subtitle,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 13,
                   color: SfColors.muted,
                   height: 1.4,
                 ),
@@ -1586,7 +1585,7 @@ class SfClerkModuleRow extends StatelessWidget {
                   code,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                    fontSize: 16,
                     color: c,
                   ),
                 ),
@@ -1600,14 +1599,14 @@ class SfClerkModuleRow extends StatelessWidget {
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                        fontSize: 14,
                         color: SfColors.ink,
                       ),
                     ),
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 13,
                         color: SfColors.muted,
                         height: 1.35,
                       ),
@@ -1668,7 +1667,7 @@ class SfClerkPageHeader extends StatelessWidget {
                   Text(
                     'SmartFlow',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: SfColors.muted.withValues(alpha: 0.85),
                     ),
@@ -1688,7 +1687,7 @@ class SfClerkPageHeader extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: SfColors.muted,
                         height: 1.4,
                       ),
@@ -1771,7 +1770,7 @@ class SfModuleCard extends StatelessWidget {
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                        fontSize: 16,
                         color: SfColors.ink,
                       ),
                     ),
@@ -1779,7 +1778,7 @@ class SfModuleCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 13,
                         color: SfColors.muted,
                         height: 1.35,
                       ),
@@ -1885,7 +1884,7 @@ class SfAlertFilterChips extends StatelessWidget {
       selectedColor: SfColors.blue.withValues(alpha: 0.15),
       checkmarkColor: SfColors.blue,
       labelStyle: TextStyle(
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
       ),
     );
@@ -1952,7 +1951,7 @@ class SfProfileAccountCard extends StatelessWidget {
                     Text(
                       roleLine,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: SfColors.muted,
                         height: 1.4,
                       ),
@@ -1961,7 +1960,7 @@ class SfProfileAccountCard extends StatelessWidget {
                     Text(
                       '@${user.username}',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: SfColors.muted,
                       ),
                     ),
@@ -2021,7 +2020,7 @@ class SfProfileQuickLinks extends StatelessWidget {
         children: [
           const Text(
             'Quick links',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
           const SizedBox(height: 10),
           Row(
@@ -2076,7 +2075,7 @@ class SfProfileQuickLinks extends StatelessWidget {
       children: [
         const Text(
           'Quick links',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         const SizedBox(height: 10),
         Row(
@@ -2151,7 +2150,7 @@ class SfProfileQuickLinks extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -2217,7 +2216,7 @@ class SfProfileLogoutButton extends StatelessWidget {
                 'Log out',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 14,
+                  fontSize: 16,
                   color: SfColors.red,
                 ),
               ),
@@ -2267,7 +2266,7 @@ class SfProfilePhotoCard extends StatelessWidget {
               const Text(
                 'Shown on your profile and account menu. Use a JPEG, PNG, or WebP up to 2 MB.',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: SfColors.muted,
                   height: 1.35,
                 ),
@@ -2435,7 +2434,7 @@ class SfProfileSessionCard extends StatelessWidget {
               iconColor: SfColors.navy,
               label: 'Show getting-started tips',
               subtitle:
-                  'Review your role guide. Page help is in the top-right Menu.',
+                  'Review your role guide. Page help is under Menu, the last button at the bottom.',
               onTap: onShowTips!,
             ),
           ),
@@ -2446,7 +2445,7 @@ class SfProfileSessionCard extends StatelessWidget {
         const Text(
           'Sign out when you finish using a shared device.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: SfColors.muted, height: 1.4),
+          style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
         ),
       ],
     );
@@ -2461,13 +2460,13 @@ class SfProfileSessionCard extends StatelessWidget {
           width: 84,
           child: Text(
             k,
-            style: const TextStyle(fontSize: 13, color: SfColors.muted),
+            style: const TextStyle(fontSize: 14, color: SfColors.muted),
           ),
         ),
         Expanded(
           child: Text(
             v,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -2526,7 +2525,7 @@ class _ProfileActionRow extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: SfColors.muted,
                         height: 1.35,
                       ),
@@ -2609,7 +2608,7 @@ class SfAlertCardWithActions extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 14,
+                          fontSize: 16,
                           color: SfColors.ink,
                         ),
                       ),
@@ -2619,7 +2618,7 @@ class SfAlertCardWithActions extends StatelessWidget {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: SfColors.muted,
                           height: 1.4,
                         ),
@@ -2643,7 +2642,7 @@ class SfAlertCardWithActions extends StatelessWidget {
               Text(
                 safeRule,
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 13,
                   color: SfColors.muted.withValues(alpha: 0.9),
                   fontStyle: FontStyle.italic,
                 ),
@@ -2663,9 +2662,9 @@ class SfAlertCardWithActions extends StatelessWidget {
                         backgroundColor: SfColors.blue,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        minimumSize: const Size(0, 40),
+                        minimumSize: const Size(0, 48),
                         textStyle: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -2681,9 +2680,9 @@ class SfAlertCardWithActions extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: SfColors.muted,
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        minimumSize: const Size(0, 40),
+                        minimumSize: const Size(0, 48),
                         textStyle: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -2757,7 +2756,7 @@ class SfHistoryDocumentSummary extends StatelessWidget {
                     Text(
                       doc['title']?.toString() ?? '',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: SfColors.muted,
                         height: 1.35,
                       ),
@@ -2765,10 +2764,6 @@ class SfHistoryDocumentSummary extends StatelessWidget {
                   ],
                 ),
               ),
-              if (doc['trail_complete'] == true)
-                const SfStatusPill(label: 'Completed', tone: SfPillTone.success)
-              else if (isOverdue)
-                const SfStatusPill(label: 'Overdue', tone: SfPillTone.danger),
             ],
           ),
           const SizedBox(height: 10),
@@ -2776,8 +2771,17 @@ class SfHistoryDocumentSummary extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
+              // Completed / Overdue joins the other pills so large text wraps instead of overflowing the header.
+              if (doc['trail_complete'] == true)
+                const SfStatusPill(label: 'Completed', tone: SfPillTone.success)
+              else if (isOverdue)
+                const SfStatusPill(label: 'Overdue', tone: SfPillTone.danger),
               SfStatusPill(
-                label: status.toUpperCase(),
+                label: isIn
+                    ? 'Received'
+                    : status.toUpperCase() == 'OUT'
+                    ? 'Sent'
+                    : status,
                 tone: isIn ? SfPillTone.success : SfPillTone.neutral,
               ),
               SfStatusPill(label: office, tone: SfPillTone.neutral),
@@ -2946,7 +2950,7 @@ class SfTrailStop extends StatelessWidget {
                             title,
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 14,
+                              fontSize: 16,
                               height: 1.3,
                               color: SfColors.ink,
                             ),
@@ -2956,7 +2960,7 @@ class SfTrailStop extends StatelessWidget {
                         Text(
                           when,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: SfColors.muted,
                           ),
@@ -2974,7 +2978,7 @@ class SfTrailStop extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: SfColors.ink,
                             ),
@@ -2987,7 +2991,7 @@ class SfTrailStop extends StatelessWidget {
                       Text(
                         remark,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.35,
                           color: SfColors.muted,
                         ),
@@ -3031,7 +3035,7 @@ class SfQuickOpenChips extends StatelessWidget {
               child: Text(
                 'Quick open',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: SfColors.ink,
                 ),
@@ -3041,35 +3045,38 @@ class SfQuickOpenChips extends StatelessWidget {
               onPressed: enabled ? onClear : null,
               style: TextButton.styleFrom(
                 foregroundColor: SfColors.muted,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: const Size(48, 48),
               ),
               child: const Text(
                 'Clear',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ],
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final doc in docs)
-              ActionChip(
-                label: Text(
-                  doc.chipLabel,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                onPressed: enabled ? () => onOpen(doc.id) : null,
-                visualDensity: VisualDensity.compact,
+        // The three latest folders as full-width rows: easy to hit and the whole title can be read.
+        for (final doc in docs.take(3))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton(
+              onPressed: enabled ? () => onOpen(doc.id) : null,
+              style: OutlinedButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                minimumSize: const Size.fromHeight(52),
               ),
-          ],
-        ),
+              child: Text(
+                doc.chipLabel,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.left,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -3097,7 +3104,7 @@ class SfErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: SfColors.red, fontSize: 12.5),
+              style: const TextStyle(color: SfColors.red, fontSize: 14),
             ),
           ),
         ],

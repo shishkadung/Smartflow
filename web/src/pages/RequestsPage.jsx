@@ -4,6 +4,7 @@ import { ApiError } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { LifeEmpty, LifeSkeleton, Modal, Overview, StatusPill } from '../components/ui.jsx'
 import { documentRequestCategoriesForOffice, documentTypesForOffice, formatWhen, statusLabel } from '../tracking.js'
+import { offerRegisterAfterAccept } from '../register-waiting.js'
 import { useLiveRefresh } from '../live-refresh.js'
 import CreationRecovery from '../components/CreationRecovery.jsx'
 import { createdRequestNavigation, requestReturnPath, requestViewFromSearch, requestViewParams } from '../request-navigation.js'
@@ -123,7 +124,7 @@ export function RequestDetails({ req, user, saving = false, onLink, onNew, retur
       <div><dt>Required by</dt><dd>{req.required_by_display || req.required_by || '—'}</dd></div>
       <div><dt>Submitted</dt><dd>{formatWhen(req.created_at) || '—'}</dd></div>
       <RequestDecisionHistory request={req} />
-      {linked ? <div className="request-details__wide"><dt>Linked folder</dt><dd><Link to={folderPath} state={folderState} aria-disabled={saving} onClick={(event) => { if (saving) event.preventDefault() }}>{linked} · Open in Documents</Link><br /><Link className="linkish" to={historyPath} aria-disabled={saving} onClick={(event) => { if (saving) event.preventDefault() }}>View custody history</Link></dd></div> : null}
+      {linked ? <div className="request-details__wide"><dt>Linked folder</dt><dd><Link to={folderPath} state={folderState} aria-disabled={saving} onClick={(event) => { if (saving) event.preventDefault() }}>{linked} · Open in Documents</Link><br /><Link className="linkish" to={historyPath} aria-disabled={saving} onClick={(event) => { if (saving) event.preventDefault() }}>View folder history</Link></dd></div> : null}
     </dl>
   </>
 }
@@ -237,7 +238,7 @@ function FolderSelector({ req, user, value, onChange, disabled }) {
         <option value="">{documents.length ? 'Select a folder' : loading ? 'Loading matching folders…' : 'No matching folders loaded'}</option>
         {documents.map((doc) => <option key={doc.id} value={doc.id}>{doc.id} · {doc.title}{doc.reference_no ? ` · ${doc.reference_no}` : ''}</option>)}
       </select>
-      <p className="hint">Look up a past handoff by its exact ID if it is no longer in the office suggestions. Linking verifies that the handling office registered or handled the folder. It does not record a handoff or close this ticket.</p>
+      <p className="hint">Type the exact ID of a folder that already moved on if it is not in the suggestions. Linking verifies that the handling office registered or handled the folder. It does not record a handoff or close this ticket.</p>
       {!loading && !documents.length ? <p className="hint">Register a folder only if it is already on your desk. Requests without a physical folder can be closed with notes.</p> : null}
   </div>
 }
@@ -268,6 +269,8 @@ export default function RequestsPage() {
   const selected = detailView.data
   const detailFresh = Boolean(selected) && !detailView.loading && !detailView.error
   const [ok, setOk] = useState('')
+  // Offered right after Accept so the handler's staff can go straight to registering the folder they hold.
+  const [registerOfferId, setRegisterOfferId] = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const creationView = useRef(null)
   const [dialog, setDialog] = useState(null)
@@ -339,7 +342,7 @@ export default function RequestsPage() {
   function updateView(changes) {
     setParams(requestViewParams({ ...view, ...changes }), { state: returnState })
   }
-  function openDetails(req) { if (!saving && !dialog && !noticeOpen) { setOk(''); setDetailState({ key: JSON.stringify([user.id, user.office_id, String(req.id)]), data: req, loading: true, error: '', updated: null }); if (String(req.id) === selectedId) loadSelected(); else updateView({ id: req.id }) } }
+  function openDetails(req) { if (!saving && !dialog && !noticeOpen) { setOk(''); setRegisterOfferId(''); setDetailState({ key: JSON.stringify([user.id, user.office_id, String(req.id)]), data: req, loading: true, error: '', updated: null }); if (String(req.id) === selectedId) loadSelected(); else updateView({ id: req.id }) } }
   function closeDetails() { if (!saving) { setDetailState(null); updateView({ id: '' }) } }
   function changeTab(value) { if (!saving && !dialog && !noticeOpen) { setDetailState(null); updateView({ tab: value, page: 1, id: '' }) } }
   function changeInboxFilter(value) { if (!saving && !dialog && !noticeOpen) { setDetailState(null); updateView({ filter: value, page: 1, id: '' }) } }
@@ -351,6 +354,7 @@ export default function RequestsPage() {
     setDialog(null)
     setActionError('')
     setDetailState(null)
+    setRegisterOfferId('')
     setOk(`Request sent${result.request.request_code ? ` · ${result.request.request_code}` : ''}`)
     setParams(target.params, { state: target.state })
   }
@@ -359,6 +363,7 @@ export default function RequestsPage() {
     if (mutation.current || !detailFresh || req.id !== selected.id) return
     mutation.current = true
     setOk('')
+    setRegisterOfferId('')
     setSaving(true)
     setActionError('')
     try {
@@ -382,6 +387,11 @@ export default function RequestsPage() {
             : action === 'fulfill' ? (isDisbursement(req) ? 'Payment release recorded' : 'Request closed')
               : data.message || 'Updated',
       )
+      // Only staff of the handling office can register, and only when no folder is linked yet.
+      const accepted = data.request || req
+      if (action === 'approve' && offerRegisterAfterAccept(accepted, user, documentTypesForOffice(user.office_code))) {
+        setRegisterOfferId(String(accepted.id))
+      }
       setDialog(null)
       setNotes('')
       setRelatedId('')
@@ -440,7 +450,9 @@ export default function RequestsPage() {
       />
       {error ? <div className="error" role="alert">{updated ? 'Requests may be out of date. ' : 'Requests unavailable. '}{error} <button type="button" className="btn-ghost" disabled={saving} onClick={load}>Retry</button></div> : null}
       {actionError && !dialog ? <div className="error" role="alert">{actionError}</div> : null}
-      {ok ? <div className="ok" role="status">{ok}</div> : null}
+      {ok ? <div className="ok" role="status">{ok}
+        {registerOfferId ? <> · <Link className="linkish" to={`/register?request_id=${registerOfferId}`}>Register folder</Link> <span className="muted">(optional — accepting does not move the folder)</span></> : null}
+      </div> : null}
       {creationReturnTo ? <Link className="linkish" to={creationReturnTo} aria-disabled={detailsBusy} onClick={event => { if (detailsBusy) event.preventDefault() }}>← Back to previous request view</Link> : null}
 
       <div className="toolbar request-toolbar" role="group" aria-label="Request controls">
@@ -483,7 +495,7 @@ export default function RequestsPage() {
         {loading ? <LifeSkeleton rows={3} label="Loading requests" /> : null}
         {!loading && !error && rows.length === 0 ? (
           <LifeEmpty icon="requests" tone="ok">
-            {search ? 'No requests match this search in the selected view.' : inboxFilter === 'active' ? 'No active requests. Closed, declined and cancelled tickets are available under Past requests.' : inboxFilter === 'past' ? 'No closed, declined or cancelled requests in this view.' : inboxFilter === 'overdue' ? 'No overdue active requests in this view.' : inboxFilter === 'pending' ? 'No requests awaiting review.' : tab === 'outbox' ? 'You have not created any requests yet.' : 'No requests for this office yet.'}
+            {search ? 'No requests match this search in the selected view.' : inboxFilter === 'active' ? 'No active requests. Finished, declined and cancelled requests are available under Past requests.' : inboxFilter === 'past' ? 'No closed, declined or cancelled requests in this view.' : inboxFilter === 'overdue' ? 'No overdue active requests in this view.' : inboxFilter === 'pending' ? 'No requests awaiting review.' : tab === 'outbox' ? 'You have not created any requests yet.' : 'No requests for this office yet.'}
           </LifeEmpty>
         ) : null}
         {rows.map((req) => (
@@ -514,7 +526,7 @@ export default function RequestsPage() {
       </section>
       {desktop ? <RequestDetailPanel req={selected} selectedId={selectedId} user={user} busy={detailsBusy} loading={detailView.loading} error={detailView.error} fresh={detailFresh} onRetry={loadSelected} onClose={closeDetails} onAction={openAction} onNew={createFromRequest} returnTo={returnTo} returnState={returnState} /> : null}
       </div>
-      <p className="request-custody-note">A request is a ticket for work. Accepting or linking it does not receive, send or complete the physical folder.</p>
+      <p className="request-custody-note">A request is a written ask. Accepting or linking it does not receive, send or finish the paper folder.</p>
 
       <Modal open={!desktop && Boolean(selectedId) && !dialog && !noticeOpen && !showCreate} title="Request details" onClose={closeDetails}
         footer={requestActionsFor(selected, user).length ? <RequestActions req={selected} user={user} saving={detailsBusy} verifying={!detailFresh} onAction={openAction} /> : null}>
@@ -554,9 +566,9 @@ export default function RequestsPage() {
         {!dialogUnchanged && !saving ? <p className="error" role="status">{detailView.loading ? 'Verifying this request. Wait before confirming.' : 'This request changed or could not be verified. Cancel and review the latest details before deciding.'}</p> : null}
         {dialog?.action === 'link' ? <FolderSelector key={dialog.req.id} req={dialog.req} user={user} value={relatedId} onChange={setRelatedId} disabled={saving || !dialogUnchanged} /> : null}
         {dialog?.action === 'approve' ? <p>Accepting records your office&apos;s review. It does not receive, send or complete the physical folder.</p> : null}
-        {dialog?.action === 'cancel' ? <p>Cancelling closes this ticket for both offices and cannot be undone. It records no physical handoff.</p> : null}
+        {dialog?.action === 'cancel' ? <p>Cancelling closes this request for both offices and cannot be undone. It does not receive or send any folder.</p> : null}
         {dialog?.action === 'fulfill' ? <>
-          <p>{isDisbursement(dialog.req) ? 'Confirm only after Treasury has actually released the payment.' : 'Confirm that the requested work is complete. Closing this ticket does not record a physical handoff.'}</p>
+          <p>{isDisbursement(dialog.req) ? 'Confirm only after Treasury has actually released the payment.' : 'Confirm that the requested work is complete. Closing this request does not receive or send a folder.'}</p>
           {dialog.req.related_document_id ? <p className="hint">Linked folder: {dialog.req.related_document_id}</p> : <p className="hint">No folder linked. If a folder is involved, cancel and select or register it from Request details first.</p>}
         </> : null}
         {dialog?.action !== 'link' ? <div className="field">

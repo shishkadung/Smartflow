@@ -61,7 +61,7 @@ test('simplified history retains chronological registration, request, movement a
 test('folder summary keeps custody separate from deadline and retains actual content discrepancy evidence', () => {
   const document = { id: 'DOC-2026-000003', title: 'Engineering schedules', type: 'Others: Schedules', tray: 'forwarded', current_status: 'OUT', current_office_name: 'Engineering', destination_office_name: 'Budget', origin_office_name: 'Engineering', is_overdue: true, due_at_display: 'Oct 14, 2026', folder_inventory: { total_pages: 5, items: [] }, contents_status: 'discrepancy', current_contents_receipt: { total_pages: 3, reason: 'Two signed pages missing.', items: [{ id: 'main', name: 'Main document', registered_pages: 5, pages: 3 }] } }
   const html = render(DocumentSummary, { document })
-  assert.match(html, /Forwarded/)
+  assert.match(html, />Sent</)
   assert.match(html, /Overdue/)
   assert.match(html, /Not recorded by the receiving office yet/)
   assert.match(html, /Contents discrepancy recorded/)

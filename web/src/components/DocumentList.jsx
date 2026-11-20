@@ -1,4 +1,4 @@
-import { DocumentStatus } from './DocumentSummary.jsx'
+import { DocumentStatus, PapersFlag } from './DocumentSummary.jsx'
 import { elapsedLabel } from '../document-queue.js'
 import { formatWhen } from '../tracking.js'
 
@@ -31,7 +31,7 @@ export default function DocumentList({ documents, selected, busy = false, onSele
           <td><button className="document-table__select" type="button" disabled={busy} aria-pressed={selected === doc.id} aria-label={`Open ${doc.id}: ${doc.title || 'Folder'}`} aria-controls="document-details" onClick={event => { event.stopPropagation(); select(doc) }}>{doc.id}</button></td>
           <td><strong className="document-table__title">{doc.title || 'Folder'}</strong><span className="document-table__reference">{doc.reference_no || '—'}</span></td>
           <td>{officeLabel(doc)}</td>
-          <td><DocumentStatus document={doc} /></td>
+          <td><span className="document-table__flags"><DocumentStatus document={doc} /><PapersFlag document={doc} /></span></td>
           <td className={doc.is_overdue ? 'queue-overdue' : undefined}>{doc.is_overdue ? <span className="document-table__overdue">Overdue</span> : null}{waitingLabel(doc)}</td>
           <td>{doc.due_at_display || (doc.due_at ? formatWhen(doc.due_at) : '—')}</td>
         </tr>)}</tbody>
@@ -39,6 +39,7 @@ export default function DocumentList({ documents, selected, busy = false, onSele
     </div>
     <div className="mobile-document-list">{documents.map(doc => <button className={`document-row${selected === doc.id ? ' is-selected' : ''}`} aria-pressed={selected === doc.id} key={doc.id} type="button" disabled={busy} onClick={() => select(doc)}>
       <span className="document-row__identity"><span className="document-id">{doc.id}</span><DocumentStatus document={doc} /></span>
+      <PapersFlag document={doc} />
       <strong className="document-row__title">{doc.title}</strong><span className="muted">Reference: {doc.reference_no || '—'}</span>
       <span className={doc.is_overdue ? 'queue-overdue' : 'muted'}>{doc.is_overdue ? 'Overdue · ' : ''}{doc.tray === 'completed' ? 'Completed' : `Waiting ${waitingLabel(doc)}`}</span>
       <span className="muted">{officeLabel(doc)}</span>

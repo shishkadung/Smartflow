@@ -188,7 +188,7 @@ test('Scan keeps a saved destination correction visible after a failed read; Ret
   assert.equal(walk(tree, node => node.type === 'DestinationCorrection').props.disabled, true)
   const recovery = walk(tree, node => node.type?.name === 'ScanCustodyRecovery')
   assert.equal(recovery.props.saved, true)
-  assert.match(text(recovery.type(recovery.props)), /The action was saved.*Details service unavailable.*Retry folder details/)
+  assert.match(text(recovery.type(recovery.props)), /Your action was saved.*Details service unavailable.*Retry folder details/)
   assert.equal(reads, 2); assert.equal(writes, 0)
   await button(recovery.type(recovery.props), 'Retry folder details').props.onClick()
   tree = view.render()

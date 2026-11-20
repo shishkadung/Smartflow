@@ -155,6 +155,8 @@ export async function openPrintableLabel(documentId, textRequest = apiText) {
 function smartflowClient(api, apiUpload, assertSession = () => {}) { return {
   login: (username, password) =>
     api('auth-login.php', { method: 'POST', auth: false, body: { username, password } }),
+  verifyLoginCode: (challengeId, code) =>
+    api('auth-login-verify.php', { method: 'POST', auth: false, body: { challenge_id: challengeId, code } }),
   logout: (token) => api('auth-logout.php', { method: 'POST', token }),
   signup: (body) =>
     api('auth-signup.php', { method: 'POST', auth: false, body }),
@@ -216,6 +218,8 @@ function smartflowClient(api, apiUpload, assertSession = () => {}) { return {
     api('reports-summary.php', { query: { office_id: officeId, period: 'year', year } }),
   reportsRegister: (filters = {}) => api('reports-register.php', { query: filters }),
   departmentPerformance: (months = 6) => api('department-performance.php', { query: { months } }),
+  workflowAnalytics: (month) => api('workflow-analytics.php', { query: { month } }),
+  recordDelayReason: (body) => api('delay-reasons-save.php', { method: 'POST', body }),
 
   documentRequestsList: (view, status, filters = {}) =>
     api('document-requests-list.php', { query: { view, ...(status ? { status } : {}), ...filters } }),

@@ -43,7 +43,7 @@ class ProfileSnapshotFeedback extends StatelessWidget {
           if (updatedAt != null)
             Text(
               '${error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(updatedAt!.toIso8601String())}',
-              style: const TextStyle(fontSize: 11, color: SfColors.muted),
+              style: const TextStyle(fontSize: 13, color: SfColors.muted),
             ),
           if (loading && updatedAt != null) ...[
             const SizedBox(height: 6),
@@ -51,7 +51,7 @@ class ProfileSnapshotFeedback extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'Updating snapshot…',
-              style: TextStyle(fontSize: 13, color: SfColors.muted),
+              style: TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],
         ],

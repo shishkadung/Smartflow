@@ -11,6 +11,7 @@ import './phone-pages.css'
 import './phone-forms.css'
 import './phone-lists.css'
 import './phone-shell.css'
+import './readable.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

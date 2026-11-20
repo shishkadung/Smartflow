@@ -33,11 +33,11 @@ void main() {
     );
     expect(
       reportTrendLabel({'direction': 'insufficient', 'change_hours': null}),
-      'Not enough forwarded folders to show a trend',
+      'Not enough sent folders to show a trend',
     );
     expect(
       reportTrendLabel(null),
-      'Not enough forwarded folders to show a trend',
+      'Not enough sent folders to show a trend',
     );
     expect(reportMonthLabel('2026-05'), 'May 2026');
     expect(reportMonthLabel('2026-05', short: true), 'May');
@@ -156,7 +156,7 @@ void main() {
           'late': 0,
           'late_percent': 0,
         }),
-        'No folder forwarded yet · 9 visits · 0 late (0%)',
+        'No folder sent yet · 9 visits · 0 late (0%)',
       );
       expect(
         reportVisitsLine({
@@ -165,7 +165,7 @@ void main() {
           'late': 8,
           'late_percent': 29.6,
         }),
-        '15.3 h on average before forwarding · 27 visits · 8 late (29.6%)',
+        '15.3 h on average before sending · 27 visits · 8 late (29.6%)',
       );
       expect(reportVisitsLine(null), 'No office visits in this window');
     },

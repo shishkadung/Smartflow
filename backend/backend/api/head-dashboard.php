@@ -123,6 +123,7 @@ $queue = array_map(function ($r) use ($pdo, $officeId) {
         $statusLabel = 'on_time';
         $pill = 'On time';
         $dest = $r['last_office_code'];
+        // Both clients read this wording to recognise a folder that is waiting to be received; they show it in plain words.
         $meta = "Forwarded from {$dest} · awaiting receive scan";
     } else {
         $statusLabel = 'on_time';

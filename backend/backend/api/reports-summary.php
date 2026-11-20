@@ -208,7 +208,7 @@ $report = [
     'submission_note' => match ($period) {
         'year'    => 'Annual custody summary for COA preparation — pair with the monthly DV and collection reports already submitted.',
         'quarter' => 'Quarterly custody summary for COA preparation — covers the three monthly DV and collection report periods.',
-        default   => 'DV and collection reports are typically submitted by the 10th day of the following month (client practice).',
+        default   => 'DV and collection reports are typically submitted by the 10th day of the following month.',
     },
     'totals' => [
         'documents_in_period' => $totalDocs,

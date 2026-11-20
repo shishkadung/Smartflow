@@ -103,15 +103,15 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 350));
-      await tester.ensureVisible(find.text('Receive (IN)'));
+      await tester.ensureVisible(find.text('Receive this folder'));
       await tester.pump();
-      await tester.tap(find.text('Receive (IN)'));
+      await tester.tap(find.text('Receive this folder'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Check folder contents'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(writes, isEmpty);
-      await tester.tap(find.text('Receive (IN)'));
+      await tester.tap(find.text('Receive this folder'));
       await tester.pump(const Duration(milliseconds: 350));
       Finder input(String label) => find.byWidgetPredicate(
         (w) => w is TextField && w.decoration?.labelText == label,
@@ -126,12 +126,8 @@ void main() {
         await tester.enterText(input(entry.key), entry.value);
         await tester.pump(const Duration(milliseconds: 350));
       }
-      final confirm = find.text(
-        'I physically received this folder and checked its reference and contents.',
-      );
-      await tester.ensureVisible(confirm);
-      await tester.tap(confirm);
-      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(CheckboxListTile), findsNothing);
+      await tester.ensureVisible(find.text('Receive incomplete folder'));
       await tester.tap(find.text('Receive incomplete folder'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(writes.single['movement_source'], 'system');
@@ -182,7 +178,7 @@ void main() {
           ),
         );
         await tester.pump();
-        for (final label in ['Receive (IN)', 'Send (OUT)']) {
+        for (final label in ['Receive this folder', 'Send this folder']) {
           final text = find.text(label);
           final paragraph = tester.renderObject<RenderParagraph>(text);
           expect(

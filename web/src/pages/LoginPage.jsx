@@ -6,7 +6,7 @@ import { AuthShell } from '../components/ui.jsx'
 import { homePath } from '../tracking.js'
 
 export default function LoginPage() {
-  const { isAuthenticated, user, login, sessionMessage, sessionTone } = useAuth()
+  const { isAuthenticated, user, login, verifyLogin, sessionMessage, sessionTone } = useAuth()
   const navigate = useNavigate()
   const { state } = useLocation()
   const destination = typeof state?.from === 'string' && /^\/documents(?:\?|$)/.test(state.from) ? state.from : null
@@ -16,6 +16,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [challenge, setChallenge] = useState(null)
+  const [code, setCode] = useState('')
 
   if (isAuthenticated) {
     return <Navigate to={destination || homePath(user?.role)} replace />
@@ -26,8 +28,19 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      const path = await login(username.trim(), password)
-      navigate(destination || path, { replace: true })
+      if (challenge) {
+        const path = await verifyLogin(challenge.challengeId, code.trim())
+        navigate(destination || path, { replace: true })
+        return
+      }
+      const result = await login(username.trim(), password)
+      if (typeof result === 'object' && result?.mfa) {
+        setChallenge(result.mfa)
+        setPassword('')
+        setCode('')
+        return
+      }
+      navigate(destination || result, { replace: true })
     } catch (err) {
       const msg = err instanceof ApiError
         ? err.message
@@ -50,7 +63,7 @@ export default function LoginPage() {
       body="Sign in with your office account to track folders and requests."
       points={[
         'Find which office holds a folder now',
-        'Follow request tickets between offices',
+        'Follow requests between offices',
         'Staff record handoffs; heads and administrators monitor',
       ]}
     >
@@ -62,6 +75,31 @@ export default function LoginPage() {
             : <div className="error" role="alert">{sessionMessage}</div>
           : null}
         {error ? <div className="error" role="alert">{error}</div> : null}
+        {challenge ? (
+          <>
+            <div className="ok" role="status">
+              We emailed a 6-digit code to {challenge.emailHint}. It expires in {Math.round((challenge.expiresIn || 600) / 60)} minutes and works once.
+            </div>
+            <div className="field">
+              <label htmlFor="sf-login-code">Sign-in code</label>
+              <input
+                id="sf-login-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                autoFocus
+              />
+            </div>
+            <button className="btn btn--navy" type="submit" disabled={loading || code.length !== 6}>
+              {loading ? 'Verifying…' : 'Verify and sign in'}
+            </button>
+            <button className="btn" type="button" disabled={loading} onClick={() => { setChallenge(null); setCode(''); setError('') }}>
+              Back to sign in
+            </button>
+          </>
+        ) : (<>
         <div className="field">
           <label htmlFor="sf-login-user">Username</label>
           <input
@@ -97,6 +135,7 @@ export default function LoginPage() {
         <button className="btn btn--navy" type="submit" disabled={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
         </button>
+        </>)}
         <div className="auth-newuser">
           <span>No account yet?</span>
           <div className="auth-links">

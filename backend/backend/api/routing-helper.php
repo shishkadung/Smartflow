@@ -8,6 +8,14 @@ function smartflow_type_is_other(string $type): bool
     return str_starts_with(strtolower(trim($type)), 'others:');
 }
 
+/**
+ * Approved Budget has no route: the Municipal Accountant said the offices handle it "at the same time.
+ * No order." (follow-up questionnaire, question 4b, 17 November 2026). It is complete only when the
+ * holding office files it. A folder that was received at Accounting after Budget before this moment was
+ * complete under the earlier rule and stays complete: nothing is rewritten and no filing is invented.
+ */
+const SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF = '2026-11-17 00:00:00';
+
 function smartflow_type_is_dv(string $type): bool
 {
     $type = strtolower(trim($type));
@@ -68,25 +76,10 @@ function smartflow_suggest_forward_destination(
     }
 
     if (smartflow_type_is_approved_budget($type) || $type === 'budget') {
-        if ($from === 'ACC' && in_array('BUD', $visited, true)) {
-            return null;
-        }
-        if ($from === 'BUD') {
-            return [
-                'code' => 'ACC',
-                'reason' => 'Approved budgets are forwarded to Accounting.',
-            ];
-        }
-        if ($from === 'ENG') {
-            return [
-                'code' => 'BUD',
-                'reason' => 'Engineering often sends project files to Budget first.',
-            ];
-        }
-        return [
-            'code' => 'BUD',
-            'reason' => 'Budget office usually handles budget documents.',
-        ];
+        // Accountant (follow-up, 17 November 2026, 4b): offices handle the Approved Budget "at the same
+        // time. No order." So there is no suggested next office, and no route to finish: the holding
+        // office files it explicitly. Staff still choose any destination.
+        return null;
     }
 
     if (smartflow_type_is_dv($type)) {
@@ -120,7 +113,7 @@ function smartflow_suggest_forward_destination(
             }
             return [
                 'code' => 'MAY',
-                'reason' => 'Treasury forwards the DV to the Office of the Mayor for signature.',
+                'reason' => 'Treasury sends the DV to the Office of the Mayor for signature.',
             ];
         }
         if ($from === 'MAY') {
@@ -149,7 +142,8 @@ function smartflow_suggest_forward_destination(
  * (no more due dates, not "active" / overdue).
  *   DV             → latest IN at TRE after MAY scanned IN (check release), or
  *                    latest IN at ACC after TRE and MAY both scanned IN (optional return)
- *   Approved Budget → latest IN at ACC after BUD scanned IN
+ *   Approved Budget → no route; filed explicitly by the holding office (Accountant: no order). Only a folder
+ *                    received at ACC after BUD before SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF keeps the earlier rule.
  *   Collection Receipt → latest IN at ACC after TRE scanned IN
  *
  * @param string $documentIdExpr SQL expression or placeholder for the document id
@@ -176,6 +170,7 @@ function smartflow_sql_trail_complete_known_latest(string $document, string $mov
     $visitedTre = $visited('TRE');
     $visitedMay = $visited('MAY');
     $visitedBud = $visited('BUD');
+    $budgetLegacyCutoff = SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF;
 
     return "({$movement}.status = 'IN'
           AND (
@@ -185,7 +180,7 @@ function smartflow_sql_trail_complete_known_latest(string $document, string $mov
                 AND {$visitedMay}
                 AND ({$office}.code = 'TRE' OR ({$office}.code = 'ACC' AND {$visitedTre}))
               )
-              OR ({$office}.code = 'ACC' AND LOWER({$document}.type) LIKE '%approved budget%' AND {$visitedBud})
+              OR ({$office}.code = 'ACC' AND LOWER({$document}.type) LIKE '%approved budget%' AND {$visitedBud} AND {$movement}.scanned_at < '{$budgetLegacyCutoff}')
               OR ({$office}.code = 'ACC' AND LOWER({$document}.type) LIKE '%collection receipt%' AND {$visitedTre})
             ))
             OR {$document}.filed_at IS NOT NULL
@@ -197,9 +192,7 @@ function smartflow_type_has_fixed_route(string $type): bool
 {
     $type = strtolower(trim($type));
     return smartflow_type_is_dv($type)
-        || smartflow_type_is_approved_budget($type)
-        || smartflow_type_is_collection_receipt($type)
-        || $type === 'budget';
+        || smartflow_type_is_collection_receipt($type);
 }
 
 function smartflow_ensure_documents_filed_columns(PDO $pdo): void

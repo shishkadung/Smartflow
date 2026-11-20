@@ -8,6 +8,7 @@ import DocumentSummary from '../components/DocumentSummary.jsx'
 import DocumentList from '../components/DocumentList.jsx'
 import { SfIcon } from '../icons.jsx'
 import DocumentJourney from '../components/DocumentJourney.jsx'
+import DelayReason from '../components/DelayReason.jsx'
 import DestinationCorrection from '../components/DestinationCorrection.jsx'
 import { useFolderReceipt } from '../components/FolderContents.jsx'
 import { documentQueue } from '../document-queue.js'
@@ -21,17 +22,17 @@ import { useFolderFiling } from '../components/FolderFiling.jsx'
 import { custodyReportReturnPath } from '../report-navigation.js'
 import { isAccountingOfficeView } from '../accounting-workspace.js'
 
-const trays = { incoming: 'Incoming', in_office: 'At your office', forwarded: 'Forwarded', completed: 'Completed' }
+const trays = { incoming: 'Incoming', in_office: 'At your office', forwarded: 'Sent', completed: 'Completed' }
 
 function nextMove(doc) {
   if (doc.tray === 'completed' && !doc.can_return_to_accounting) {
-    return { tone: 'ok', title: doc.filed_at || doc.filed_by?.filed_at ? 'Filed' : 'Completed', body: 'The work is finished. The QR and the custody history stay available.' }
+    return { tone: 'ok', title: doc.filed_at || doc.filed_by?.filed_at ? 'Filed' : 'Completed', body: 'The work is finished. The QR label and the folder history stay available.' }
   }
   if (doc.can_return_to_accounting) {
     return { tone: 'ok', title: 'Route complete at Treasury', body: 'The route is finished. Return it to Accounting only if the folder goes back.' }
   }
   if (doc.tray === 'incoming') {
-    return { tone: 'warn', title: 'Receive it', body: 'The folder should be in your hands. Check it, then confirm. That records the handoff.' }
+    return { tone: 'warn', title: 'Receive it', body: 'The folder should be in your hands. Check it, then confirm. That records that you received it.' }
   }
   if (doc.can_file) {
     return { tone: 'info', title: 'No fixed route', body: 'Send it on if another office still needs it. File it here when the work is done.' }
@@ -226,7 +227,7 @@ export default function DocumentsPage() {
       {receiptDialog}
       {filingDialog}
       <Overview title="Documents" body={readOnly ? 'Monitoring only' : undefined} />
-      {accountingOffice ? <p className="hint">Accounting office view · staff record physical handoffs.</p> : null}
+      {accountingOffice ? <p className="hint">Accounting office view · staff record receiving and sending.</p> : null}
       {error || listError ? <div className="error" role="alert">{error || listError}</div> : null}
       {officeError && !maySend ? <div className="error" role="alert">Receiving offices unavailable. {officeError}<button type="button" className="btn-secondary" disabled={busy} onClick={() => setOfficeRetry(value => value + 1)}>Retry receiving offices</button></div> : null}
       {note ? <div className="ok" role="status">{note}</div> : null}
@@ -272,17 +273,18 @@ export default function DocumentsPage() {
             {!readOnly ? <div className={`next-step next-step--${step.tone}`}>
               <strong>{step.title}</strong>
               <p>{step.body}</p>
-            </div> : <p className="hint">{doc.tray === 'elsewhere' ? 'Tracking view · this folder is outside your office tray. Its current holding or receiving office records the handoff.' : `${municipal ? 'Municipal' : 'Office'} oversight · office staff record physical handoffs.`}</p>}
-            {!detailFresh ? <p className="error" role="status">Current custody is unverified. Actions stay disabled until the server confirms this record.</p> : null}
+            </div> : <p className="hint">{doc.tray === 'elsewhere' ? 'View only · this folder is not at your office. The office holding it records receiving and sending.' : `${municipal ? 'Municipal' : 'Office'} oversight · office staff record receiving and sending.`}</p>}
+            {!detailFresh ? <p className="error" role="status">We could not confirm where this folder is. The buttons stay off until it is checked again.</p> : null}
             {readOnly ? null : doc.tray === 'completed' && !doc.can_return_to_accounting ? <p className="ok">{doc.filed_at || doc.filed_by?.filed_at ? 'Filed.' : 'Completed.'} The work is finished.</p> : doc.tray === 'incoming' ? <div className="document-action">
-              <button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => move('IN')}>{pending === 'IN' ? 'Receiving…' : 'Receive (IN)'}</button>
+              <button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => move('IN')}>{pending === 'IN' ? 'Receiving…' : 'Receive this folder'}</button>
             </div> : maySend ? <FolderHandoff document={doc} offices={offices} user={user} destination={destination} isReturn={isReturn} returnReason={returnReason} disabled={busy || !detailFresh} pending={pending}
               officeError={officeError} onRetryOffices={() => setOfficeRetry(value => value + 1)}
               onDestination={value => { setPicked(value); setPickedFor(custodyKey) }}
               onMode={value => { setIsReturn(value); setReturnReason(''); setPicked(value ? '' : preferredId); setPickedFor(custodyKey) }}
               onReason={setReturnReason} onSend={() => move('OUT')} onFile={fileFolder} /> : <p className="muted">Waiting for the next office to receive it.</p>}
             <DestinationCorrection document={doc} disabled={busy || !detailFresh} onChanged={result => { setNote(result.message || 'Destination correction recorded.'); setRevision(value => value + 1) }} />
-            <details className="document-secondary document-history-disclosure"><summary>Custody history</summary><DocumentJourney document={doc} /></details>
+            <DelayReason document={doc} disabled={busy || !detailFresh} onRecorded={result => { setNote(result.message || 'Delay reason recorded.'); setRevision(value => value + 1) }} />
+            <details className="document-secondary document-history-disclosure"><summary>Folder history</summary><DocumentJourney document={doc} /></details>
             <Link className="linkish document-activity-link" to={`/history?id=${encodeURIComponent(doc.id)}${reportReturnTo ? `&report_return=${encodeURIComponent(reportReturnTo)}` : ''}`}>Open full activity history →</Link>
             {doc.qr_payload ? <details className="document-secondary document-qr-disclosure"><summary>QR label</summary><DocumentQr id={doc.id} payload={doc.qr_payload} showId={false} /></details> : null}
           </>}

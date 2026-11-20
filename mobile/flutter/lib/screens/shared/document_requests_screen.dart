@@ -11,6 +11,7 @@ import '../../services/api_client.dart';
 import '../../utils/api_error.dart';
 import '../../utils/document_types.dart';
 import '../../utils/live_refresh.dart';
+import '../../utils/register_waiting.dart';
 import '../../theme/smartflow_theme.dart';
 import '../../widgets/sf_pdf_chrome.dart';
 import '../../widgets/sf_widgets.dart';
@@ -376,10 +377,35 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
           _ => 'Request updated',
         };
         HapticFeedback.lightImpact();
+        // Offer a shortcut to Register only to the handling office's staff, while no folder is linked.
+        final user = auth.user;
+        final offerRegister =
+            action == 'approve' &&
+            user != null &&
+            offerRegisterAfterAccept(
+              request: reviewed,
+              role: user.role,
+              officeId: user.officeId,
+              officeTypes: documentTypesForOffice(user.officeCode),
+            );
         sfShowSuccessSnack(
           context,
           message: msg,
           backgroundColor: action == 'reject' ? SfColors.gold : SfColors.green,
+          actionLabel: offerRegister ? 'Register folder' : null,
+          onAction: offerRegister
+              ? () async {
+                  if (!mounted || identity != _identity) return;
+                  await context.push(
+                    '${widget.homeRoute}/register?request_id=${reviewed['id']}',
+                    extra: {'request': reviewed},
+                  );
+                  if (mounted) await _load();
+                }
+              : null,
+          duration: offerRegister
+              ? const Duration(seconds: 8)
+              : const Duration(seconds: 3),
         );
         if (action == 'reject') {
           await showDialog<void>(
@@ -441,12 +467,12 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
       'approve' =>
         'Accepting records your office’s review. It does not receive, send or complete the physical folder.',
       'cancel' =>
-        'Cancelling closes this ticket for both offices and cannot be undone. It records no physical handoff. Existing folder custody and history remain unchanged.',
+        'Cancelling closes this request for both offices and cannot be undone. It does not receive or send any folder. The folder and its history stay as they are.',
       'reject' => 'Explain why your office cannot accept this request.',
       _ =>
         paymentRelease
             ? 'Confirm only after Treasury has actually released the payment.'
-            : 'Confirm that the requested work is complete. Closing this ticket does not record a physical handoff.',
+            : 'Confirm that the requested work is complete. Closing this request does not receive or send a folder.',
     };
     final notesLabel = switch (action) {
       'approve' => 'Review notes (optional)',
@@ -566,7 +592,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
       sfShowSuccessSnack(
         context,
         message:
-            'Folder linked — physical custody still uses Receive (IN) / Send (OUT).',
+            'Folder linked. To move the folder, still use Receive and Send.',
       );
       await _load();
     } catch (e) {
@@ -653,7 +679,8 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
       final id = Uri.encodeQueryComponent(
         req['related_document_id'].toString(),
       );
-      final scope = user.role == 'admin' && widget.homeRoute != '/admin/accounting'
+      final scope =
+          user.role == 'admin' && widget.homeRoute != '/admin/accounting'
           ? '&scope=municipal'
           : '';
       await context.push(
@@ -715,7 +742,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
                     elevation: 3,
                     shadowColor: SfColors.navy.withValues(alpha: 0.2),
                     textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontSize: 14,
+                      fontSize: 16,
                       height: 1.25,
                       fontWeight: FontWeight.w700,
                     ),
@@ -785,7 +812,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
                         children: [
                           SfErrorBanner(
                             message:
-                                'Request details unavailable. Actions stay disabled until this ticket is verified. $_detailsError',
+                                'Request details unavailable. The buttons stay off until this request is checked again. $_detailsError',
                           ),
                           Wrap(
                             spacing: 8,
@@ -847,7 +874,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
                         ),
                         labelStyle: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 13,
+                          fontSize: 14,
                         ),
                         tabs: [
                           Tab(
@@ -879,11 +906,11 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
                     child: Text(
-                      '${onInbox ? 'Requests for your office.' : 'Tickets you created.'} '
-                      'Tickets do not record physical handoffs.',
+                      '${onInbox ? 'Requests for your office.' : 'Requests you sent.'} '
+                      'Requests do not receive or send folders.',
                       style: const TextStyle(
                         color: SfColors.muted,
-                        fontSize: 13,
+                        fontSize: 14,
                         height: 1.3,
                       ),
                     ),
@@ -1017,7 +1044,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
                 : 'No requests in this filter',
             subtitle: _error != null
                 ? 'The latest refresh failed, so this may be out of date. Retry requests to confirm.'
-                : 'Try All to see every ticket in your inbox.',
+                : 'Try All to see every request in your inbox.',
             actionLabel: 'Show all',
             onAction: () => _changeFilter(_InboxFilter.all),
           ),
@@ -1040,7 +1067,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
             subtitle: _error != null
                 ? 'The latest refresh failed, so this may be out of date. Retry requests to confirm.'
                 : filtered
-                ? 'Active includes pending and accepted tickets. Choose Past for closed, declined or cancelled tickets, or All for every ticket.'
+                ? 'Active means waiting or accepted. Choose Past for finished, declined or cancelled requests, or All for every request.'
                 : inbox
                 ? 'Requests sent to your office will appear here.'
                 : 'Create a request when another office holds the folder.',
@@ -1055,7 +1082,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
             '$total requests',
-            style: const TextStyle(color: SfColors.muted, fontSize: 12),
+            style: const TextStyle(color: SfColors.muted, fontSize: 14),
           ),
         ),
         SfFormCard(
@@ -1181,7 +1208,7 @@ class RequestDetailsSheet extends StatelessWidget {
         TextButton.icon(
           onPressed: () => action('history'),
           icon: const Icon(Icons.history),
-          label: const Text('View custody history'),
+          label: const Text('View folder history'),
         ),
       if (status == 'approved' && canLink && linked.isEmpty) ...[
         FilledButton.icon(
@@ -1262,7 +1289,7 @@ class RequestDetailsSheet extends StatelessWidget {
                 children: [
                   const Text(
                     'Purpose',
-                    style: TextStyle(color: SfColors.muted, fontSize: 12),
+                    style: TextStyle(color: SfColors.muted, fontSize: 14),
                   ),
                   const SizedBox(height: 6),
                   SelectableText(
@@ -1287,7 +1314,7 @@ class RequestDetailsSheet extends StatelessWidget {
                             field.key,
                             style: const TextStyle(
                               color: SfColors.muted,
-                              fontSize: 12,
+                              fontSize: 14,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1418,7 +1445,7 @@ class RequestDecisionHistory extends StatelessWidget {
           ),
           const Text(
             'This older record does not separate initial review from the final outcome. The notes and recorded metadata may refer to either stage.',
-            style: TextStyle(color: SfColors.muted, fontSize: 13),
+            style: TextStyle(color: SfColors.muted, fontSize: 14),
           ),
         ],
       ],
@@ -1473,18 +1500,18 @@ class _RequestHistoryEntry extends StatelessWidget {
           if (showMetadata) ...[
             SelectableText(
               '$actorLabel · $officeLabel',
-              style: const TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 4),
             Text(
               at == null || at!.isEmpty ? 'Time not recorded' : at!,
-              style: const TextStyle(color: SfColors.muted, fontSize: 13),
+              style: const TextStyle(color: SfColors.muted, fontSize: 14),
             ),
           ],
           const SizedBox(height: 10),
           Text(
             notesLabel,
-            style: const TextStyle(color: SfColors.muted, fontSize: 12),
+            style: const TextStyle(color: SfColors.muted, fontSize: 14),
           ),
           const SizedBox(height: 4),
           SelectableText(
@@ -1502,7 +1529,11 @@ class _RequestHistoryEntry extends StatelessWidget {
 }
 
 class RequestFolderPicker extends StatefulWidget {
-  const RequestFolderPicker({super.key, required this.request, this.officeOnly = false});
+  const RequestFolderPicker({
+    super.key,
+    required this.request,
+    this.officeOnly = false,
+  });
   final Map<String, dynamic> request;
   final bool officeOnly;
   @override
@@ -1631,7 +1662,7 @@ class _RequestFolderPickerState extends State<RequestFolderPicker> {
                   onPressed: _loading ? null : _lookup,
                   icon: const Icon(Icons.manage_search),
                   label: const Text(
-                    'Look up this exact tracking ID (including past handoffs)',
+                    'Type the exact tracking ID (including folders that already moved on)',
                   ),
                 ),
               if (_loading) const LinearProgressIndicator(),
@@ -1679,9 +1710,9 @@ String _requestNextStep(Map<String, dynamic> request, bool inbox) {
   }
   if (status == 'approved') {
     if (_isDisbursement(request)) {
-      return 'Accepted. Physical folder handoffs remain separate. Payment release must be recorded after the actual release.';
+      return 'Accepted. Receiving and sending the folder is separate. Record the payment release only after the payment is really released.';
     }
-    return 'Accepted. The handling office completes the requested work, then closes the ticket. Linking a folder records no handoff.';
+    return 'Accepted. The office doing the work finishes it, then closes the request. Linking a folder does not receive or send it.';
   }
   if (status == 'fulfilled') {
     return _isDisbursement(request)
@@ -1789,7 +1820,7 @@ class _InboxFilterChips extends StatelessWidget {
               : const Color(0xFFDCE3EC),
         ),
         labelStyle: TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
           color: isSelected ? SfColors.blue : SfColors.muted,
         ),
@@ -1890,7 +1921,7 @@ class _RequestCard extends StatelessWidget {
                           Text(
                             code,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: SfColors.muted,
                             ),
@@ -1914,7 +1945,7 @@ class _RequestCard extends StatelessWidget {
                       Text(
                         '$routeLine · ${_categoryLabel(category)}',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: SfColors.muted,
                         ),
                       ),
@@ -1936,7 +1967,7 @@ class _RequestCard extends StatelessWidget {
                                     ? 'Overdue — required by $requiredBy'
                                     : 'Required by $requiredBy',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 14,
                                   fontWeight: isOverdue
                                       ? FontWeight.w600
                                       : FontWeight.w400,
@@ -1954,7 +1985,7 @@ class _RequestCard extends StatelessWidget {
                         Text(
                           'Linked: ${request['related_document_id']}',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: SfColors.blue,
                           ),
                         ),
@@ -2000,7 +2031,7 @@ class _RequestCard extends StatelessWidget {
             child: _isDisbursement(request) && !canRecordPaymentRelease
                 ? const Text(
                     'Treasury records payment release.',
-                    style: TextStyle(color: SfColors.muted, fontSize: 13),
+                    style: TextStyle(color: SfColors.muted, fontSize: 14),
                   )
                 : FilledButton(
                     onPressed: busy || !actionsEnabled ? null : onFulfill,
@@ -2192,7 +2223,7 @@ class _CreateRequestSheetState extends State<_CreateRequestSheet> {
             child: Text(
               step,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: SfColors.navy,
               ),
@@ -2203,7 +2234,7 @@ class _CreateRequestSheetState extends State<_CreateRequestSheet> {
             child: Text(
               title,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: SfColors.navy,
               ),
@@ -2254,8 +2285,8 @@ class _CreateRequestSheetState extends State<_CreateRequestSheet> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Formal ticket — not a QR scan.',
-                style: TextStyle(fontSize: 12, color: SfColors.muted),
+                'A written request. It is not a QR scan.',
+                style: TextStyle(fontSize: 14, color: SfColors.muted),
               ),
               const SizedBox(height: 16),
               CreationRecoveryPanel(
@@ -2277,7 +2308,7 @@ class _CreateRequestSheetState extends State<_CreateRequestSheet> {
                     ? const Text(
                         'Your office cannot submit access requests by type. '
                         'Use “From office” to pull a folder from ENG or BUD.',
-                        style: TextStyle(fontSize: 12, color: SfColors.muted),
+                        style: TextStyle(fontSize: 14, color: SfColors.muted),
                       )
                     : DropdownButtonFormField<String>(
                         isExpanded: true,
@@ -2359,7 +2390,7 @@ class _CreateRequestSheetState extends State<_CreateRequestSheet> {
                 const SizedBox(height: 8),
                 const Text(
                   'Request a folder from this office without restricting its document type.',
-                  style: TextStyle(fontSize: 12, color: SfColors.muted),
+                  style: TextStyle(fontSize: 14, color: SfColors.muted),
                 ),
               ],
               if (_kind == 'pull' || _category == 'other') ...[
@@ -2390,14 +2421,14 @@ class _CreateRequestSheetState extends State<_CreateRequestSheet> {
                     _requiredBy == null
                         ? 'Select date'
                         : '${_requiredBy!.year}-${_requiredBy!.month.toString().padLeft(2, '0')}-${_requiredBy!.day.toString().padLeft(2, '0')}',
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 16),
                   ),
                 ),
               ),
               const SizedBox(height: 6),
               const Text(
                 'Requester follows up if overdue (office practice).',
-                style: TextStyle(fontSize: 10, color: SfColors.muted),
+                style: TextStyle(fontSize: 13, color: SfColors.muted),
               ),
               const SizedBox(height: 16),
               _stepLabel('3', 'Why?'),
@@ -2413,7 +2444,7 @@ class _CreateRequestSheetState extends State<_CreateRequestSheet> {
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: const TextStyle(color: SfColors.red, fontSize: 12),
+                  style: const TextStyle(color: SfColors.red, fontSize: 14),
                 ),
               ],
               const SizedBox(height: 18),

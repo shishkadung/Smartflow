@@ -48,10 +48,10 @@ SfHelpGuide sfHelpGuide(SfHelpPage page, {String role = 'staff'}) {
           ? 'How to use Scan'
           : 'How to use Dashboard',
       purpose:
-          'Review folder custody and office activity. Office staff register folders and record physical handoffs.',
+          'See where folders are and what your office has done. Office staff register folders and record when they are received or sent.',
       steps: const [
-        'Open a folder to review its current location and history.',
-        'Use a QR label or tracking ID to look up a folder. Lookup does not record a handoff.',
+        'Open a folder to see where it is now and where it has been.',
+        'Use the QR label or the tracking ID to find a folder. Looking it up records nothing.',
         'Use Requests to ask another office for a folder or inter-office work.',
       ],
     );
@@ -63,46 +63,46 @@ SfHelpGuide sfHelpGuide(SfHelpPage page, {String role = 'staff'}) {
         purpose:
             'Dashboard shows today’s work for your office — what arrived, what you sent, and what is still on your desk.',
         steps: [
-          'Tap an arriving folder to receive it, or a folder on your desk to send it.',
-          'Scan is for the moment the label is in your hands.',
-          'Register only when the paper folder is already here. Asking another office for a file? Use Requests.',
-          'History is the audit trail. It is not where you receive or send.',
+          'Press Receive on a folder that arrived, or Send on a folder on your desk.',
+          'Use Scan when the label is in your hands.',
+          'Press Register only when the paper folder is already at your office. To ask another office for a file, use Requests.',
+          'History is the record of what happened. You do not receive or send from History.',
         ],
       );
     case SfHelpPage.scan:
       return const SfHelpGuide(
         title: 'How to use Scan',
         purpose:
-            'Scan finds a folder from its QR label or tracking ID. Lookup alone records no handoff.',
+            'Scan the QR label or type the tracking ID to find a folder. Looking it up records nothing. A folder is recorded as received or sent only when office staff confirm it.',
         steps: [
-          'Point the camera at the label, or paste the tracking ID.',
-          'Review its location first. Only an explicit confirmed Receive or Send by office staff records a physical handoff.',
+          'Point the camera at the label, or type or paste the tracking ID.',
+          'Check where the folder is first. Only a confirmed Receive or Send by office staff is recorded.',
           'Already here? Do not receive it again — send it when it leaves.',
-          'Missing QR? Type the Document ID (DOC-…). The full record still has the label.',
+          'Label missing or damaged? Type the Document ID. It starts with DOC-.',
         ],
       );
     case SfHelpPage.register:
       return const SfHelpGuide(
-        title: 'How to use New / Register',
+        title: 'How to use Register folder',
         purpose:
-            'Register only when the physical folder is already in your custody. This creates the tracking ID and QR label.',
+            'Register a folder only when the paper folder is already at your office. This gives it a tracking ID and QR label.',
         steps: [
-          'Use New only if the paper folder is on your desk now.',
-          'Do not register just to “ask” another office — use Requests instead.',
-          'Open Documents to view or download the QR. Printing is optional.',
-          'Forward (OUT) to the receiving office. They open Incoming and confirm actual receipt (IN).',
+          'Use Register folder only if the paper folder is on your desk now.',
+          'Do not register a folder just to ask another office for it. Use Requests.',
+          'To see or print the QR label, open the folder in Documents and choose QR label. Printing is optional.',
+          'To pass it on, press Send this folder and choose the office. That office presses Receive when it arrives.',
         ],
       );
     case SfHelpPage.requests:
       return const SfHelpGuide(
         title: 'How to use Requests',
         purpose:
-            'Requests are tickets (“please prepare / please send a file”). They are not the same as scanning a folder.',
+            'A request is a written ask, such as “please prepare this” or “please send me this file”. It is not the same as scanning a folder.',
         steps: [
-          'Inbox = requests sent to your office (you Accept or Decline).',
-          'My requests = tickets you created. Active includes pending and accepted tickets; Past includes closed, declined and cancelled tickets.',
-          'Accepting or linking a request does not receive or move a folder. Register only an unlabelled folder already held by your office.',
-          'Disbursement tickets: Accounting Accepts; Treasury marks payment released when done.',
+          'Inbox: requests sent to your office. Accept or Decline each one.',
+          'My requests: requests you sent to other offices. Active means waiting or accepted. Past keeps finished, declined and cancelled requests.',
+          'Accepting a request does not receive a folder. You can link a folder that already exists. Staff register only a folder that is at their office and has no label.',
+          'Payment requests: Accounting accepts; Treasury marks the payment as released when it is done.',
         ],
       );
     case SfHelpPage.history:
@@ -120,11 +120,11 @@ SfHelpGuide sfHelpGuide(SfHelpPage page, {String role = 'staff'}) {
       return const SfHelpGuide(
         title: 'How to use Alerts',
         purpose:
-            'Alerts flag late processing, deadlines and receipts not yet recorded. Municipal admins see alerts across offices.',
+            'Alerts tell you which folders are late or have not been received yet. Administrators see all offices; everyone else sees their own office.',
         steps: [
           'Open an alert to see which document needs attention.',
-          'Overdue at office means the recorded folder deadline or processing limit has passed.',
-          'Receipt not recorded means sending was recorded but the receiving office has not confirmed receipt. It does not prove the folder arrived.',
+          'Overdue at office means the folder passed its deadline or the time limit for your office.',
+          'Receipt not recorded means the folder was sent, but the receiving office has not pressed Receive yet. The folder may have arrived.',
           'Other offices’ delays appear on their Alerts (or Admin municipal view).',
         ],
       );
@@ -136,19 +136,19 @@ SfHelpGuide sfHelpGuide(SfHelpPage page, {String role = 'staff'}) {
         steps: [
           'Open See profile for name, office, and desk stats.',
           'Open Account & security to update your photo, name/username/email, change password, or log out.',
-          'Open Menu (the grid at the top right) for how-to steps on the page you are on.',
+          'Tap Menu, the last button at the bottom of the screen, and then Help for how-to steps on the page you are on.',
         ],
       );
     case SfHelpPage.adminHome:
       return const SfHelpGuide(
         title: 'How to use Admin Home',
         purpose:
-            'Municipal overview across pilot offices. You monitor custody and COA support — clerks do the scanning.',
+            'You can see all pilot offices and support COA preparation. Clerks do the receiving and sending.',
         steps: [
           'Check active documents, overdue items, and pending sign-ups.',
           'Open office tiles to see health per department.',
           'Use Custody reports and QR scan monitor for compliance views.',
-          'Do not use this account for everyday Receive (IN) / Send (OUT) — the Accounting clerk account does that.',
+          'Do not use this account to receive or send folders every day. The Accounting clerk account does that.',
         ],
       );
     case SfHelpPage.adminUsers:
@@ -189,7 +189,7 @@ SfHelpGuide sfHelpGuide(SfHelpPage page, {String role = 'staff'}) {
             'Monthly custody summary to support COA preparation — not financial approval of vouchers.',
         steps: [
           'Pick the month/period and generate the summary.',
-          'Export or review exceptions (custody gaps) before submitting support docs.',
+          'Export or review exceptions (gaps in the folder trail) before you send in supporting documents.',
           'Remind clerks that History + Scan logs are the source of truth.',
         ],
       );
@@ -200,7 +200,9 @@ SfHelpGuide sfHelpGuide(SfHelpPage page, {String role = 'staff'}) {
             'Set processing and receipt time limits so Alerts flag delays. Hours include nights and weekends; 48 hours means 2 calendar days.',
         steps: [
           'Select an office and tap a saved rule to prefill both limits. Use Add a rule for another document type.',
+          'Offices start with 48 processing hours (72 for an Approved Budget) and 24 hours to record receipt. These are starting values: change any of them to fit how each office works.',
           'Processing starts after receipt; the receipt limit starts after sending. A folder’s own deadline takes priority.',
+          'These are SmartFlow’s own alert limits, not a legal or official deadline. They only flag delays.',
           'Save changes so Alerts use the new rules.',
         ],
       );
@@ -212,6 +214,8 @@ SfHelpGuide sfHelpGuide(SfHelpPage page, {String role = 'staff'}) {
         steps: [
           'Pick the time window, then filter Accepted / Rejected / All as needed.',
           'Needs review lists staff with 3 or more rejected scans in the window.',
+          'QR labels counts the folders still moving whose printed label has expired (print a new one) or expires within 30 days.',
+          'Why scans were refused says what went wrong and what to do. A folder refused three or more times often has a damaged label or went to the wrong office: tap it to open its history.',
           'Use rejected rows to show that state rules are enforced.',
           'Export CSV when the panel asks for an audit sample.',
         ],
@@ -242,23 +246,23 @@ SfRoleTip sfRoleTip({
       return const SfRoleTip(
         title: 'Your account: Municipal Accountant (Admin)',
         purpose:
-            'You see municipal-wide status and Custody reports. Clerks scan the folders — this account is not for everyday Receive (IN) / Send (OUT).',
+            'You see the status of all offices and the Custody reports. Clerks receive and send the folders. This account is not for that.',
         bullets: [
-          'Use dashboards and Custody reports. Open Menu → Administration for Users, Offices, Alert time limits, QR monitor and System.',
-          'For Accounting handoffs, the Accounting clerk account does the scanning.',
-          'Open Menu (the grid at the top right) anytime for page help.',
+          'Use Home and Custody reports to see all offices. The QR monitor is in Menu, under Municipal monitoring.',
+          'Users, Offices, Alert time limits and System are in Menu, under Administration.',
+          'For Accounting folders, the Accounting clerk account does the receiving and sending.',
         ],
       );
     case 'head':
       return SfRoleTip(
         title: 'Your account: Department Head · $office',
         purpose:
-            'You monitor your office queue and delays. Office staff register folders and record physical handoffs.',
+            'You watch your office’s folders and delays. Office staff register folders and record receiving and sending.',
         bullets: [
-          'Open a folder from the queue to review its custody and history.',
-          'Scan a QR label to look up a folder. Lookup does not record a handoff.',
+          'Open a folder from the queue to see where it is and where it has been.',
+          'Scan a QR label to find a folder. Looking it up records nothing.',
           'Use Requests to ask another office for a folder or inter-office work.',
-          'History is the audit trail, not the place you move a folder.',
+          'History is the record of what happened. You do not receive or send from History.',
         ],
       );
     default:
@@ -270,7 +274,7 @@ SfRoleTip sfRoleTip({
           'Home: Receive what arrived. Send what is already on your desk.',
           'Scan when the label is in your hands. One button is ready: Receive or Send.',
           'Asking another office for a file? Use Requests. Do not register that folder.',
-          'History is the audit trail, not the place you move a folder.',
+          'History is the record of what happened. You do not receive or send from History.',
         ],
       );
   }

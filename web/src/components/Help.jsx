@@ -12,8 +12,8 @@ export function PageHelp() {
   const page = helpPageForPath(pathname)
   const guide = user?.role !== 'staff' && ['home', 'scan'].includes(page)
     ? { title: page === 'scan' ? 'How to use Scan' : 'How to use Dashboard',
-        purpose: 'Review folder custody and office activity. Office staff register folders and record physical handoffs.',
-        steps: ['Open a folder to review its current location and history.', 'Use a QR label or tracking ID to look up a folder. Lookup does not record a handoff.', 'Use Requests to ask another office for a folder or inter-office work.'] }
+        purpose: 'See where folders are and what your office has done. Office staff register folders and record when they are received or sent.',
+        steps: ['Open a folder to see where it is now and where it has been.', 'Use the QR label or the tracking ID to find a folder. Looking it up records nothing.', 'Use Requests to ask another office for a folder or inter-office work.'] }
     : HELP_PAGES[page]
   if (!guide) return null
   return <>

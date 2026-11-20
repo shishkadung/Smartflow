@@ -456,7 +456,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
         (doc['current_status'] != null || doc['current_office_id'] != null)) {
       setState(
         () => _error =
-            'Current movement unavailable. Look up the folder again before recording a handoff.',
+            'We could not check where the folder is. Look it up again before you receive or send it.',
       );
       return;
     }
@@ -473,14 +473,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     if (status == 'IN' && !actions.canIn) {
       setState(
-        () => _error = actions.blockReason ?? 'Cannot mark IN right now',
+        () => _error = actions.blockReason ?? 'You cannot receive this folder right now.',
       );
       return;
     }
 
     if (status == 'OUT' && !actions.canOut) {
       setState(
-        () => _error = actions.blockReason ?? 'Cannot mark OUT right now',
+        () => _error = actions.blockReason ?? 'You cannot send this folder right now.',
       );
       return;
     }
@@ -544,8 +544,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
       final msg =
           result['message']?.toString() ??
           (status == 'IN'
-              ? 'Marked IN · ${doc['id']}'
-              : 'Marked OUT · ${doc['id']}');
+              ? 'Received · ${doc['id']}'
+              : 'Sent · ${doc['id']}');
 
       HapticFeedback.lightImpact();
       sfShowSuccessSnack(
@@ -649,7 +649,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(48, 48),
                   textStyle: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -661,7 +661,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             const Text(
               'Camera is not available on this device. Type the ID from the folder label.',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 color: SfColors.muted,
                 height: 1.4,
               ),
@@ -741,7 +741,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       ? 'Camera paused'
                       : 'Camera ready',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: paused ? SfColors.green : SfColors.blue,
                   ),
@@ -794,7 +794,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                                           : 'Camera paused'),
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 14,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -806,7 +806,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.7),
-                                    fontSize: 12,
+                                    fontSize: 14,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
@@ -867,7 +867,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 : 'Align the folder QR inside the corners.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
               color: paused ? SfColors.ink : SfColors.blue,
               height: 1.4,
@@ -909,8 +909,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
         SfPageTitle(
           title: user.canManageAccountingOffice ? 'Folder lookup' : 'Scan',
           subtitle: user.canManageAccountingOffice
-              ? 'Review a folder by QR or tracking ID. Office staff record physical handoffs.'
-              : 'Find a folder, review its location, then record the next handoff.',
+              ? 'Look up a folder by QR or tracking ID. Office staff record receiving and sending.'
+              : 'Point the camera at the folder’s QR, or type its tracking ID.',
         ),
         const SizedBox(height: 14),
         if (doc != null)
@@ -938,7 +938,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       Text(
                         'Saved',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: SfColors.green,
                         ),
@@ -985,8 +985,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
         if (doc == null) ...[
           const SizedBox(height: 12),
           const Text(
-            'Looking up a folder does not record receipt or forwarding.',
-            style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
+            'Looking up a folder does not record receipt or sending.',
+            style: TextStyle(fontSize: 16, color: SfColors.muted, height: 1.4),
           ),
         ],
         if (doc != null && actions != null) ...[
@@ -1001,8 +1001,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
           const SizedBox(height: 10),
           SfInfoBanner(
             text: user.role == 'staff'
-                ? 'QR verified. Review the folder details before recording receipt or forwarding.'
-                : 'QR verified. View custody below; office staff record physical handoffs.',
+                ? 'QR verified. Review the folder details before recording receipt or sending.'
+                : 'QR checked. See the folder below. Office staff record receiving and sending.',
           ),
         ],
         if (_legacyPlainQr && doc != null) ...[
@@ -1017,11 +1017,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             ),
             child: const Text(
               'Legacy QR (plain ID). Reprint the secured label from Register or Print QR.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: SfColors.ink,
-                height: 1.45,
-              ),
+              style: TextStyle(fontSize: 14, color: SfColors.ink, height: 1.45),
             ),
           ),
         ],
@@ -1066,9 +1062,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         ? 'File completed work, or send this folder to the next office.'
                         : doc['can_return_to_accounting'] == true
                         ? 'The route is complete. An optional return to Accounting is available.'
-                        : 'Choose the receiving office before recording the handoff.',
+                        : 'Choose the office this folder is going to.',
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -1079,8 +1075,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     canIn: actions.canIn,
                     canOut: actions.canOut && !routeFinished,
                     outLabel: doc['can_return_to_accounting'] == true
-                        ? 'Return to Accounting (OUT)'
-                        : 'Send (OUT)',
+                        ? 'Return to Accounting'
+                        : 'Send this folder',
                     onIn: () => _movement('IN'),
                     onFile: doc['can_file'] == true ? _fileFolder : null,
                     onOut: () => _movement('OUT'),
@@ -1094,7 +1090,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               extra: {'documentId': doc['id']},
             ),
             icon: const Icon(Icons.history),
-            label: const Text('View custody history'),
+            label: const Text('View folder history'),
           ),
         ],
       ],
@@ -1125,8 +1121,8 @@ class _ScanBlockedCard extends StatelessWidget {
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
-                  'Receive (IN) / Send (OUT) disabled',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  'Receive and Send are turned off',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                 ),
               ),
             ],
@@ -1135,7 +1131,7 @@ class _ScanBlockedCard extends StatelessWidget {
           Text(
             reason,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               height: 1.45,
               color: SfColors.ink,
             ),
@@ -1143,9 +1139,9 @@ class _ScanBlockedCard extends StatelessWidget {
           if (forwarded) ...[
             const SizedBox(height: 10),
             Text(
-              'Next: the receiving office clerk signs in and Marks IN when the folder arrives.',
+              'Next: when the folder arrives, the clerk at the receiving office presses Receive.',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: SfColors.blue.withValues(alpha: 0.95),
                 height: 1.35,
@@ -1190,11 +1186,7 @@ class _CameraUnavailablePanel extends StatelessWidget {
           const Text(
             'Use the document ID field above on emulators, desktops, or devices without a camera.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: SfColors.muted,
-              height: 1.4,
-            ),
+            style: TextStyle(fontSize: 13, color: SfColors.muted, height: 1.4),
           ),
         ],
       ],
@@ -1242,7 +1234,7 @@ class _DocumentCard extends StatelessWidget {
             'Document details',
             style: TextStyle(
               fontWeight: FontWeight.w600,
-              fontSize: 14,
+              fontSize: 16,
               color: SfColors.muted,
             ),
           ),
@@ -1256,7 +1248,7 @@ class _DocumentCard extends StatelessWidget {
           const SizedBox(height: 6),
           SelectableText(
             doc['id']?.toString() ?? '',
-            style: const TextStyle(fontSize: 14, color: SfColors.muted),
+            style: const TextStyle(fontSize: 16, color: SfColors.muted),
           ),
           const SizedBox(height: 12),
           Text(
@@ -1322,7 +1314,7 @@ class _DocumentCard extends StatelessWidget {
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       height: 1.4,
                       fontWeight: FontWeight.w600,
                       color: SfColors.blue.withValues(alpha: 0.95),
@@ -1343,13 +1335,13 @@ class _DocumentCard extends StatelessWidget {
       builder: (context, constraints) {
         final label = Text(
           k,
-          style: const TextStyle(color: SfColors.muted, fontSize: 14),
+          style: const TextStyle(color: SfColors.muted, fontSize: 16),
         );
         final value = Text(
           '${v ?? '—'}',
           style: const TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: 16,
             height: 1.4,
           ),
         );
@@ -1380,7 +1372,7 @@ class _ActionButtons extends StatelessWidget {
     required this.canOut,
     required this.onIn,
     required this.onOut,
-    this.outLabel = 'Send (OUT)',
+    this.outLabel = 'Send this folder',
     this.onFile,
   });
 
@@ -1397,7 +1389,7 @@ class _ActionButtons extends StatelessWidget {
     // One primary action: whichever custody step is available.
     if (canIn && !canOut) {
       return SfPrimaryButton(
-        label: loading ? 'Recording…' : 'Receive (IN)',
+        label: loading ? 'Recording…' : 'Receive this folder',
         loading: loading,
         onPressed: loading ? null : onIn,
       );
@@ -1432,7 +1424,7 @@ class _ActionButtons extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SfPrimaryButton(
-            label: loading ? 'Recording…' : 'Receive (IN)',
+            label: loading ? 'Recording…' : 'Receive this folder',
             loading: loading,
             onPressed: loading ? null : onIn,
           ),

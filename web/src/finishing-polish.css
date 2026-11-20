@@ -6,7 +6,7 @@
 .app-shell :is(.scan-page, .register-page, .profile-page, .users-page, .offices-page, .thresholds-page) .section-title { font-weight: 650; }
 .app-shell :is(.register-page, .profile-page, .users-page, .thresholds-page) .finishing-section-lead,
 .app-shell :is(.register-page, .users-page) .finishing-panel-heading > p,
-.app-shell .register-page .finishing-form-intro > p { margin: 0; color: var(--sf-muted); font-size: 13px; line-height: 1.5; }
+.app-shell .register-page .finishing-form-intro > p { margin: 0; color: var(--sf-muted); font-size: 14px; line-height: 1.5; }
 .app-shell :is(.users-page, .register-page) :is(.finishing-panel-heading, .finishing-form-intro) { display: grid; gap: 5px; }
 .app-shell :is(.users-page, .register-page) :is(.finishing-panel-heading, .finishing-form-intro) > .section-title { margin: 0; }
 
@@ -15,22 +15,22 @@
 .app-shell .scan-page .scan-result__body { gap: 16px; }
 .app-shell .scan-page .scan-folder-heading { display: grid; gap: 5px; min-width: 0; }
 .app-shell .scan-page .scan-folder-heading > * { margin: 0; overflow-wrap: anywhere; }
-.app-shell .scan-page .scan-result__type { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.app-shell .scan-page .scan-result__type { font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 .app-shell .scan-page .scan-result__title { font-size: 22px; font-weight: 650; line-height: 1.35; }
-.app-shell .scan-page .scan-result__id { font-family: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--sf-muted); }
+.app-shell .scan-page .scan-result__id { font-family: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--sf-muted); }
 .app-shell .scan-page .scan-custody { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 0; border-block: 1px solid var(--sf-border); }
 .app-shell .scan-page .scan-custody > div { min-width: 0; }
-.app-shell .scan-page .scan-custody__label { color: var(--sf-muted); font-size: 12px; }
+.app-shell .scan-page .scan-custody__label { color: var(--sf-muted); font-size: 14px; }
 .app-shell .scan-page .scan-result__route { margin: 4px 0 0; padding: 0; border-radius: 0; background: transparent; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .app-shell .scan-page .scan-result__status { margin: 0; }
 .app-shell .scan-page .scan-result__status .status-pill { white-space: normal; }
-.app-shell .scan-page .scan-deadline { color: var(--sf-muted); font-size: 13px; line-height: 1.5; }
+.app-shell .scan-page .scan-deadline { color: var(--sf-muted); font-size: 14px; line-height: 1.5; }
 .app-shell .scan-page .scan-deadline.is-overdue { color: var(--sf-red); font-weight: 600; }
 .app-shell .scan-page .scan-next-heading { display: grid; gap: 5px; }
 .app-shell .scan-page .scan-next-heading > * { margin: 0; }
-.app-shell .scan-page .scan-next-heading > p { font-size: 13px; line-height: 1.5; }
+.app-shell .scan-page .scan-next-heading > p { font-size: 14px; line-height: 1.5; }
 .app-shell .scan-page .scan-folder-details { padding-block: 12px; border-block: 1px solid var(--sf-border); }
-.app-shell .scan-page .scan-folder-details > summary { min-height: 24px; color: var(--sf-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.app-shell .scan-page .scan-folder-details > summary { min-height: 24px; color: var(--sf-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
 .app-shell .scan-page .scan-folder-details[open] > summary { margin-bottom: 14px; }
 .app-shell .scan-page .scan-folder-details .document-meta { margin: 0 0 16px; }
 .app-shell .scan-page .scan-folder-details .folder-contents-summary { margin: 0; }
@@ -42,19 +42,19 @@
 .app-shell .register-page .finishing-form-section > legend { float: left; width: 100%; margin: 0; padding: 0; color: var(--sf-ink); font-size: 15px; font-weight: 650; }
 .app-shell .register-page .finishing-form-section .form-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .app-shell .register-page .register-office-context { display: grid; gap: 6px; padding: 0; }
-.app-shell .register-page .register-office-context > span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 400; }
+.app-shell .register-page .register-office-context > span { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
 .app-shell .register-page .register-office-context > strong { min-width: 0; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .app-shell .register-page .folder-contents { margin: 0; padding: 18px 0; border: 0; border-block: 1px solid var(--sf-border); }
 .app-shell .register-page .folder-contents > legend { float: left; width: 100%; padding: 0 0 10px; font-size: 15px; font-weight: 650; }
-.app-shell .register-page .folder-contents > p { clear: both; margin: 0 0 14px; font-size: 13px; line-height: 1.5; }
+.app-shell .register-page .folder-contents > p { clear: both; margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
 .app-shell .register-page .folder-contents .folder-item { margin: 0 0 14px; padding: 14px; background: #f7f9fc; border-color: var(--sf-border); border-radius: 8px; }
-.app-shell .register-page .folder-contents .document-confirm { margin-top: 14px; font-size: 13px; line-height: 1.5; }
+.app-shell .register-page .folder-contents .document-confirm { margin-top: 14px; font-size: 14px; line-height: 1.5; }
 .app-shell .register-page .register-submit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
 .app-shell .register-page .register-submit-actions > :is(button, a) { width: auto; }
 .app-shell .register-page .register-guidance-panel { text-align: left; }
-.app-shell .register-page .register-guidance-list { display: grid; gap: 14px; margin: 18px 0; padding-left: 20px; color: var(--sf-muted); font-size: 13px; line-height: 1.55; }
+.app-shell .register-page .register-guidance-list { display: grid; gap: 14px; margin: 18px 0; padding-left: 20px; color: var(--sf-muted); font-size: 14px; line-height: 1.55; }
 .app-shell .register-page .register-guidance-list li { padding-left: 3px; }
-.app-shell .register-page .register-guidance-note { margin: 0 0 14px; padding-top: 16px; border-top: 1px solid var(--sf-border); color: var(--sf-ink); font-size: 13px; line-height: 1.5; }
+.app-shell .register-page .register-guidance-note { margin: 0 0 14px; padding-top: 16px; border-top: 1px solid var(--sf-border); color: var(--sf-ink); font-size: 14px; line-height: 1.5; }
 .app-shell .register-page .register-qr--ready { display: grid; gap: 14px; }
 .app-shell .register-page .register-qr--ready > * { margin-block: 0; }
 .app-shell .register-page .register-qr--ready .qr-box { margin: 0; }
@@ -64,7 +64,7 @@
 /* Account identity, editable details and security actions have separate groups. */
 .app-shell .profile-page .profile-hero--rich { padding: 22px 20px; border-bottom: 1px solid var(--sf-border); }
 .app-shell .profile-page .profile-hero__copy h2 { font-size: 22px; font-weight: 650; line-height: 1.35; }
-.app-shell .profile-page .profile-hero__role { font-size: 13px; font-weight: 400; line-height: 1.5; }
+.app-shell .profile-page .profile-hero__role { font-size: 14px; font-weight: 400; line-height: 1.5; }
 .app-shell .profile-page .profile-overview { margin-top: 20px; }
 .app-shell .profile-page .profile-stats { border-width: 1px 0; border-radius: 0; }
 .app-shell .profile-page .profile-stats > .stat { text-align: left; }
@@ -73,12 +73,12 @@
 .app-shell .profile-page .profile-goto-security { margin-top: 20px; }
 .app-shell .profile-page .profile-goto-security__copy { display: grid; gap: 3px; min-width: 0; text-align: left; }
 .app-shell .profile-page .profile-goto-security__copy strong { font-size: 14px; font-weight: 600; }
-.app-shell .profile-page .profile-goto-security__copy > span { color: var(--sf-muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.app-shell .profile-page .profile-goto-security__copy > span { color: var(--sf-muted); font-size: 14px; font-weight: 400; line-height: 1.5; }
 .app-shell .profile-page .profile-layout--security { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); align-items: start; gap: 22px; }
 .app-shell .profile-page .profile-security-stack { height: auto; }
 .app-shell .profile-page .profile-layout--security .profile-edit-card { height: auto; display: grid; gap: 16px; }
 .app-shell .profile-page .profile-readonly { padding: 16px 0 0; margin: 0; background: transparent; border: 0; border-top: 1px solid var(--sf-border); border-radius: 0; }
-.app-shell .profile-page .finishing-assignment-title { margin: 0 0 12px; font-size: 13px; font-weight: 650; }
+.app-shell .profile-page .finishing-assignment-title { margin: 0 0 12px; font-size: 14px; font-weight: 650; }
 .app-shell .profile-page .profile-kv__row { align-items: start; gap: 10px; }
 .app-shell .profile-page .profile-session-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .app-shell .profile-page .profile-session .profile-actions { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sf-border); }
@@ -90,7 +90,7 @@
 .app-shell .users-page .admin-signups { gap: 16px; }
 .app-shell .users-page .pending-card { border: 0; border-top: 1px solid var(--sf-border); border-radius: 0; background: transparent; padding: 16px 0 0; gap: 8px; }
 .app-shell .users-page .pending-card > strong { font-size: 15px; font-weight: 600; line-height: 1.4; }
-.app-shell .users-page .pending-card > .muted { font-size: 12px; line-height: 1.5; }
+.app-shell .users-page .pending-card > .muted { font-size: 14px; line-height: 1.5; }
 .app-shell .users-page .pending-card .request-card__actions { margin-top: 6px; }
 .app-shell .users-page .pending-card .request-card__actions > button { min-width: 100px; flex: 1 1 100px; }
 .app-shell .users-page .pending-card .btn-danger { background: #fff; color: var(--sf-red); border-color: #e1bebe; }
@@ -101,9 +101,9 @@
 .app-shell .offices-page .admin-office-row:last-child { border-bottom: 0; }
 .app-shell .offices-page .admin-office-row__body { gap: 12px; min-width: 0; }
 .app-shell .offices-page .admin-office-row__body > h3 { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.4; }
-.app-shell .offices-page .admin-office-row__body > p { margin: 0; font-size: 13px; }
+.app-shell .offices-page .admin-office-row__body > p { margin: 0; font-size: 14px; }
 .app-shell .offices-page .office-rule-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.app-shell .offices-page .office-rule-list li { display: grid; gap: 3px; font-size: 12px; line-height: 1.5; }
+.app-shell .offices-page .office-rule-list li { display: grid; gap: 3px; font-size: 14px; line-height: 1.5; }
 .app-shell .offices-page .office-rule-list strong { color: var(--sf-ink); font-weight: 600; }
 .app-shell .offices-page .office-rule-list span { color: var(--sf-muted); }
 .app-shell .thresholds-page .clarity-panel-heading { align-items: start; }
@@ -138,7 +138,7 @@
 }
 
 /* Staff Dashboard: Send and Receive look like the buttons they lead to; Incoming comes first and is highlighted only while something is arriving. */
-.app-shell .home-dashboard.desk-workspace .work-card__verb { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 88px; padding: 0 16px; border: 1px solid var(--sf-border-strong); border-radius: 8px; background: #fff; color: var(--sf-navy, #0b1f3a); font-size: 13px; font-weight: 600; }
+.app-shell .home-dashboard.desk-workspace .work-card__verb { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 88px; padding: 0 16px; border: 1px solid var(--sf-border-strong); border-radius: 8px; background: #fff; color: var(--sf-navy, #0b1f3a); font-size: 14px; font-weight: 600; }
 .app-shell .home-dashboard.desk-workspace .work-card__verb::after { content: none; }
 .app-shell .home-dashboard.desk-workspace .work-card:hover .work-card__verb { background: #f1f5f9; }
 .app-shell .home-dashboard.desk-workspace .work-card--warn .work-card__verb { border-color: var(--sf-navy, #0b1f3a); background: var(--sf-navy, #0b1f3a); color: #fff; }
@@ -177,8 +177,8 @@
 
 /* Head Analytics: one summary line above the percentages; Slow documents rows show their hours and that they open the folder. */
 .app-shell .analytics-summary { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin: 0; font-size: 14px; }
-.app-shell .analytics-summary > .muted { font-size: 13px; }
-.app-shell .analytics-slow__hours { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #fdecec; color: #991b1b; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.app-shell .analytics-summary > .muted { font-size: 14px; }
+.app-shell .analytics-slow__hours { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #fdecec; color: #991b1b; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .app-shell .analytics-slow__chevron { color: var(--sf-blue); font-size: 20px; line-height: 1; }
 
 /* Head Dashboard: the Overdue figure becomes a link to the Documents Overdue view when there is something overdue. */
@@ -195,18 +195,18 @@
 
 /* Office rules share numeric columns; each office has one identity and action. */
 .app-shell .admin-office-table-wrap { padding: 0 18px; }
-.app-shell .admin-office-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.app-shell .admin-office-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
 .app-shell .admin-office-table col:nth-child(1) { width: 27%; }
 .app-shell .admin-office-table col:nth-child(2) { width: 26%; }
 .app-shell .admin-office-table col:nth-child(3) { width: 13%; }
 .app-shell .admin-office-table col:nth-child(4) { width: 17%; }
 .app-shell .admin-office-table col:nth-child(5) { width: 17%; }
-.app-shell .admin-office-table thead th { padding: 14px 8px; vertical-align: bottom; text-align: left; color: var(--sf-muted); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--sf-border); }
+.app-shell .admin-office-table thead th { padding: 14px 8px; vertical-align: bottom; text-align: left; color: var(--sf-muted); font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--sf-border); }
 .app-shell .admin-office-table thead th > span:not(.sr-only) { display: block; font-weight: 400; }
 .app-shell .admin-office-table tbody + tbody { border-top: 1px solid var(--sf-border); }
 .app-shell .admin-office-table tbody :is(th, td) { padding: 13px 8px; vertical-align: middle; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
 .app-shell .admin-office-table__name { display: block; font-size: 15px; font-weight: 650; }
-.app-shell .admin-office-table__code { display: block; margin-top: 3px; color: var(--sf-muted); font-size: 12px; }
+.app-shell .admin-office-table__code { display: block; margin-top: 3px; color: var(--sf-muted); font-size: 14px; }
 .app-shell .admin-office-table :is(.admin-office-table__number-heading, .admin-office-table__number) { text-align: right; }
 .app-shell .admin-office-table tbody .admin-office-table__number { font-variant-numeric: tabular-nums; font-weight: 600; }
 .app-shell .admin-office-table__mobile-label { display: none; }
@@ -226,7 +226,7 @@
   .app-shell .admin-office-table .admin-office-table__office .admin-office-table__name { display: inline; }
   .app-shell .admin-office-table__type { margin-top: 5px; }
   .app-shell .admin-office-table tbody .admin-office-table__number { text-align: left; }
-  .app-shell .admin-office-table__mobile-label { display: block; color: var(--sf-muted); font-size: 12px; font-weight: 400; }
+  .app-shell .admin-office-table__mobile-label { display: block; color: var(--sf-muted); font-size: 14px; font-weight: 400; }
   .app-shell .admin-office-table tbody td.admin-office-table__action { order: 1; text-align: left; }
   .app-shell .admin-office-table td.admin-office-table__action a { min-height: 44px; }
 }

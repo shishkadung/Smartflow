@@ -83,7 +83,7 @@ try {
         [0 => ['pipe', 'r'], 1 => ['file', $serverLog, 'a'], 2 => ['file', $serverLog, 'a']], $smtpPipes);
     if (!is_resource($smtpStub)) throw new RuntimeException('SMTP stub could not start');
     fclose($smtpPipes[0]);
-    $environment = array_merge(getenv(), ['DB_HOST' => $host, 'DB_NAME' => $testDatabase,
+    $environment = array_merge(getenv(), ['RATE_LIMIT_PER_MINUTE' => '100000', 'RATE_LIMIT_READ_PER_MINUTE' => '100000', 'DB_HOST' => $host, 'DB_NAME' => $testDatabase,
         'DB_USER' => $dbUser, 'DB_PASS' => $dbPass, 'APP_ENV' => 'development', 'APP_TIMEZONE' => 'Asia/Manila',
         'ALLOW_DEV_TOOLS' => 'true', 'MAILTRAP_API_TOKEN' => 'synthetic-mail-token-never-real',
         'MAILTRAP_API_URL' => "http://$mailAddress/api/send/12345", 'MAIL_FROM_ADDRESS' => 'sender@verified.example',
@@ -160,7 +160,12 @@ try {
     [$http, $dv] = register('eng', 1, 'Disbursement Voucher');
     $dvDoc = $dv['document']['id'];
     check(linkRequest('bud', requestFixture(), $dvDoc)[0] === 400, 'folder category must match request');
-    [$http, $outside] = register('acc', 4, 'Approved Budget');
+    [$http, $refused] = register('acc', 4, 'Approved Budget');
+    check($http === 400 && str_contains((string)($refused['message'] ?? ''), 'The Budget Office registers the Approved Budget'),
+        'Accounting cannot register an Approved Budget (Budget originates it, Accounting receives it)');
+    // Accounting can no longer register an Approved Budget; model a legacy Accounting-origin folder.
+    [$http, $outside] = register('acc', 4, 'Disbursement Voucher');
+    $pdo->prepare('UPDATE documents SET type = ? WHERE id = ?')->execute(['Approved Budget', $outside['document']['id']]);
     check(linkRequest('bud', requestFixture(), $outside['document']['id'])[0] === 403, 'unrelated office folder cannot be linked');
 
     foreach ([[requestFixture(), 'eng', 1, 'Disbursement Voucher', 403],
@@ -356,6 +361,16 @@ try {
     $returnNotes = array_filter($history['movements'], static fn(array $step): bool => str_contains((string)$step['remarks'],
         'Returned to Engineering Office (ENG): Missing ObR attachment'));
     check($http === 200 && count($returnNotes) === 1, 'workflow correction reason remains in custody history');
+    [$http, $trail] = api("documents-audit-trail.php?id=$workflowId", $tokens['admin']);
+    $handoffs = array_values(array_filter($trail['events'] ?? [], static fn(array $e): bool => $e['kind'] === 'handoff'));
+    $sorted = array_column($trail['events'] ?? [], 'at');
+    $ordered = $sorted; sort($ordered);
+    check($http === 200 && count($handoffs) === count($history['movements']), 'audit trail lists every handoff');
+    check($sorted === $ordered && !array_filter($handoffs, static fn(array $e): bool => ($e['person'] ?? '') === '' || ($e['office_code'] ?? '') === ''), 'audit trail is in time order and names person and office');
+    [$http] = api('documents-audit-trail.php?id=NO-SUCH-DOC', $tokens['admin']);
+    check($http === 404, 'audit trail rejects an unknown folder');
+    [$http] = api("documents-audit-trail.php?id=$workflowId&format=xml", $tokens['admin']);
+    check($http === 400, 'audit trail rejects an unknown format');
 
     foreach ([['eng', 1, 'OUT', 3], ['bud', 3, 'IN', null], ['bud', 3, 'OUT', 4], ['acc', 4, 'IN', null],
         ['acc', 4, 'OUT', 5], ['tre', 5, 'IN', null], ['tre', 5, 'OUT', 6], ['may', 6, 'IN', null],
@@ -447,7 +462,8 @@ try {
         && $unmatchedAnalytics['stats']['delayed_count'] === $beforeUnmatched['stats']['delayed_count'],
         'filing closes only the final visit and preserves earlier unmatched evidence');
 
-    // Fixed routes still complete at the terminal receipt; earlier slow visits remain slow.
+    // Fixed routes still complete at the terminal receipt; earlier slow visits remain slow. The 2001 Approved Budget sample was
+    // received at Accounting before SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF, so it keeps the earlier rule and needs no filing.
     foreach ([
         ['DOC-2001-000001', 'Disbursement Voucher', 5, [[6, 'IN', '01 00:00:00'], [6, 'OUT', '01 01:00:00'], [5, 'IN', '01 02:00:00']]],
         ['DOC-2001-000002', 'Approved Budget', 4, [[3, 'IN', '01 00:00:00'], [3, 'OUT', '01 01:00:00'], [4, 'IN', '01 02:00:00']]],
@@ -473,7 +489,7 @@ try {
     [$http, $budgetAnalytics] = api('head-analytics.php?office_id=4&month=2001-02', $tokens['admin']);
     check($http === 200 && $budgetAnalytics['stats']['processed'] === 1 && $budgetAnalytics['stats']['on_time_count'] === 1
         && $budgetAnalytics['stats']['delayed_count'] === 0 && $budgetAnalytics['stats']['unforwarded_count'] === 0,
-        'Approved Budget terminal Accounting receipt remains on time without explicit filing');
+        'Approved Budget received at Accounting before the rule change remains on time without explicit filing');
 
     require_once __DIR__ . '/request-consistency-cases.php';
     smartflow_test_request_consistency($pdo, $tokens);
@@ -493,6 +509,12 @@ try {
     smartflow_test_final_flow($pdo);
     require_once __DIR__ . '/collection-receipt-cases.php';
     smartflow_test_collection_receipts($pdo, $tokens);
+    require_once __DIR__ . '/workflow-analytics-cases.php';
+    smartflow_test_workflow_analytics($pdo, $tokens);
+    require_once __DIR__ . '/qr-monitor-cases.php';
+    smartflow_test_qr_monitor($pdo, $tokens);
+    require_once __DIR__ . '/delay-reason-cases.php';
+    smartflow_test_delay_reasons($pdo, $tokens);
     require_once __DIR__ . '/dev-security-cases.php';
     smartflow_test_dev_security($pdo);
     require_once __DIR__ . '/threshold-continuation-cases.php';
@@ -503,6 +525,8 @@ try {
     smartflow_test_email_channel($pdo, $tokens);
     require_once __DIR__ . '/smtp-channel-cases.php';
     smartflow_test_smtp_channel($pdo, $tokens);
+    require_once __DIR__ . '/mfa-login-cases.php';
+    smartflow_test_mfa_login($pdo);
     require_once __DIR__ . '/admin-reset-cases.php';
     smartflow_test_admin_reset($pdo, $tokens);
     require_once __DIR__ . '/admin-email-cases.php';

@@ -142,7 +142,7 @@ Future<void> showSfAccountMenu(BuildContext context) {
                                     Text(
                                       roleLine,
                                       style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         color: SfColors.muted,
                                       ),
                                     ),
@@ -227,7 +227,7 @@ Future<void> showSfAccountMenu(BuildContext context) {
                       'Municipality of Urbiztondo · SmartFlow',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 13,
                         color: SfColors.muted.withValues(alpha: 0.85),
                       ),
                     ),
@@ -264,7 +264,7 @@ class _AccountMenuTile extends StatelessWidget {
         label,
         style: TextStyle(
           fontWeight: FontWeight.w700,
-          fontSize: 14,
+          fontSize: 16,
           color: color,
         ),
       ),

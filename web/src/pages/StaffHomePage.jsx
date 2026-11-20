@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { LifeSkeleton, Overview, WorkCard } from '../components/ui.jsx'
-import { HomeActivity, HomeMetrics, HomeTaskLinks, HomeUpdated } from '../components/HomeWorkspace.jsx'
+import { HomeActions, HomeActivity, HomeMetrics, HomeTaskLinks, HomeUpdated } from '../components/HomeWorkspace.jsx'
 import { SfIcon } from '../icons.jsx'
 
 export default function StaffHomePage() {
@@ -109,13 +109,19 @@ export default function StaffHomePage() {
         { label: 'Sent', value: sent, detail: 'Today' },
         { label: 'On desk', value: active, detail: 'Right now' },
       ]} /> : null}
-      <HomeTaskLinks registration />
+      <HomeActions
+        incoming={data ? incoming.length : null}
+        onDesk={data ? onDesk.length : null}
+        incomingId={!stale && incoming.length === 1 ? incoming[0].document_id : null}
+        onDeskId={!stale && onDesk.length === 1 ? onDesk[0].document_id : null}
+      />
+      <HomeTaskLinks />
 
       <div className={`workspace-queues${arriving ? " workspace-queues--arriving" : ""}`}>
         {arriving ? incomingPanel : deskPanel}
         {arriving ? deskPanel : incomingPanel}
       </div>
-      {data ? <HomeActivity title="Today's activity" caption="Latest scans at your office (newest first)" rows={data.recent_movements} named onOpen={(id) => navigate(`/documents?id=${encodeURIComponent(id)}`)} /> : null}
+      {data ? <HomeActivity title="Today's activity" caption="Latest activity at your office, newest first" rows={data.recent_movements} named onOpen={(id) => navigate(`/documents?id=${encodeURIComponent(id)}`)} /> : null}
       {data ? <HomeUpdated at={updated} failed={Boolean(error)} /> : null}
     </div>
   )

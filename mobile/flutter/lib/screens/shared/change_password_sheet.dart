@@ -155,7 +155,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
                   const Text(
                     'Changing your password signs out all devices. Sign in again with your new password.',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -241,7 +241,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
   Widget _label(String text) => Text(
     text,
     style: const TextStyle(
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: FontWeight.w600,
       color: SfColors.muted,
     ),

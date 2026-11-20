@@ -83,7 +83,7 @@ function smartflow_check_movement(
 ): ?array {
     if ($user['role'] !== 'staff') {
         return [
-            'message' => 'Only office staff can record physical handoffs. Heads and administrators can look up and monitor folders.',
+            'message' => 'Only office staff can receive or send folders. Heads and administrators can look up and watch folders.',
             'scan_error' => 'role_forbidden',
             'http' => 403,
         ];
@@ -91,8 +91,8 @@ function smartflow_check_movement(
 
     if ($officeId !== $user['office_id']) {
         return [
-            'message' => 'You can only record movements for your assigned office ('
-                . $user['office_code'] . ')',
+            'message' => 'You can only receive or send folders for your own office ('
+                . $user['office_code'] . ').',
             'scan_error' => 'wrong_office',
             'http' => 403,
         ];
@@ -106,22 +106,22 @@ function smartflow_check_movement(
         }
         if ($last['status'] === 'IN' && $last['office_id'] === $officeId) {
             return [
-                'message' => 'Already marked IN at your office. Mark OUT when you forward this document.',
+                'message' => 'This folder is already received at your office. Press Send when you pass it to another office.',
                 'scan_error' => 'already_in_here',
                 'http' => 409,
             ];
         }
         if ($last['status'] === 'OUT' && $last['office_id'] === $officeId) {
             return [
-                'message' => 'Already marked OUT from your office. The receiving office confirms actual receipt. If the recorded destination is wrong, use Correct recorded destination before receipt.',
+                'message' => 'You already sent this folder. The receiving office will press Receive when it arrives. If you chose the wrong office, use Correct recorded destination before it is received.',
                 'scan_error' => 'already_out_here',
                 'http' => 409,
             ];
         }
         if ($last['status'] === 'IN' && $last['office_id'] !== $officeId) {
             return [
-                'message' => 'Document is still IN at ' . $last['office_name']
-                    . '. That office must mark OUT before you can receive it here.',
+                'message' => 'This folder is still at ' . $last['office_name']
+                    . '. That office must send it first before you can receive it.',
                 'scan_error' => 'still_at_other_office',
                 'http' => 409,
             ];
@@ -135,7 +135,7 @@ function smartflow_check_movement(
                 );
                 return [
                     'message' => 'This folder was sent to ' . $destLabel
-                        . '. Only that office can mark IN. If this destination was recorded incorrectly, ask the sending office to correct it before actual receipt.',
+                        . '. Only that office can receive it. If the wrong office was chosen, ask the sending office to correct it before it is received.',
                     'scan_error' => 'wrong_receiver',
                     'http' => 409,
                 ];
@@ -148,17 +148,17 @@ function smartflow_check_movement(
     if ($status === 'OUT') {
         if ($last === null) {
             return [
-                'message' => 'Mark IN first when the physical document arrives at your office.',
+                'message' => 'Receive the folder first when it arrives at your office.',
                 'scan_error' => 'out_without_in',
                 'http' => 409,
             ];
         }
         if ($last['status'] !== 'IN' || $last['office_id'] !== $officeId) {
             $where = $last['status'] === 'IN'
-                ? 'IN at ' . $last['office_name']
-                : 'OUT (last scan)';
+                ? 'received at ' . $last['office_name']
+                : 'sent to another office';
             return [
-                'message' => 'Cannot mark OUT — document is not currently IN at your office (last: '
+                'message' => 'You cannot send this folder because it is not at your office (last recorded: '
                     . $where . ').',
                 'scan_error' => 'not_in_at_office',
                 'http' => 409,

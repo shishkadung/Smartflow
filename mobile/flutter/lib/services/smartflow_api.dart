@@ -3,6 +3,18 @@ import 'api_client.dart';
 import 'movement_recovery.dart';
 import 'creation_recovery.dart';
 
+/// Second sign-in step: a 6-digit code emailed to head and administrator accounts.
+class MfaChallenge {
+  const MfaChallenge({
+    required this.challengeId,
+    required this.emailHint,
+    required this.expiresIn,
+  });
+  final String challengeId;
+  final String emailHint;
+  final int expiresIn;
+}
+
 class SmartflowApi {
   SmartflowApi(this._client, {String? movementScope})
     : _recovery = movementScope == null
@@ -57,7 +69,8 @@ class SmartflowApi {
     await _client.post('auth-logout.php');
   }
 
-  Future<({String token, AppUser user})> login(
+  /// Either a session (token + user) or, when an emailed code is required, a challenge.
+  Future<({String? token, AppUser? user, MfaChallenge? challenge})> login(
     String username,
     String password,
   ) async {
@@ -66,9 +79,37 @@ class SmartflowApi {
       body: {'username': username, 'password': password},
       auth: false,
     );
+    return _loginResult(data);
+  }
+
+  Future<({String? token, AppUser? user, MfaChallenge? challenge})>
+  verifyLoginCode(String challengeId, String code) async {
+    final data = await _client.post(
+      'auth-login-verify.php',
+      body: {'challenge_id': challengeId, 'code': code},
+      auth: false,
+    );
+    return _loginResult(data);
+  }
+
+  ({String? token, AppUser? user, MfaChallenge? challenge}) _loginResult(
+    Map<String, dynamic> data,
+  ) {
+    if (data['mfa_required'] == true) {
+      return (
+        token: null,
+        user: null,
+        challenge: MfaChallenge(
+          challengeId: data['challenge_id'] as String,
+          emailHint: (data['email_hint'] as String?) ?? '',
+          expiresIn: (data['expires_in'] as num?)?.toInt() ?? 600,
+        ),
+      );
+    }
     return (
       token: data['token'] as String,
       user: AppUser.fromJson(data['user'] as Map<String, dynamic>),
+      challenge: null,
     );
   }
 
@@ -169,6 +210,11 @@ class SmartflowApi {
   /// Administrators only: how fast each office forwards folders over the last [months] months (3 to 12).
   Future<Map<String, dynamic>> departmentPerformance({int months = 6}) =>
       _client.get('department-performance.php', query: {'months': '$months'});
+
+  /// Administrators only: refused scans and declined requests, office workload, waiting time, the document types that
+  /// ran late and the delay reasons staff recorded, for one calendar [month] (`YYYY-MM`, no later than this month).
+  Future<Map<String, dynamic>> workflowAnalytics(String month) =>
+      _client.get('workflow-analytics.php', query: {'month': month});
 
   Future<String> reportExport(Map<String, String> query, String format) =>
       _client.getText(
@@ -318,6 +364,10 @@ class SmartflowApi {
   ) => _recovery != null
       ? _recovery.record(body, destinationCorrection: true)
       : _client.post('movements-correct-destination.php', body: body);
+
+  /// Records why a folder is delayed. It records no custody event, so a failed attempt is never retried automatically.
+  Future<Map<String, dynamic>> recordDelayReason(Map<String, dynamic> body) =>
+      _client.post('delay-reasons-save.php', body: body);
 
   Future<Map<String, dynamic>> fileDocument(
     String documentId, {

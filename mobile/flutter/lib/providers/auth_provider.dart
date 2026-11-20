@@ -149,19 +149,58 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Set after a correct password when this account must also enter an emailed code.
+  MfaChallenge? pendingChallenge;
+
+  /// Returns true once a session is installed. When it returns false and
+  /// [pendingChallenge] is set, the caller shows the code step.
   Future<bool> login(String username, String password, {int? attempt}) async {
     final ownedAttempt = attempt ?? beginLoginAttempt();
+    pendingChallenge = null;
+    return _signIn(
+      ownedAttempt,
+      () => SmartflowApi(
+        ApiClient(client: _httpClient),
+      ).login(username, password),
+    );
+  }
+
+  Future<bool> verifyLoginCode(String code, {int? attempt}) async {
+    final challenge = pendingChallenge;
+    if (challenge == null) return false;
+    final ownedAttempt = attempt ?? beginLoginAttempt();
+    final installed = await _signIn(
+      ownedAttempt,
+      () => SmartflowApi(
+        ApiClient(client: _httpClient),
+      ).verifyLoginCode(challenge.challengeId, code),
+    );
+    if (installed) pendingChallenge = null;
+    return installed;
+  }
+
+  void cancelPendingChallenge() => pendingChallenge = null;
+
+  Future<bool> _signIn(
+    int ownedAttempt,
+    Future<({String? token, AppUser? user, MfaChallenge? challenge})> Function()
+    request,
+  ) async {
     bool ownsAttempt() => !_disposed && _loginAttempt == ownedAttempt;
     if (!ownsAttempt()) return false;
-    final client = ApiClient(client: _httpClient);
-    late final ({String token, AppUser user}) result;
+    late final ({String? token, AppUser? user, MfaChallenge? challenge}) reply;
     try {
-      result = await SmartflowApi(client).login(username, password);
+      reply = await request();
     } catch (_) {
       if (!ownsAttempt()) return false;
       rethrow;
     }
     if (!ownsAttempt()) return false;
+    if (reply.challenge != null) {
+      pendingChallenge = reply.challenge;
+      return false;
+    }
+    final result = (token: reply.token!, user: reply.user!);
     var installed = false;
     final write = _sessionWrites.then((_) async {
       final prefs = await SharedPreferences.getInstance();

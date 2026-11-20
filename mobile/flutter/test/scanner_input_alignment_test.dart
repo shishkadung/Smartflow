@@ -216,6 +216,18 @@ void main() {
     await camera.frames.close();
   });
 
+  testWidgets('the first Scan line says sending, not forwarding', (
+    tester,
+  ) async {
+    await _mount(tester, _InputAuth(_InputApi()));
+    expect(
+      find.text('Looking up a folder does not record receipt or sending.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('forwarding'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'gallery owns picker, decoding and detail lookup against retired camera and input callbacks',
     (tester) async {
@@ -579,11 +591,11 @@ void main() {
             );
             if (!returnAllowed) {
               expect(find.textContaining('They must mark OUT'), findsNothing);
-              expect(find.text('Receive (IN)'), findsNothing);
-              expect(find.text('Send (OUT)'), findsNothing);
+              expect(find.text('Receive this folder'), findsNothing);
+              expect(find.text('Send this folder'), findsNothing);
             }
             expect(
-              find.text('Return to Accounting (OUT)'),
+              find.text('Return to Accounting'),
               role == 'staff' && returnAllowed && heldHere
                   ? findsOneWidget
                   : findsNothing,

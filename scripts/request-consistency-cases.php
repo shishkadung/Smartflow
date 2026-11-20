@@ -53,7 +53,9 @@ function smartflow_test_request_consistency(PDO $pdo, array $tokens): void
     [$http, $other] = register('bud', 3, 'Others: Request consistency');
     check($http === 201, 'request consistency other-category evidence fixture registers');
     $otherId = $other['document']['id'];
-    [$http, $outside] = register('acc', 4, 'Approved Budget');
+    // Accounting can no longer register an Approved Budget; model a legacy Accounting-origin folder.
+    [$http, $outside] = register('acc', 4, 'Disbursement Voucher');
+    $pdo->prepare('UPDATE documents SET type = ? WHERE id = ?')->execute(['Approved Budget', $outside['document']['id']]);
     check($http === 201, 'request consistency unrelated-office evidence fixture registers');
 
     $wrongCategory = requestFixture();

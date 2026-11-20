@@ -22,6 +22,7 @@ function smartflow_test_final_flow(PDO $pdo): void
     }
     smartflow_test_named_others($pdo, $tokens, $actors);
     smartflow_test_pull_contract($pdo, $tokens, $actors);
+    smartflow_test_approved_budget_cutoff($pdo, $tokens, $actors);
 }
 
 function smartflow_test_named_others(PDO $pdo, array $tokens, array $actors): void
@@ -38,10 +39,14 @@ function smartflow_test_named_others(PDO $pdo, array $tokens, array $actors): vo
             && smartflow_suggest_forward_destination($type, 'TRE', [])['code'] === 'MAY',
             "financial DV control $type keeps its existing route");
     }
+    $treasuryHint = smartflow_suggest_forward_destination('Disbursement Voucher', 'TRE', []);
+    check(($treasuryHint['reason'] ?? '') === 'Treasury sends the DV to the Office of the Mayor for signature.', 'the Treasury hint for a DV says sends, in plain words, not forwards');
     foreach (['Approved Budget', 'Historical approved budget', 'budget'] as $type) {
-        check(smartflow_type_has_fixed_route($type)
-            && smartflow_suggest_forward_destination($type, 'BUD', [])['code'] === 'ACC',
-            "financial Budget control $type keeps its existing route");
+        // Accountant (4b): Approved Budget has no order; it is filed explicitly, with no suggested office.
+        check(smartflow_type_is_approved_budget($type) === ($type !== 'budget') && !smartflow_type_has_fixed_route($type)
+            && smartflow_suggest_forward_destination($type, 'BUD', []) === null
+            && smartflow_suggest_forward_destination($type, 'ACC', ['BUD']) === null,
+            "Approved Budget control $type has no fixed route or suggested office");
     }
     $othersIds = [];
     foreach ([['Others: Voucher copies', 'may', 6, 'tre', 5],
@@ -91,15 +96,16 @@ function smartflow_test_named_others(PDO $pdo, array $tokens, array $actors): vo
     $insertMove = $pdo->prepare('INSERT INTO movements (document_id,office_id,status,user_id,scanned_at)
         VALUES (?, ?, "IN", ?, DATE_ADD(NOW(), INTERVAL ? SECOND))');
     foreach ([['Voucher', [6, 5], true], ['Historical disbursement', [6, 5], true],
-        ['Historical approved budget', [3, 4], true], ['budget', [3, 4], false]] as [$type, $offices, $complete]) {
+        ['Historical approved budget', [3, 4], false], ['budget', [3, 4], false]] as [$type, $offices, $complete]) {
         $id = 'LEGACY-' . bin2hex(random_bytes(8)); $legacyIds[] = $id;
         $insertDoc->execute([$id, 'Financial legacy control', $type, $actors['eng']]);
         foreach ([1, ...$offices] as $index => $office) $insertMove->execute([$id, $office, $actors['eng'], $index - 10]);
         $latest = (int)$pdo->lastInsertId();
-        check(smartflow_document_trail_complete($pdo, $id) === $complete, "$type keeps its legacy SQL completion behavior");
+        check(smartflow_document_trail_complete($pdo, $id) === $complete, "$type has the expected SQL completion behavior");
+        $isBudgetType = str_contains(strtolower($type), 'budget');
         check(api('documents-file.php', $tokens[$offices[1] === 4 ? 'acc' : 'tre'],
-            ['document_id' => $id, 'expected_movement_id' => $latest])[0] === 409,
-            "$type still rejects explicit filing for a financial route");
+            ['document_id' => $id, 'expected_movement_id' => $latest])[0] === ($isBudgetType ? 200 : 409),
+            $isBudgetType ? "$type is filed explicitly by its holder" : "$type still rejects explicit filing for a financial route");
     }
     foreach ([["\tOthers: Voucher copies", [6, 5]], ["\n Others: Approved budget references", [3, 4]],
         [" \r\nOtHeRs: Disbursement notes", [6, 5]]] as $index => [$type, $offices]) {
@@ -227,4 +233,55 @@ function smartflow_test_pull_contract(PDO $pdo, array $tokens, array $actors): v
     check($http === 201 && $replayed === $historicalResponse
         && $pdo->query('SELECT document_category FROM document_requests WHERE id=' . $historicalId)->fetchColumn() === 'disbursement',
         'legacy creation replay preserves the original category and expired deadline without migrating the saved ticket');
+}
+
+/**
+ * Accountant (question 4b, 17 November 2026): the offices handle the Approved Budget "at the same time. No order.", so it has no
+ * route and is complete only when the holding office files it. A folder received at Accounting after Budget before the cutoff
+ * keeps the earlier rule: nothing is rewritten and no filing is invented. Explicit timestamps, not NOW(), put each case on one
+ * side of the cutoff, and the SQL rule, the report calculation and the folder detail must agree.
+ */
+function smartflow_test_approved_budget_cutoff(PDO $pdo, array $tokens, array $actors): void
+{
+    require_once __DIR__ . '/../backend/backend/api/report-metrics-helper.php';
+    check(SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF === '2026-11-17 00:00:00', 'the earlier Approved Budget rule ends at the agreed cutoff');
+    $insertDoc = $pdo->prepare('INSERT INTO documents (id,title,type,origin_office_id,created_by) VALUES (?,?,?,1,?)');
+    $insertAt = $pdo->prepare('INSERT INTO movements (document_id,office_id,status,user_id,scanned_at) VALUES (?, ?, "IN", ?, ?)');
+    $codes = [1 => 'ENG', 3 => 'BUD', 4 => 'ACC'];
+    $cases = [
+        'received the second before the cutoff' => [[[1, '2026-11-10 09:00:00'], [3, '2026-11-12 09:00:00'], [4, '2026-11-16 23:59:59']], true],
+        'received exactly at the cutoff' => [[[1, '2026-11-10 09:00:00'], [3, '2026-11-12 09:00:00'], [4, '2026-11-17 00:00:00']], false],
+        'received before the cutoff with no Budget visit' => [[[1, '2026-11-10 09:00:00'], [4, '2026-11-14 09:00:00']], false],
+        'back at Accounting after the cutoff' => [[[1, '2026-11-10 09:00:00'], [3, '2026-11-12 09:00:00'], [4, '2026-11-14 09:00:00'],
+            [3, '2026-11-17 09:00:00'], [4, '2026-11-17 10:00:00']], false],
+    ];
+    foreach ($cases as $label => [$visits, $complete]) {
+        $id = 'BUDCUT-' . bin2hex(random_bytes(6));
+        $insertDoc->execute([$id, 'Approved Budget cutoff control', 'Approved Budget', $actors['eng']]);
+        foreach ($visits as [$office, $at]) $insertAt->execute([$id, $office, $actors['eng'], $at]);
+        $latest = (int)$pdo->lastInsertId();
+        check(smartflow_document_trail_complete($pdo, $id) === $complete, "Approved Budget $label: SQL completion " . ($complete ? 'is kept' : 'is not given'));
+        $movements = array_map(static fn(array $visit): array => ['status' => 'IN', 'office_code' => $codes[$visit[0]], 'scanned_at' => $visit[1]], $visits);
+        check(smartflow_report_trail_complete($movements, 'Approved Budget', null, '2026-12-31 00:00:00') === $complete,
+            "Approved Budget $label: the report calculation agrees");
+        [$http, $detail] = api('documents-show.php?id=' . $id, $tokens['acc']);
+        $note = (string)($detail['document']['pilot_end_note'] ?? '');
+        check($http === 200 && (bool)$detail['document']['trail_complete'] === $complete && (bool)$detail['document']['can_file'] === !$complete
+            && $detail['document']['suggested_forward'] === null && str_contains($note, 'before 17 November 2026') === $complete,
+            "Approved Budget $label: detail " . ($complete ? 'is done by the earlier rule and offers no filing' : 'is a folder to file, with no suggested office'));
+        [$http] = api('documents-file.php', $tokens['acc'], ['document_id' => $id, 'expected_movement_id' => $latest]);
+        check($http === ($complete ? 409 : 200), "Approved Budget $label: " . ($complete ? 'needs no filing' : 'is filed by the holding staff'));
+        check(smartflow_document_trail_complete($pdo, $id), "Approved Budget $label: is complete once it is done or filed");
+    }
+    // After the cutoff only a filing date completes a report; a named Others folder never takes the earlier rule.
+    $newer = [['status' => 'IN', 'office_code' => 'BUD', 'scanned_at' => '2026-11-12 09:00:00'], ['status' => 'IN', 'office_code' => 'ACC', 'scanned_at' => '2026-11-17 00:00:00']];
+    check(!smartflow_report_trail_complete($newer, 'Approved Budget', null, '2026-12-31 00:00:00')
+        && smartflow_report_trail_complete($newer, 'Approved Budget', '2026-11-17 08:00:00', '2026-11-17 09:00:00')
+        && !smartflow_report_trail_complete($newer, 'Approved Budget', '2026-11-17 08:00:00', '2026-11-17 07:00:00'),
+        'a report counts a newer Approved Budget as complete only from the moment it is filed');
+    $older = [['status' => 'IN', 'office_code' => 'BUD', 'scanned_at' => '2026-11-12 09:00:00'], ['status' => 'IN', 'office_code' => 'ACC', 'scanned_at' => '2026-11-14 09:00:00']];
+    check(smartflow_report_trail_complete($older, 'Approved Budget', null, '2026-12-31 00:00:00')
+        && !smartflow_report_trail_complete($older, 'Others: Approved budget references', null, '2026-12-31 00:00:00')
+        && !smartflow_report_trail_complete($older, 'Disbursement Voucher', null, '2026-12-31 00:00:00'),
+        'the earlier rule covers only the Approved Budget type, never named Others or another type');
 }

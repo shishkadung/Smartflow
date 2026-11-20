@@ -79,11 +79,11 @@ class SfAdminPageOverviewCard extends StatelessWidget {
     switch (screen) {
       case SfAdminScreen.home:
         title = 'Dashboard';
-        body = 'Active custody across municipal offices.';
+        body = 'Where folders are now, across all offices.';
       case SfAdminScreen.scan:
         title = 'Scan';
         body =
-            'Receive (IN) when a folder arrives at your office, or Send (OUT) when you send it.';
+            'Receive when a folder arrives at your office, or Send when you pass it to another office.';
       case SfAdminScreen.register:
         title = 'Register';
         body =
@@ -93,10 +93,10 @@ class SfAdminPageOverviewCard extends StatelessWidget {
         body = 'Approve sign-ups and activate or deactivate accounts.';
       case SfAdminScreen.offices:
         title = 'Offices';
-        body = 'Municipal offices in the SmartFlow deployment.';
+        body = 'The municipal offices that use SmartFlow.';
       case SfAdminScreen.system:
         title = 'System';
-        body = 'API and database health.';
+        body = 'Checks that the system and its records are working.';
       case SfAdminScreen.profile:
         title = 'Profile';
         body = 'Your municipal account.';
@@ -105,20 +105,20 @@ class SfAdminPageOverviewCard extends StatelessWidget {
         body = 'Photo, name, email, password, or sign out.';
       case SfAdminScreen.reports:
         title = 'Custody reports';
-        body = 'Handoff metrics by month, quarter, or year.';
+        body = 'How folders moved, by month, quarter or year.';
       case SfAdminScreen.thresholds:
         title = 'Alert time limits';
         body = 'When processing or a missing receipt should be flagged.';
       case SfAdminScreen.qrMonitor:
         title = 'QR monitor';
-        body = 'Accepted and rejected scans in the selected time window.';
+        body = 'Accepted and rejected scans in the period you choose.';
       case SfAdminScreen.requests:
         title = 'Requests';
         body =
             'Accepting does not move the folder — register or scan when it arrives.';
       case SfAdminScreen.alerts:
         title = 'Alerts';
-        body = 'Delays and unconfirmed handoffs across municipal offices.';
+        body = 'Late folders and folders not yet received, across all offices.';
     }
 
     return SfPageOverviewCard(
@@ -185,7 +185,7 @@ class SfAdminStatRow extends StatelessWidget {
           Text(
             hint!,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.35,
             ),
@@ -241,7 +241,7 @@ class SfAdminSystemStatusBanner extends StatelessWidget {
                       ? 'System online · municipal services available'
                       : 'Services unavailable · contact your administrator',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: fg,
                     height: 1.35,
@@ -326,7 +326,7 @@ class SfAdminOfficeHealthTile extends StatelessWidget {
                       Text(
                         '$code · $inOffice on desk · $overdue overdue',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: SfColors.muted,
                           height: 1.4,
                         ),
@@ -413,7 +413,7 @@ class SfAdminPendingSignupCard extends StatelessWidget {
             Text(
               'Requested role: $role\n$office${officeCode.isNotEmpty ? ' ($officeCode)' : ''}',
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 color: SfColors.muted,
                 height: 1.35,
               ),
@@ -423,7 +423,7 @@ class SfAdminPendingSignupCard extends StatelessWidget {
               Text(
                 code,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: SfColors.navy,
                 ),
@@ -437,7 +437,7 @@ class SfAdminPendingSignupCard extends StatelessWidget {
                   pendingAction == 'approve'
                       ? 'Approving sign-up…'
                       : 'Rejecting sign-up…',
-                  style: const TextStyle(color: SfColors.muted, fontSize: 13),
+                  style: const TextStyle(color: SfColors.muted, fontSize: 14),
                 ),
               ),
             LayoutBuilder(
@@ -588,7 +588,7 @@ class _SfTemporaryPasswordDialogState extends State<SfTemporaryPasswordDialog> {
                 'Share it privately (in person or by phone), never by chat or email. '
                 'It is shown only once, expires in 24 hours, and the user must choose a new password at their next sign-in.',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: SfColors.muted,
                   height: 1.4,
                 ),
@@ -597,14 +597,14 @@ class _SfTemporaryPasswordDialogState extends State<SfTemporaryPasswordDialog> {
                 const SizedBox(height: 6),
                 Text(
                   'Expires ${widget.expires}.',
-                  style: const TextStyle(fontSize: 13, color: SfColors.muted),
+                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
                 ),
               ],
               const SizedBox(height: 6),
               const Text(
                 'Their other sessions were signed out and the old password no longer works.',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: SfColors.muted,
                   height: 1.4,
                 ),
@@ -661,7 +661,7 @@ class SfAdminUserCard extends StatelessWidget {
       child: Text(
         code.isNotEmpty ? code.substring(0, code.length.clamp(0, 3)) : '?',
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 14,
           fontWeight: FontWeight.w700,
           color: dept,
         ),
@@ -682,7 +682,7 @@ class SfAdminUserCard extends StatelessWidget {
         Text(
           '$role · $office',
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             color: SfColors.muted,
             height: 1.4,
           ),
@@ -696,10 +696,14 @@ class SfAdminUserCard extends StatelessWidget {
     final action = isSelf
         ? const Text(
             'Your account',
-            style: TextStyle(fontSize: 12, color: SfColors.muted),
+            style: TextStyle(fontSize: 14, color: SfColors.muted),
           )
         : TextButton.icon(
             onPressed: busy ? null : onToggleActive,
+            // Deactivating is the risky choice on this row, so it stands out from the plain blue actions.
+            style: active
+                ? TextButton.styleFrom(foregroundColor: SfColors.red)
+                : null,
             icon: Icon(
               active ? Icons.person_off_outlined : Icons.person_add_alt_1,
               size: 17,
@@ -804,7 +808,7 @@ class SfAdminProfileQuickLinks extends StatelessWidget {
       children: [
         const Text(
           'Quick links',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         const SizedBox(height: 10),
         Row(
@@ -870,7 +874,7 @@ class SfAdminProfileQuickLinks extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -952,14 +956,14 @@ class SfCoaExportHero extends StatelessWidget {
                 docsInPeriod == null
                     ? 'Activity count not verified'
                     : '$docsInPeriod documents with activity · municipal system',
-                style: const TextStyle(fontSize: 13, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
               if (submissionNote.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
                   submissionNote,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: SfColors.muted,
                     height: 1.4,
                   ),
@@ -978,7 +982,7 @@ class SfCoaExportHero extends StatelessWidget {
                 const Text(
                   'Accounting administrators can export municipal COA summaries.',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: SfColors.muted,
                     height: 1.4,
                   ),
@@ -1089,7 +1093,7 @@ class SfEmailChannelCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${_emailModes['${email['mode']}'] ?? 'Unknown'}${domain.isEmpty ? '' : ' · sender domain $domain'}',
-                    style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                    style: const TextStyle(fontSize: 14, color: SfColors.muted),
                   ),
                 ],
               ),
@@ -1112,7 +1116,7 @@ class SfEmailChannelCard extends StatelessWidget {
                       child: Text(
                         '$problem',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: SfColors.ink,
                           height: 1.4,
                         ),
@@ -1126,7 +1130,7 @@ class SfEmailChannelCard extends StatelessWidget {
           Text(
             sfEmailLastAttempt(email['last_attempt'] as Map?),
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.4,
             ),
@@ -1152,7 +1156,7 @@ class SfEmailChannelCard extends StatelessWidget {
                     child: Text(
                       '${result!['message']}',
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 14,
                         color: SfColors.ink,
                         height: 1.5,
                       ),
@@ -1169,7 +1173,7 @@ class SfEmailChannelCard extends StatelessWidget {
           const SizedBox(height: 8),
           const Text(
             'The test goes to your own email address on file. A provider that accepts a message does not guarantee it reaches the inbox, so confirm it arrived.',
-            style: TextStyle(fontSize: 12, color: SfColors.muted, height: 1.4),
+            style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
           ),
         ],
       ),
@@ -1180,7 +1184,7 @@ class SfEmailChannelCard extends StatelessWidget {
 /// The kind of a custody exception and how serious it looks (the web names and tones).
 ({String label, SfPillTone tone}) sfExceptionKind(Object? type) =>
     switch ('$type') {
-      'unforwarded' => (label: 'Unforwarded OUT', tone: SfPillTone.warning),
+      'unforwarded' => (label: 'Not received yet', tone: SfPillTone.warning),
       'wrong_receiver' => (label: 'Wrong receiver', tone: SfPillTone.danger),
       'skipped_office' => (label: 'Skipped office', tone: SfPillTone.danger),
       'incomplete_contents' => (
@@ -1231,7 +1235,7 @@ class SfExceptionTile extends StatelessWidget {
                         id.isNotEmpty ? id : '—',
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 13,
+                          fontSize: 14,
                           color: SfColors.ink,
                         ),
                       ),
@@ -1242,7 +1246,7 @@ class SfExceptionTile extends StatelessWidget {
                   Text(
                     '${exception['detail'] ?? ''}',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -1251,7 +1255,7 @@ class SfExceptionTile extends StatelessWidget {
                     Text(
                       'Last scanned ${formatMovementListTime(seen)}',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: SfColors.muted,
                       ),
                     ),

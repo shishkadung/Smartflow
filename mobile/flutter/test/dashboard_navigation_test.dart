@@ -209,6 +209,31 @@ void main() {
     );
   }
 
+  testWidgets('head Home says on track in plain words, with no forwarding', (
+    tester,
+  ) async {
+    final api = _Api();
+    await _mount(tester, api, 'head');
+    expect(
+      find.text(
+        'Office on track — no overdue folders and no sent folders waiting to be received right now.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            RegExp(
+              'forward',
+              caseSensitive: false,
+            ).hasMatch(widget.data ?? widget.textSpan?.toPlainText() ?? ''),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   for (final role in ['staff', 'head', 'admin']) {
     testWidgets('$role opens its linked folder directly in Documents', (
       tester,
@@ -235,7 +260,7 @@ void main() {
     tester,
   ) async {
     await _mount(tester, _Api(), 'staff', requests: true);
-    await tester.tap(find.text('View custody history'));
+    await tester.tap(find.text('View folder history'));
     await tester.pumpAndSettle();
     expect(
       GoRouterState.of(

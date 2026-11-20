@@ -34,26 +34,28 @@ export function FolderContentsSummary({ document: doc }) {
   if (!inventory) return <p className="muted">Contents not recorded for this folder.</p>
   const receipt = doc.current_contents_receipt
   const status = doc.contents_status || inventory.status
+  const noun = doc.type === 'Disbursement Voucher' ? 'Supporting documents' : 'Contents'
   return <div className="folder-contents-summary">
-    <strong className={`folder-contents-status${status === 'complete' ? ' is-complete' : ''}`}>{status === 'incomplete' ? 'Incomplete contents' : status === 'discrepancy' ? 'Contents discrepancy recorded' : receipt ? 'Contents checked complete' : 'Contents declared complete'}</strong>
+    <strong className={`folder-contents-status${status === 'complete' ? ' is-complete' : ''}`}>{status === 'incomplete' ? (noun === 'Contents' ? 'Incomplete contents' : 'Supporting documents incomplete') : status === 'discrepancy' ? `${noun} discrepancy recorded` : receipt ? `${noun} checked complete` : `${noun} declared complete`}</strong>
+    {noun === 'Contents' ? null : <p className="muted">Counted against the office checklist. SmartFlow does not review the voucher's legality or approve it.</p>}
     <p>{inventory.total_pages} registered pages{receipt ? ` · ${receipt.total_pages} last received` : ''}</p>
     <ul>{(receipt || inventory).items.map(item => <li key={item.id}>{item.name}: {receipt ? `${item.registered_pages} registered → ${item.pages} received` : `${item.pages} pages`}{receipt && item.pages !== item.registered_pages ? ` · ${Math.abs(item.pages - item.registered_pages)} ${item.pages < item.registered_pages ? 'pages missing' : 'extra pages'}` : ''}{item.required && item.pages === 0 ? ' · required item missing' : ''}</li>)}</ul>
     {receipt?.reason ? <p>{receipt.reason}</p> : null}
     {receipt?.checked_at ? <p className="muted">Checked by {receipt.checked_by} · {receipt.office_name}<br />{receipt.checked_at}</p> : null}
   </div>
 }
-// Both custody screens use the same physical check before sending their API call.
+// Both custody screens use the same physical check before sending their API call. The dialog's one button is the
+// confirmation of physical receipt: the clerk counts the pages, reads the statement above the button and presses it once.
 export function useFolderReceipt() {
   const [doc, setDoc] = useState(null)
   const [counts, setCounts] = useState([])
   const [reason, setReason] = useState('')
-  const [confirmed, setConfirmed] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef(null)
   useEffect(() => () => { pending.current?.(null) }, [])
   function requestReceipt(document) {
     setCounts((document.folder_inventory?.items || []).map(() => ''))
-    setReason(''); setConfirmed(false); setError(''); setDoc(document)
+    setReason(''); setError(''); setDoc(document)
     return new Promise(resolve => { pending.current = resolve })
   }
   function close(value = null) { pending.current?.(value); pending.current = null; setDoc(null) }
@@ -62,7 +64,6 @@ export function useFolderReceipt() {
   const incomplete = items.some((item, i) => item.required && counts[i] !== '' && (Number(counts[i]) === 0 || Number(counts[i]) < item.pages))
   function submit(e) {
     e.preventDefault()
-    if (!confirmed) { setError('Confirm physical receipt first.'); return }
     if (counts.some(value => !validPages(value)) || counts.reduce((sum, value) => sum + Number(value), 0) > 9999) { setError('Enter actual whole page counts (0–999; total up to 9999).'); return }
     if (different && reason.trim().length < 5) { setError('Describe the discrepancy in at least 5 characters.'); return }
     close({ confirmed: true, items: items.map((item, i) => ({ id: item.id, pages: Number(counts[i]) })), reason: reason.trim() })
@@ -72,9 +73,9 @@ export function useFolderReceipt() {
     {items.map((item, i) => <label className="field folder-item" key={item.id}>{item.name} — received pages ({item.pages} registered{item.required ? ', required' : ''})<input type="number" inputMode="numeric" required min={0} max={999} step={1} value={counts[i]} onChange={e => { setCounts(counts.map((value, index) => i === index ? e.target.value : value)); setError('') }} /></label>)}
     {items.length && counts.every(value => value !== '') ? <p>{counts.reduce((sum, value) => sum + Number(value), 0)} received / {doc.folder_inventory.total_pages} registered pages · {incomplete ? 'Incomplete contents' : different ? 'Discrepancy' : 'Counts match'}</p> : null}
     {different ? <label className="field">Discrepancy / missing item details<textarea maxLength={1000} rows={3} value={reason} onChange={e => { setReason(e.target.value); setError('') }} /></label> : null}
-    <label className="document-confirm"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />I physically received this folder and checked its reference and contents.</label>
+    <p className="receipt-statement">By pressing the button below, you confirm that you physically received this folder and checked its reference and contents.</p>
     {error ? <p className="error" role="alert">{error}</p> : null}
-    <div className="row-btns"><button type="button" className="btn-secondary" onClick={() => close()}>Cancel</button><button type="submit" className="btn" disabled={!confirmed}>{incomplete ? 'Receive incomplete folder' : different ? 'Receive with discrepancy' : 'Confirm receipt'}</button></div>
+    <div className="row-btns"><button type="button" className="btn-secondary" onClick={() => close()}>Cancel</button><button type="submit" className="btn">{incomplete ? 'Receive incomplete folder' : different ? 'Receive with discrepancy' : 'Confirm receipt'}</button></div>
   </form></Modal>
   return { requestReceipt, receiptDialog }
 }

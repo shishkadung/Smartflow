@@ -28,7 +28,7 @@ function custodySummary(doc, actions) {
   if (!status) return { route: 'Not received yet', label: 'Ready to receive', tone: 'warn' }
   if (status === 'OUT') {
     return {
-      route: hasDest ? `${here} → ${dest}` : `OUT at ${here}`,
+      route: hasDest ? `${here} → ${dest}` : `Sent from ${here}`,
       label: actions?.canIn ? 'Ready to receive' : (hasDest ? `Waiting for ${dest}` : 'Waiting'),
       tone: 'warn',
     }
@@ -339,7 +339,7 @@ export default function ScanPage() {
       if (status === 'OUT') {
         Object.assign(body, movementDestination({ destinationOfficeId: destId, isReturn, returnReason }))
       }
-      const label = status === 'IN' ? 'Received (IN)' : isReturn ? 'Returned for correction' : 'Sent (OUT)'
+      const label = status === 'IN' ? 'Received' : isReturn ? 'Returned for correction' : 'Sent'
       const current = await saveCustodyAndRefresh(
         () => status === 'IN'
           ? recordConfirmedReceipt(reviewed, requestReceipt, smartflow.recordMovement, body)
@@ -438,13 +438,13 @@ export default function ScanPage() {
           {/* Off-screen host for html5-qrcode file decode (must stay in DOM). */}
           <div id="sf-file-reader" className="sf-file-reader" aria-hidden />
 
-          <p className="muted scan-lookup__hint">{accountingLookup ? 'Monitoring only. Look up a tracking ID or QR label to review the folder; office staff record physical handoffs.' : 'Keep the physical folder with you. Looking it up does not record a handoff.'}</p>
+          <p className="muted scan-lookup__hint">{accountingLookup ? 'View only. Look up a tracking ID or QR label to see the folder. Office staff record receiving and sending.' : 'Keep the paper folder with you. Looking it up does not record anything.'}</p>
         </section>
         {doc ? (
         <section className="card sf-life__panel scan-result" aria-label="Folder and next action">
           {error ? <div className="error" role="alert">{error}</div> : null}
           {officeError && user.role === 'staff' && !maySend ? <div className="error" role="alert">Receiving offices unavailable. {officeError}<button type="button" className="btn-secondary" disabled={busy} onClick={() => setOfficeRetry(value => value + 1)}>Retry receiving offices</button></div> : null}
-          {ok ? <div className={`ok${ok.includes('Marked IN') ? ' ok--in' : ok.includes('Marked OUT') ? ' ok--out' : ''}`} role="status">{ok}</div> : null}
+          {ok ? <div className={`ok${/\breceived\b/i.test(ok) ? ' ok--in' : /\b(sent|returned)\b/i.test(ok) ? ' ok--out' : ''}`} role="status">{ok}</div> : null}
           {!detailFresh ? <ScanCustodyRecovery saved={Boolean(ok)} error={detailError} busy={busy} onRetry={retryFolderDetails} /> : null}
           <div className="scan-result__body">
               <header className="scan-folder-heading">
@@ -464,8 +464,8 @@ export default function ScanPage() {
               ) : null}
               {/* A filed folder will not be sent again, so "they must mark OUT" would contradict the finished route. */}
               {actions?.blockReason && !routeFinished ? <div className={user.role === 'staff' ? 'error' : 'hint'}>{actions.blockReason}</div> : null}
-              {actions?.canIn || maySend ? <div className="scan-next-heading"><h3 className="section-title">Next physical action</h3><p className="muted">{actions?.canIn ? 'Confirm the folder and count what actually arrived before recording receipt.' : doc.can_file ? 'Choose where this folder goes next, or file it when its work is complete.' : 'Choose the receiving office before handing over this folder.'}</p></div> : null}
-              {actions?.canIn ? <div className="document-action"><button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => mark('IN')}>{pending === 'IN' ? 'Receiving…' : 'Receive (IN)'}</button></div> : null}
+              {actions?.canIn || maySend ? <div className="scan-next-heading"><h3 className="section-title">What to do next</h3><p className="muted">{actions?.canIn ? 'Check the folder in your hands and count its pages, then press Receive.' : doc.can_file ? 'Choose where this folder goes next, or file it when its work is complete.' : 'Choose the office this folder is going to.'}</p></div> : null}
+              {actions?.canIn ? <div className="document-action"><button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => mark('IN')}>{pending === 'IN' ? 'Receiving…' : 'Receive this folder'}</button></div> : null}
               {maySend ? <FolderHandoff document={doc} offices={offices} user={user} destination={destId} isReturn={isReturn} returnReason={returnReason} disabled={busy || !detailFresh} pending={filing ? 'file' : pending}
                 officeError={officeError} onRetryOffices={() => setOfficeRetry(value => value + 1)}
                 onDestination={setDestId} onMode={value => { setIsReturn(value); setReturnReason(''); setDestId(value ? '' : preferredForwardDestination(doc, offices)) }}
@@ -487,7 +487,7 @@ export default function ScanPage() {
 
 export function ScanCustodyRecovery({ saved, error, busy, onRetry }) {
   return <div className="hint" role="status">
-    <p>{saved ? 'The action was saved. Current folder details have not been verified; the displayed custody may be out of date.' : 'Current custody is unverified. Check the latest folder details before another physical action.'}</p>
+    <p>{saved ? 'Your action was saved. We could not check the folder again, so what you see may be out of date.' : 'We could not confirm where this folder is. Check it again before you receive or send it.'}</p>
     {error ? <p>{error}</p> : null}
     <p>Receive, Send, File and destination correction stay disabled until the current details load.</p>
     <button type="button" className="btn-secondary" disabled={busy} onClick={onRetry}>{busy ? 'Checking folder details…' : 'Retry folder details'}</button>

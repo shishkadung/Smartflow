@@ -6,7 +6,7 @@ const Map<String, List<String>> kOfficeDocumentTypes = {
   'ENG': ['Disbursement Voucher'],
   'HR': [],
   'BUD': ['Approved Budget'],
-  'ACC': ['Disbursement Voucher', 'Approved Budget'],
+  'ACC': ['Disbursement Voucher'],
   'TRE': ['Disbursement Voucher', 'Collection Receipt'],
   'MAY': ['Disbursement Voucher'],
 };

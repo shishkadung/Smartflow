@@ -741,8 +741,8 @@ void main() {
       );
       expect(find.text('Municipal road budget'), findsOneWidget);
       expect(find.textContaining('Municipal oversight'), findsOneWidget);
-      expect(find.text('Send (OUT)'), findsNothing);
-      expect(find.text('Receive (IN)'), findsNothing);
+      expect(find.text('Send this folder'), findsNothing);
+      expect(find.text('Receive this folder'), findsNothing);
       expect(find.text('Next: send this folder'), findsNothing);
       expect(find.text('Currently held by Budget Office.'), findsOneWidget);
       expect(tester.takeException(), isNull);

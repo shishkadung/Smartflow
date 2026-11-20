@@ -188,9 +188,9 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Name, username, and email appear on custody records. Email is used for password reset.',
+                    'Your name, username and email appear on folder records. Your email is used to reset your password.',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -253,7 +253,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                               ? 'Role and home office are fixed for this municipal account.'
                               : 'Assigned by admin — cannot change here.',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 13,
                             color: SfColors.muted,
                           ),
                         ),
@@ -289,7 +289,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   Widget _label(String text) => Text(
     text,
     style: const TextStyle(
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: FontWeight.w600,
       color: SfColors.muted,
     ),
@@ -303,7 +303,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
         child: Text(
           label,
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: 14,
             color: SfColors.muted,
             fontWeight: FontWeight.w600,
           ),
@@ -314,7 +314,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
           value,
           textAlign: TextAlign.right,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: SfColors.ink,
           ),

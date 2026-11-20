@@ -364,10 +364,8 @@ void main() {
       await tester.enterText(find.byType(TextField), _id);
       await tester.tap(find.text('Look up document'));
       await _frames(tester);
-      await tester.ensureVisible(find.text('Receive (IN)'));
-      await tester.tap(find.text('Receive (IN)'));
-      await _frames(tester);
-      await tester.tap(find.byType(CheckboxListTile));
+      await tester.ensureVisible(find.text('Receive this folder'));
+      await tester.tap(find.text('Receive this folder'));
       await _frames(tester);
       await tester.tap(find.text('Confirm receipt'));
       await _frames(tester, 12);

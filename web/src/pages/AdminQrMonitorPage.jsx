@@ -29,6 +29,14 @@ const SCAN_WINDOWS = [
   { value: 168, label: '7 days' },
 ]
 
+/** "2026-10-12" -> "Oct 12, 2026" (the raw value when it is not a plain date). */
+function formatDay(raw) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw || ''))
+  if (!m) return raw || '—'
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return Number.isNaN(d.getTime()) ? raw : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
 const scanWindowLabel = hours => (hours === 168 ? '7 days' : `${hours} hours`)
 
 const OUTCOMES = {
@@ -80,7 +88,7 @@ export default function AdminQrMonitorPage() {
           .catch(cause => ({ error: cause.message || 'Could not load custody exceptions.' })) : Promise.resolve(null),
         smartflow.auditActivity({ hours: 168, limit: 100 }),
       ]).then(([scans, ex, act]) => {
-        if (!cancelled) setState({ key, data: { rows: scans.events || scans.scans || scans.logs || [], summary: scans.summary || null, suspicious: scans.suspicious || [], topReasons: scans.top_reject_reasons || [], exceptions: ex?.result?.exceptions || ex?.result?.items || [], exceptionError: ex?.error || '', activity: act.events || [] }, error: '', loading: false, updated: new Date() })
+        if (!cancelled) setState({ key, data: { rows: scans.events || scans.scans || scans.logs || [], summary: scans.summary || null, suspicious: scans.suspicious || [], topReasons: scans.top_reject_reasons || [], byOffice: scans.by_office || [], daily: scans.daily || [], repeatFolders: scans.repeat_folders || [], labels: scans.labels || null, exceptions: ex?.result?.exceptions || ex?.result?.items || [], exceptionError: ex?.error || '', activity: act.events || [] }, error: '', loading: false, updated: new Date() })
       }).catch(e => {
         if (!cancelled) setState(previous => failScopedRead(previous, key, e instanceof ApiError ? e.message : 'Could not load QR monitor'))
       })
@@ -96,12 +104,16 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
   const activity = data?.activity || []
   const suspicious = data?.suspicious || []
   const topReasons = data?.topReasons || []
+  const byOffice = data?.byOffice || []
+  const daily = data?.daily || []
+  const repeatFolders = data?.repeatFolders || []
+  const labels = data?.labels || null
   const summary = data?.summary || null
   const windowLabel = scanWindowLabel(hours)
   const verified = Boolean(data) && !error && !loading
   const exceptionError = data?.exceptionError || ''
   return (
-    <div className="sf-life">
+    <div className="sf-life qr-monitor">
       <Overview
         title="QR scan monitor"
         actions={!error ? <button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>Refresh monitor</button> : null}
@@ -151,12 +163,21 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
           ) : null}
           </>}
         </div>
+        {labels ? <div className="card sf-life__panel qr-labels" aria-label="QR label status">
+          <h3 className="section-title">QR labels on folders still moving</h3>
+          <div className="stats sf-life__stats">
+            <div className={statTone(labels.expired, 'stat--overdue')}><b>{labels.expired}</b><span>Expired, reprint</span></div>
+            <div className={statTone(labels.expiring_30d, 'stat--overdue')}><b>{labels.expiring_30d}</b><span>Expire within 30 days</span></div>
+            <div className="stat"><b>{labels.active_folders}</b><span>Folders still moving</span></div>
+          </div>
+          <p className="muted">{labels.basis}</p>
+        </div> : null}
         <div className="card sf-life__panel">
           <h3 className="section-title">Scan events · last {windowLabel}</h3>
           {suspicious.length > 0 ? (
             <>
               <h4 className="section-title section-title--sub">Needs review</h4>
-              <p className="muted">Staff with 3+ rejected scans in this window — training or mis-scans.</p>
+              <p className="muted">Staff whose scans were rejected 3 or more times in this period. They may need help or training.</p>
               <DocTable
                 columns={[
                   { key: 'user_name', label: 'Who', render: (r) => r.user_name || r.username || '—' },
@@ -169,12 +190,54 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
           ) : null}
           {topReasons.length > 0 ? (
             <>
-              <h4 className="section-title section-title--sub">Top reject reasons</h4>
-              <div className="chips">
-                {topReasons.map((reason, i) => <StatusPill key={`${reason.code}-${i}`} tone="warn">{reason.code} · {reason.count}</StatusPill>)}
-              </div>
+              <h4 className="section-title section-title--sub">Why scans were refused</h4>
+              <ul className="qr-reasons">
+                {topReasons.map((reason, i) => <li key={`${reason.code}-${i}`}><strong>{reason.label || reason.code}</strong> <StatusPill tone="warn">{reason.count}</StatusPill>{reason.advice ? <span className="muted"> {reason.advice}</span> : null}</li>)}
+              </ul>
             </>
           ) : null}
+          {repeatFolders.length > 0 ? (
+            <>
+              <h4 className="section-title section-title--sub">Folders refused three or more times</h4>
+              <p className="muted">Often a damaged label or a folder sent to the wrong office.</p>
+              <DocTable
+                columns={[
+                  { key: 'document_id', label: 'Folder', render: (r) => <Link className="linkish nowrap tap-link" to={`/history?id=${encodeURIComponent(r.document_id)}`}>{r.document_id}</Link> },
+                  { key: 'refused', label: 'Refused scans', width: '22%' },
+                  { key: 'last_at', label: 'Latest', width: '30%', render: (r) => formatWhen(r.last_at) || '—' },
+                ]}
+                rows={repeatFolders}
+              />
+            </>
+          ) : null}
+          {byOffice.length > 0 ? (
+            <>
+              <h4 className="section-title section-title--sub">Scans by office</h4>
+              <DocTable
+                columns={[
+                  { key: 'office_name', label: 'Office', render: (r) => `${r.office_name} (${r.office_code})` },
+                  { key: 'accepted', label: 'Accepted', width: '16%' },
+                  { key: 'rejected', label: 'Refused', width: '16%' },
+                  { key: 'rejected_percent', label: 'Refused share', width: '20%', render: (r) => r.rejected_percent == null ? '—' : `${r.rejected_percent}%` },
+                ]}
+                rows={byOffice}
+              />
+            </>
+          ) : null}
+          {daily.length > 0 ? (
+            <>
+              <h4 className="section-title section-title--sub">Scans per day</h4>
+              <DocTable
+                columns={[
+                  { key: 'day', label: 'Day', render: (r) => formatDay(r.day) },
+                  { key: 'accepted', label: 'Accepted', width: '22%' },
+                  { key: 'rejected', label: 'Refused', width: '22%' },
+                ]}
+                rows={daily}
+              />
+            </>
+          ) : null}
+          {rows.length > 0 ? <h4 className="section-title section-title--sub">Latest scans</h4> : null}
           {loading && rows.length === 0 ? (
             <LifeSkeleton rows={4} label="Loading scan events" />
           ) : rows.length === 0 && !verified ? <p className="muted">Scan events have not been verified.</p> : rows.length === 0 ? (

@@ -159,8 +159,9 @@ if (
         $pilotEndNote = 'DV trail complete at Treasury (check release). If the folder returns to Accounting, Mark OUT → ACC. SmartFlow only tracks the folder.';
     } elseif ($trailComplete && $isDv) {
         $pilotEndNote = 'DV trail complete (ENG → BUD → ACC → TRE → MAY → TRE → ACC). Folder returned to Accounting.';
-    } elseif ($trailComplete && smartflow_type_is_approved_budget((string)$doc['type'])) {
-        $pilotEndNote = 'Approved Budget trail complete (BUD → ACC). Folder is filed at Accounting.';
+    } elseif ($trailComplete && empty($doc['filed_at']) && smartflow_type_is_approved_budget((string)$doc['type'])) {
+        // Only an Approved Budget received at Accounting before the rule change can be complete without being filed.
+        $pilotEndNote = 'Received at Accounting before 17 November 2026, so it still counts as done. A newer Approved Budget is filed by the office that holds it.';
     } elseif ($trailComplete && smartflow_type_is_collection_receipt((string)$doc['type'])) {
         $pilotEndNote = 'Collection Receipt trail complete (TRE → ACC). Folder is filed at Accounting.';
     } elseif ($trailComplete) {

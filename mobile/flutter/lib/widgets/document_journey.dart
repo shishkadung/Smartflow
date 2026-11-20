@@ -7,6 +7,7 @@ import 'sf_motion.dart';
 import 'sf_widgets.dart';
 import 'destination_correction.dart';
 import 'folder_contents.dart';
+import 'workflow_stages_list.dart';
 
 class DocumentJourney extends StatelessWidget {
   const DocumentJourney({super.key, required this.document});
@@ -21,6 +22,7 @@ class DocumentJourney extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          WorkflowStagesList(document: doc),
           const Text(
             'Document journey',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
@@ -34,7 +36,7 @@ class DocumentJourney extends StatelessWidget {
                 : 'Currently held by ${doc['current_office_name']}.',
           ),
           const SizedBox(height: 16),
-          if (steps.isEmpty) const Text('No custody events recorded.'),
+          if (steps.isEmpty) const Text('Nothing recorded yet.'),
           for (var i = 0; i < steps.length; i++)
             _JourneyStep(
               step: steps[i],
@@ -127,7 +129,7 @@ class _JourneyStep extends StatelessWidget {
                           child: Text(
                             '${step['user_name'] ?? ''} · ${formatMovementListTime('${step['scanned_at']}')}',
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: SfColors.muted,
                             ),
                           ),
@@ -138,13 +140,13 @@ class _JourneyStep extends StatelessWidget {
                       step['is_current'] == true && doc['tray'] == 'completed'
                           ? 'Journey complete'
                           : '${step['duration_kind'] == 'at_office' ? 'Time at office' : 'Time in transit'}: ${elapsedLabel(step['elapsed_hours'])}${step['is_current'] == true ? ' · ongoing' : ''}',
-                      style: const TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 14),
                     ),
                     if ('${step['remarks'] ?? ''}'.isNotEmpty)
                       Text(
                         '${step['remarks']}',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: SfColors.muted,
                         ),
                       ),

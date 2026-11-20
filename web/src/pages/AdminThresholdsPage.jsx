@@ -112,7 +112,7 @@ export default function AdminThresholdsPage() {
       <div className="admin-grid">
       <div className="card sf-life__panel threshold-panel threshold-rules">
         <div className="clarity-panel-heading threshold-panel-heading"><div><h3 className="section-title">Current rules</h3><p className="muted finishing-section-lead">{selected?.office_name} · {thresholds.length} custom {thresholds.length === 1 ? 'rule' : 'rules'}</p></div><button type="button" className="btn-secondary" disabled={saving || loading} onClick={() => { newRule(); revealPhoneEditor() }}>Add a rule</button></div>
-        {thresholds.length === 0 ? <LifeEmpty icon="thresholds">No custom rules for this office. Default limits are 48 processing hours and 24 hours to record receipt.</LifeEmpty> : <ul className="admin-threshold-list">
+        {thresholds.length === 0 ? <LifeEmpty icon="thresholds">No custom rules for this office. The starting limits apply: 48 processing hours and 24 hours to record receipt.</LifeEmpty> : <ul className="admin-threshold-list">
           {thresholds.map(rule => <li key={rule.document_type} className={editing === rule ? 'is-editing' : ''}>
             <div className="threshold-rule-copy"><strong>{rule.document_type}</strong><span>{rule.max_hours} hours at the office</span><span>{rule.out_unconfirmed_hours ?? 24} hours to record receipt after sending</span></div>
             <button type="button" className="btn-secondary" disabled={saving || loading} onClick={() => { editRule(rule); revealPhoneEditor() }}>Edit<span className="visually-hidden"> {rule.document_type}</span></button>

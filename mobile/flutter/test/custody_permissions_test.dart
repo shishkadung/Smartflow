@@ -96,9 +96,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Linked folder at Treasury'), findsOneWidget);
-      expect(find.textContaining('outside your office tray'), findsOneWidget);
+      expect(find.textContaining('not at your office'), findsOneWidget);
       expect(find.text('File this folder'), findsNothing);
-      expect(find.text('Send (OUT)'), findsNothing);
+      expect(find.text('Send this folder'), findsNothing);
       expect(find.text('Correct recorded destination'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
@@ -117,7 +117,7 @@ void main() {
         );
         expect(actions.canIn, isFalse);
         expect(actions.canOut, isFalse);
-        expect(actions.blockReason, contains('Read-only custody'));
+        expect(actions.blockReason, contains('View only'));
       }
     }
     expect(
@@ -159,7 +159,7 @@ void main() {
           role == 'staff' ? findsOneWidget : findsNothing,
         );
         expect(
-          find.text('Send (OUT)'),
+          find.text('Send this folder'),
           role == 'staff' ? findsOneWidget : findsNothing,
         );
         expect(tester.takeException(), isNull);

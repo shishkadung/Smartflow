@@ -180,7 +180,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('DOC-2026-000077'), findsOneWidget);
-      expect(find.text('Unforwarded OUT'), findsOneWidget);
+      expect(find.text('Not received yet'), findsOneWidget);
       expect(find.text('Wrong receiver'), findsOneWidget);
       expect(find.textContaining('no receipt after 90 hours.'), findsOneWidget);
       expect(

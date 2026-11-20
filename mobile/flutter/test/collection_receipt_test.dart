@@ -33,6 +33,28 @@ void main() {
 
   test('DV and Approved Budget routes are unchanged', () {
     expect(suggestForwardOffice(documentType: 'Disbursement Voucher', fromOfficeCode: 'TRE')?.officeCode, 'MAY');
-    expect(suggestForwardOffice(documentType: 'Approved Budget', fromOfficeCode: 'BUD')?.officeCode, 'ACC');
+    expect(suggestForwardOffice(documentType: 'Approved Budget', fromOfficeCode: 'BUD'), isNull);
+  });
+
+  test('the Treasury hint for a DV says sends, in plain words, not forwards', () {
+    final hint = suggestForwardOffice(documentType: 'Disbursement Voucher', fromOfficeCode: 'TRE');
+    expect(hint?.reason, 'Treasury sends the DV to the Office of the Mayor for signature.');
+    expect(hint?.reason, isNot(contains('forward')));
+  });
+
+  test('only Budget registers an Approved Budget; Accounting receives it and ends the route', () {
+    expect(documentTypesForOffice('BUD'), contains('Approved Budget'));
+    for (final office in ['ENG', 'HR', 'ACC', 'TRE', 'MAY']) {
+      expect(documentTypesForOffice(office), isNot(contains('Approved Budget')));
+    }
+    expect(suggestForwardOffice(documentType: 'Approved Budget', fromOfficeCode: 'ACC'), isNull);
+    expect(
+      suggestForwardOffice(
+        documentType: 'Approved Budget',
+        fromOfficeCode: 'ACC',
+        visitedOfficeCodes: const ['BUD'],
+      ),
+      isNull,
+    );
   });
 }

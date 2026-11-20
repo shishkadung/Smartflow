@@ -1,3 +1,4 @@
+import '../../utils/alert_text.dart';
 import '../../widgets/home_folder_actions.dart';
 import '../../utils/live_refresh.dart';
 import 'package:flutter/material.dart';
@@ -152,6 +153,10 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
   List<dynamic> _activeDocs = [];
   List<dynamic> _recentMoves = [];
   List<dynamic> _inTransit = [];
+  // Home shows the first few folders; the rest are one tap away so a busy desk is not a long wall of buttons.
+  bool _showAllActive = false;
+  bool _showAllIncoming = false;
+  static const _homePreview = 3;
   String? _error;
   bool _loading = true;
   String? _markingOutDocId;
@@ -303,7 +308,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
           (current['tray'] == 'completed' &&
               current['can_return_to_accounting'] != true)) {
         throw ApiException(
-          'This folder changed. Open Documents and review its current custody before sending.',
+          'This folder changed. Open Documents and check where it is before you send it.',
         );
       }
       final suggested = current['suggested_forward'] as Map?;
@@ -345,7 +350,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
           content: Text(
             destination.isReturn
                 ? '$documentId returned to ${destination.code}'
-                : '$documentId marked OUT',
+                : '$documentId sent',
           ),
           backgroundColor: SfColors.blue,
         ),
@@ -437,27 +442,36 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                   : 'No folders in the last loaded list',
               message: _error == null
                   ? 'Folders held by your office appear here.'
-                  : 'Pull to refresh to check current custody.',
+                  : 'Pull down to refresh and check again.',
             )
           else
-            ..._activeDocs.map((d) {
-              final m = d as Map<String, dynamic>;
-              final id = m['document_id']?.toString() ?? '';
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SfClerkActiveDocumentRow(
-                  documentId: id,
-                  title: m['title']?.toString() ?? m['type']?.toString() ?? '',
-                  lastScannedAt: m['last_scanned_at']?.toString(),
-                  markingOut: _markingOutDocId == id,
-                  onTap: () => context.push(
-                    '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
-                  ),
-                  onMarkOut: () =>
-                      _markOut(id, documentType: m['type']?.toString()),
-                ),
-              );
-            }),
+            ..._activeDocs
+                .take(_showAllActive ? _activeDocs.length : _homePreview)
+                .map((d) {
+                  final m = d as Map<String, dynamic>;
+                  final id = m['document_id']?.toString() ?? '';
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SfClerkActiveDocumentRow(
+                      documentId: id,
+                      title:
+                          m['title']?.toString() ?? m['type']?.toString() ?? '',
+                      lastScannedAt: m['last_scanned_at']?.toString(),
+                      markingOut: _markingOutDocId == id,
+                      onTap: () => context.push(
+                        '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
+                      ),
+                      onMarkOut: () =>
+                          _markOut(id, documentType: m['type']?.toString()),
+                    ),
+                  );
+                }),
+          if (_activeDocs.length > _homePreview)
+            _ShowMoreButton(
+              expanded: _showAllActive,
+              total: _activeDocs.length,
+              onPressed: () => setState(() => _showAllActive = !_showAllActive),
+            ),
           const SizedBox(height: 16),
           SfClerkSectionHeader(
             title: 'Incoming',
@@ -486,100 +500,116 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                   : 'Pull to refresh to check incoming folders.',
             )
           else
-            ..._inTransit.map((d) {
-              final m = d as Map<String, dynamic>;
-              final id = m['document_id']?.toString() ?? '';
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SfClerkIncomingDocRow(
-                  documentId: id,
-                  title: m['title']?.toString() ?? m['type']?.toString() ?? '',
-                  fromOfficeCode: m['last_office_code']?.toString() ?? '—',
-                  fromOfficeName: m['last_office_name']?.toString() ?? '',
-                  sentToOfficeCode: m['destination_office_code']?.toString(),
-                  outAt: m['last_scanned_at']?.toString(),
-                  receiving: _markingInDocId == id,
-                  onTap: () => context.push(
-                    '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
-                  ),
-                  onMarkIn: () => _markInIncoming(m),
-                ),
-              );
-            }),
-          if (_recentMoves.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            const SfClerkSectionHeader(title: "Today's activity"),
-            const SizedBox(height: 4),
-            const Text(
-              'Latest scans at your office (newest first)',
-              style: TextStyle(fontSize: 11, color: SfColors.muted),
+            ..._inTransit
+                .take(_showAllIncoming ? _inTransit.length : _homePreview)
+                .map((d) {
+                  final m = d as Map<String, dynamic>;
+                  final id = m['document_id']?.toString() ?? '';
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SfClerkIncomingDocRow(
+                      documentId: id,
+                      title:
+                          m['title']?.toString() ?? m['type']?.toString() ?? '',
+                      fromOfficeCode: m['last_office_code']?.toString() ?? '—',
+                      fromOfficeName: m['last_office_name']?.toString() ?? '',
+                      sentToOfficeCode: m['destination_office_code']
+                          ?.toString(),
+                      outAt: m['last_scanned_at']?.toString(),
+                      receiving: _markingInDocId == id,
+                      onTap: () => context.push(
+                        '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
+                      ),
+                      onMarkIn: () => _markInIncoming(m),
+                    ),
+                  );
+                }),
+          if (_inTransit.length > _homePreview)
+            _ShowMoreButton(
+              expanded: _showAllIncoming,
+              total: _inTransit.length,
+              onPressed: () =>
+                  setState(() => _showAllIncoming = !_showAllIncoming),
             ),
-            const SizedBox(height: 10),
-            ..._recentMoves.take(5).map((r) {
-              final m = r as Map<String, dynamic>;
-              final st = m['status']?.toString() ?? '';
-              final title = m['title']?.toString();
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: SfFormCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      SfStatusPill(
-                        label: st == 'OUT' ? 'SENT' : 'IN',
-                        tone: st == 'IN'
-                            ? SfPillTone.success
-                            : SfPillTone.neutral,
+          if (_recentMoves.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              minTileHeight: 56,
+              title: const Text(
+                "Today's activity",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text('Latest activity at your office, newest first'),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              children: [
+                ..._recentMoves.take(5).map((r) {
+                  final m = r as Map<String, dynamic>;
+                  final st = m['status']?.toString() ?? '';
+                  final title = m['title']?.toString();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: SfFormCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title != null && title.isNotEmpty
-                                  ? title
-                                  : m['document_id']?.toString() ?? '',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                            ),
-                            if (title != null && title.isNotEmpty)
-                              Text(
-                                m['document_id']?.toString() ?? '',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: SfColors.muted,
+                      child: Row(
+                        children: [
+                          SfStatusPill(
+                            label: st == 'OUT' ? 'SENT' : 'RECEIVED',
+                            tone: st == 'IN'
+                                ? SfPillTone.success
+                                : SfPillTone.neutral,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title != null && title.isNotEmpty
+                                      ? title
+                                      : m['document_id']?.toString() ?? '',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  ),
                                 ),
-                              ),
-                            Text(
-                              movementScanSubtitle(m),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: SfColors.muted,
-                              ),
+                                if (title != null && title.isNotEmpty)
+                                  Text(
+                                    m['document_id']?.toString() ?? '',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: SfColors.muted,
+                                    ),
+                                  ),
+                                Text(
+                                  movementScanSubtitle(m),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: SfColors.muted,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              );
-            }),
+                    ),
+                  );
+                }),
+              ],
+            ),
           ],
           if (_lastLoaded != null && !_loading) ...[
             const SizedBox(height: 16),
             Text(
               '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
               textAlign: TextAlign.start,
-              style: const TextStyle(fontSize: 11, color: SfColors.muted),
+              style: const TextStyle(fontSize: 13, color: SfColors.muted),
             ),
           ],
         ],
@@ -615,7 +645,7 @@ class _HomeFolderEmpty extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   height: 1.3,
                   color: quiet ? SfColors.muted : SfColors.ink,
@@ -625,7 +655,7 @@ class _HomeFolderEmpty extends StatelessWidget {
               Text(
                 message,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   color: SfColors.muted,
                   height: 1.4,
                 ),
@@ -885,8 +915,10 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
     final threshold = _compactText(m['threshold_rule']);
     final rule = [
       if (detail.isNotEmpty) detail,
-      if (deadline.isNotEmpty) 'Deadline: $deadline',
-      if (threshold.isNotEmpty && threshold != detail) threshold,
+      if (deadline.isNotEmpty && !detailAlreadyShowsDeadline(detail))
+        'Deadline: $deadline',
+      if (threshold.isNotEmpty && threshold != detail)
+        plainThresholdRule(threshold),
     ].join('\n');
     final office = _compactText(m['last_office_name']);
     final title = docTitle.isNotEmpty
@@ -925,7 +957,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
       return const SfFormCard(
         child: Text(
           'Unable to render one alert item. Pull to refresh.',
-          style: TextStyle(fontSize: 12, color: SfColors.muted),
+          style: TextStyle(fontSize: 14, color: SfColors.muted),
         ),
       );
     }
@@ -990,7 +1022,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
                 Text(
                   '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 13,
                     color: SfColors.muted,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1011,7 +1043,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
                             ? 'Active alerts (${visible.length})'
                             : '$filterLabel alerts (${visible.length})',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1046,7 +1078,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
                                 : 'No alerts in this filter',
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 14,
+                              fontSize: 16,
                             ),
                           ),
                         ],
@@ -1057,7 +1089,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
                             ? 'Your office is within processing thresholds.'
                             : 'Try All or pull to refresh.',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: SfColors.muted,
                           height: 1.35,
                         ),
@@ -1106,7 +1138,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
               Text(
                 '$hidden reminder${hidden == 1 ? '' : 's'} hidden until tomorrow.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
             ] else if (_error == null)
               const SfAlertsHealthyEmptyPanel(),
@@ -1555,7 +1587,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               child: Text(
                 day,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: SfColors.muted,
                 ),
@@ -1637,7 +1669,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
       else ...[
         Text(
           '$total ${total == 1 ? 'movement' : 'movements'}',
-          style: const TextStyle(color: SfColors.muted, fontSize: 12),
+          style: const TextStyle(color: SfColors.muted, fontSize: 14),
         ),
         const SizedBox(height: 8),
         ..._todayScans.map(_todayMovementCard),
@@ -1690,7 +1722,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
           child: Row(
             children: [
               SfStatusPill(
-                label: st == 'OUT' ? 'SENT' : 'IN',
+                label: st == 'OUT' ? 'SENT' : 'RECEIVED',
                 tone: st == 'IN' ? SfPillTone.success : SfPillTone.danger,
               ),
               const SizedBox(width: 10),
@@ -1702,7 +1734,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
                       docId,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                        fontSize: 14,
                       ),
                     ),
                     if (title != null && title.isNotEmpty)
@@ -1711,7 +1743,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           color: SfColors.muted,
                         ),
                       ),
@@ -1721,7 +1753,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               Text(
                 formatMovementListTime(m['scanned_at']?.toString()),
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: SfColors.muted,
                 ),
@@ -1850,7 +1882,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
                 const Expanded(
                   child: Text(
                     'Folder history',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1858,7 +1890,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
                   Text(
                     '${scans.length} of ${_movements.length}',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: SfColors.muted,
                     ),
@@ -1897,7 +1929,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
                     ? 'No scans yet'
                     : 'No movements for this ID',
                 subtitle: _loadedId == null
-                    ? 'Enter a tracking ID to see the custody trail.'
+                    ? 'Enter a tracking ID to see the folder history.'
                     : 'No movements for this ID.',
                 actionLabel: widget.monitorOnly ? null : 'Open Scanner',
                 onAction: widget.monitorOnly
@@ -1987,7 +2019,7 @@ class _HistoryLookupCard extends StatelessWidget {
                 child: Text(
                   'Tracking ID',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: SfColors.ink,
                   ),
@@ -2000,9 +2032,9 @@ class _HistoryLookupCard extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: SfColors.blue,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
+                  minimumSize: const Size(0, 48),
                   textStyle: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -2033,7 +2065,7 @@ class _HistoryLookupCard extends StatelessWidget {
               tilePadding: EdgeInsets.zero,
               title: const Text(
                 'Recently viewed',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: 14),
               ),
               children: [
                 SfQuickOpenChips(
@@ -2091,7 +2123,7 @@ class _TodayScanFilterChips extends StatelessWidget {
       selectedColor: SfColors.blue.withValues(alpha: 0.15),
       checkmarkColor: SfColors.blue,
       labelStyle: TextStyle(
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
       ),
     );
@@ -2138,7 +2170,7 @@ class _MovementFilterChips extends StatelessWidget {
       selectedColor: SfColors.blue.withValues(alpha: 0.15),
       checkmarkColor: SfColors.blue,
       labelStyle: TextStyle(
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
       ),
     );
@@ -2322,7 +2354,7 @@ class _ClerkProfileViewState extends State<_ClerkProfileView> {
             'Municipality of Urbiztondo · Official document tracking · COA support',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted.withValues(alpha: 0.85),
               height: 1.4,
             ),
@@ -2493,7 +2525,7 @@ class _HeadProfileViewState extends State<_HeadProfileView> {
             'Municipality of Urbiztondo · Official document tracking · COA support',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted.withValues(alpha: 0.85),
               height: 1.4,
             ),
@@ -2553,14 +2585,14 @@ class _GenericProfileView extends StatelessWidget {
                       user.username,
                       style: const TextStyle(
                         color: SfColors.muted,
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                     ),
                     Text(
                       '${user.officeName} · LGU Urbiztondo',
                       style: const TextStyle(
                         color: SfColors.muted,
-                        fontSize: 12,
+                        fontSize: 14,
                       ),
                     ),
                   ],
@@ -2598,4 +2630,26 @@ class _GenericProfileView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "Show all N" / "Show fewer" under a Home list that has more rows than the preview.
+class _ShowMoreButton extends StatelessWidget {
+  const _ShowMoreButton({
+    required this.expanded,
+    required this.total,
+    required this.onPressed,
+  });
+  final bool expanded;
+  final int total;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      child: Text(expanded ? 'Show fewer' : 'Show all $total folders'),
+    ),
+  );
 }

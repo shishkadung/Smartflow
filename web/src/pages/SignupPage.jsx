@@ -6,8 +6,8 @@ import { SfIcon } from '../icons.jsx'
 import { PASSWORDS_DO_NOT_MATCH, passwordsMatch } from '../password-rules.js'
 
 const ROLE_HINTS = {
-  staff: 'Records folder handoffs (register, IN, OUT) for your office.',
-  head: 'Monitors your office, decides requests and sets checklists. Does not record handoffs.',
+  staff: 'Registers folders and records receiving and sending for your office.',
+  head: 'Watches your office, decides requests and sets checklists. Does not receive or send folders.',
   admin: 'Manages accounts, offices and time limits for the whole municipality.',
 }
 

@@ -217,6 +217,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Comment and due date are folded until needed', (tester) async {
+    await _mount(tester, _PolishApi(), 'ENG');
+    expect(find.text('More details (optional)'), findsOneWidget);
+    final more = find.text('More details (optional)');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      _field('Comment (optional)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(_field('Comment (optional)'), findsOneWidget);
+  });
+
+  testWidgets('A restored draft with a comment opens the folded section', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'sf_registration_draft_v1_201_1': jsonEncode({'comment': 'Rush'}),
+    });
+    await _mount(tester, _PolishApi(), 'ENG');
+    final more = find.text('More details (optional)');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    expect(_field('Comment (optional)'), findsOneWidget);
+  });
+
   testWidgets('Corrupt draft rows do not crash registration', (tester) async {
     SharedPreferences.setMockInitialValues({
       'sf_registration_draft_v1_201_1': jsonEncode({

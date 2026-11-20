@@ -7,7 +7,8 @@ require_once __DIR__ . '/routing-helper.php';
  * Whether a folder's custody trail was finished at the report cutoff. Same rule as
  * smartflow_sql_trail_complete_known_latest(), evaluated only on the movements known at the cutoff:
  * the latest movement is an IN and the folder was explicitly filed, or it is a DV that reached Treasury
- * (or Accounting after Treasury) following the Mayor, or an Approved Budget received at Accounting after Budget.
+ * (or Accounting after Treasury) following the Mayor, or a Collection Receipt received at Accounting after Treasury,
+ * or an Approved Budget received at Accounting after Budget before SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF.
  *
  * @param list<array{status:string, office_code:string, scanned_at:string}> $movements oldest first, already bounded by the cutoff
  */
@@ -32,7 +33,9 @@ function smartflow_report_trail_complete(array $movements, string $type, ?string
     $office = strtoupper((string)$latest['office_code']);
     $dvComplete = smartflow_type_is_dv($type) && isset($visited['MAY'])
         && ($office === 'TRE' || ($office === 'ACC' && isset($visited['TRE'])));
-    $budgetComplete = $office === 'ACC' && smartflow_type_is_approved_budget($type) && isset($visited['BUD']);
+    // Approved Budget has no route; only a folder received at Accounting after Budget before the cutoff keeps the earlier rule.
+    $budgetComplete = $office === 'ACC' && smartflow_type_is_approved_budget($type) && isset($visited['BUD'])
+        && (string)$latest['scanned_at'] < SMARTFLOW_APPROVED_BUDGET_LEGACY_CUTOFF;
     $collectionComplete = $office === 'ACC' && smartflow_type_is_collection_receipt($type) && isset($visited['TRE']);
 
     return $dvComplete || $budgetComplete || $collectionComplete;
@@ -121,10 +124,10 @@ function smartflow_report_average_hours(int $closedStays, float $seconds): ?floa
 
 function smartflow_report_completion_note(): string
 {
-    return 'Completion counts the folders with activity in the period whose custody trail was finished at the cutoff: explicitly filed, a Disbursement Voucher received at Treasury after the Mayor (or at Accounting after Treasury), an Approved Budget received at Accounting after Budget, or a Collection Receipt received at Accounting after Treasury. Other folders count as complete only when filed. It measures the physical trail, not financial approval or payment.';
+    return 'Completion counts the folders with activity in the period whose custody trail was finished at the cutoff: explicitly filed, a Disbursement Voucher received at Treasury after the Mayor (or at Accounting after Treasury), a Collection Receipt received at Accounting after Treasury, or an Approved Budget received at Accounting after Budget before 17 November 2026 (the earlier rule; a newer Approved Budget has no route and counts only when filed). Other folders count as complete only when filed. It measures the physical trail, not financial approval or payment.';
 }
 
 function smartflow_report_processing_note(): string
 {
-    return 'Average time at an office is the mean number of calendar hours between a folder being received (IN) at that office in the period and the next time that office sent it (OUT) by the cutoff. Folders still at the office with no OUT are counted separately and are not averaged, so the figure covers forwarded folders only.';
+    return 'Average time at an office is the mean number of calendar hours from a folder being received at that office in the period until that office sent it, as recorded by the cutoff. Folders still at the office, not sent yet, are counted separately and are not averaged, so the figure covers sent folders only.';
 }

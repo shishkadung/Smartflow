@@ -15,6 +15,7 @@ import '../../utils/format_time.dart';
 import '../../widgets/sf_pdf_chrome.dart';
 import '../../widgets/sf_widgets.dart';
 import 'admin_widgets.dart';
+import 'qr_monitor_sections.dart';
 import '../staff/clerk_widgets.dart';
 
 /// Municipal admin — QR scan audit monitor (accepted vs rejected).
@@ -43,6 +44,13 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
   List<Map<String, dynamic>> _suspicious = const [];
   List<Map<String, dynamic>> _topReasons = const [];
   List<Map<String, dynamic>> _activity = const [];
+  List<Map<String, dynamic>> _byOffice = const [];
+  List<Map<String, dynamic>> _daily = const [];
+
+  /// Null means the portal did not send this part (an older portal), so nothing is claimed about it. An empty list is
+  /// a finished check that found none.
+  List<Map<String, dynamic>>? _repeatFolders;
+  Map<String, dynamic>? _labels;
 
   /// Custody exceptions are read apart from the scan log: their failure never hides the scans, and the other way round.
   List<Map<String, dynamic>> _exceptions = const [];
@@ -70,6 +78,10 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
     _suspicious = const [];
     _topReasons = const [];
     _activity = const [];
+    _byOffice = const [];
+    _daily = const [];
+    _repeatFolders = null;
+    _labels = null;
     _exceptions = const [];
     _exceptionsError = '';
     _loadedQuery = null;
@@ -189,6 +201,14 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
         _activity = List<Map<String, dynamic>>.from(
           activity['events'] as List? ?? [],
         );
+        _byOffice = qrMonitorRows(data['by_office']);
+        _daily = qrMonitorRows(data['daily']);
+        _repeatFolders = data['repeat_folders'] is List
+            ? qrMonitorRows(data['repeat_folders'])
+            : null;
+        _labels = data['labels'] is Map
+            ? Map<String, dynamic>.from(data['labels'] as Map)
+            : null;
         _exceptions = exceptions?.rows ?? const [];
         _exceptionsError = exceptions?.error ?? '';
         _loadedQuery = query;
@@ -349,44 +369,48 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
               onPressed: _exporting || !_fresh ? null : _exportCsv,
             ),
             ..._exceptionsPanel(),
+            if (_labels != null) ...[
+              const SizedBox(height: 16),
+              QrLabelStatus(labels: _labels!),
+            ],
             if (_suspicious.isNotEmpty) ...[
               const SizedBox(height: 16),
               const Text(
                 'Needs review',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
               ),
               const SizedBox(height: 4),
               const Text(
-                'Staff with 3+ rejected scans in this window — training or mis-scans.',
-                style: TextStyle(fontSize: 12, color: SfColors.muted),
+                'Staff whose scans were rejected 3 or more times in this period. They may need help or training.',
+                style: TextStyle(fontSize: 14, color: SfColors.muted),
               ),
               const SizedBox(height: 8),
               ..._suspicious.map(_suspiciousTile),
             ],
             if (_topReasons.isNotEmpty) ...[
               const SizedBox(height: 16),
-              const Text(
-                'Top reject reasons',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+              QrRefusalReasons(reasons: _topReasons),
+            ],
+            if (_repeatFolders != null) ...[
+              const SizedBox(height: 16),
+              QrRepeatFolders(
+                folders: _repeatFolders!,
+                onOpen: (id) =>
+                    context.push('/admin/history', extra: {'documentId': id}),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: _topReasons
-                    .map(
-                      (r) => SfStatusPill(
-                        label: '${r['code']} · ${r['count']}',
-                        tone: SfPillTone.warning,
-                      ),
-                    )
-                    .toList(),
-              ),
+            ],
+            if (_byOffice.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              QrScansByOffice(offices: _byOffice),
+            ],
+            if (_daily.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              QrScansPerDay(days: _daily),
             ],
             const SizedBox(height: 16),
             Text(
               'Recent events (${_events.length})',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(height: 8),
             if (_events.isEmpty)
@@ -400,12 +424,12 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
             const SizedBox(height: 16),
             const Text(
               'Admin & account activity · last 7 days',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(height: 4),
             const Text(
               'Sign-up reviews, user changes, thresholds, and request decisions.',
-              style: TextStyle(fontSize: 12, color: SfColors.muted),
+              style: TextStyle(fontSize: 14, color: SfColors.muted),
             ),
             const SizedBox(height: 8),
             if (_activity.isEmpty)
@@ -429,18 +453,18 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
       const SizedBox(height: 16),
       const Text(
         'Custody exceptions',
-        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
       ),
       const SizedBox(height: 4),
       if (!_canReadExceptions)
         const Text(
           'Custody exceptions are available to Accounting administrators.',
-          style: TextStyle(fontSize: 12, color: SfColors.muted),
+          style: TextStyle(fontSize: 14, color: SfColors.muted),
         )
       else ...[
         const Text(
           'Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents across recorded folder history.',
-          style: TextStyle(fontSize: 12, color: SfColors.muted, height: 1.4),
+          style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
         ),
         const SizedBox(height: 8),
         if (_exceptionsError.isNotEmpty) ...[
@@ -549,17 +573,17 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
                   docId,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontSize: 14,
                   ),
                 ),
                 if (status != null && status.isNotEmpty)
                   Text(
                     status,
-                    style: const TextStyle(fontSize: 12, color: SfColors.blue),
+                    style: const TextStyle(fontSize: 14, color: SfColors.blue),
                   ),
                 Text(
                   when,
-                  style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
                 ),
               ],
             ),
@@ -569,19 +593,19 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
                 if (office.isNotEmpty) office,
                 if (user.isNotEmpty) user,
               ].join(' · '),
-              style: const TextStyle(fontSize: 12, color: SfColors.muted),
+              style: const TextStyle(fontSize: 14, color: SfColors.muted),
             ),
             const SizedBox(height: 6),
             Text(
               ev['message']?.toString() ?? '',
-              style: const TextStyle(fontSize: 12, height: 1.35),
+              style: const TextStyle(fontSize: 14, height: 1.35),
             ),
             if (scanError != null && scanError.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 'Code: $scanError',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: SfColors.gold.withValues(alpha: 0.95),
                 ),

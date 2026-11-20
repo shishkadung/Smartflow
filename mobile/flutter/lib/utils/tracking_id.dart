@@ -53,9 +53,9 @@ clerkScanActions({
       canOut: false,
       statusLine: lastStatus != null && lastOfficeId != null
           ? '$lastStatus at ${currentOfficeName ?? 'office #$lastOfficeId'}'
-          : 'No custody recorded yet',
+          : 'Nothing recorded yet',
       blockReason:
-          'Read-only custody view. Office staff register folders and record physical handoffs.',
+          'View only. Office staff register folders and record receiving and sending.',
     );
   }
 
@@ -63,7 +63,7 @@ clerkScanActions({
     return (
       canIn: true,
       canOut: false,
-      statusLine: 'No scans yet — mark IN when the document arrives',
+      statusLine: 'Nothing recorded yet. Receive the folder when it arrives.',
       blockReason: null,
     );
   }
@@ -86,7 +86,7 @@ clerkScanActions({
       canOut: false,
       statusLine: statusLine,
       blockReason:
-          'Already forwarded from your office. Receiving office must scan IN.',
+          'You already sent this folder. The receiving office will press Receive when it arrives.',
     );
   }
 
@@ -96,7 +96,7 @@ clerkScanActions({
       canOut: false,
       statusLine: statusLine,
       blockReason:
-          'Still at $office. They must mark OUT before you can receive it.',
+          'Still at $office. That office must send it first before you can receive it.',
     );
   }
 

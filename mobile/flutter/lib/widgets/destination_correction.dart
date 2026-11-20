@@ -156,7 +156,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Correct only an unreceived OUT. The original destination and reason stay in its history. This records no receipt or additional handoff.',
+            'Use this only for a folder that was sent but not received yet. The first office you chose and your reason stay in its history. This does not record a receipt or another send.',
           ),
           const SizedBox(height: 12),
           if (_error != null) ...[

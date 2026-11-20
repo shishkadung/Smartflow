@@ -17,6 +17,7 @@ import '../../utils/api_error.dart';
 import '../../utils/tracking_id.dart';
 import '../../widgets/document_journey.dart';
 import '../../widgets/destination_correction.dart';
+import '../../widgets/delay_reason.dart';
 import '../../widgets/sf_pdf_chrome.dart';
 import 'package:intl/intl.dart';
 
@@ -24,6 +25,18 @@ bool _hasFilingEvidence(Map<String, dynamic> row) {
   final filing = row['filed_by'];
   final at = row['filed_at'] ?? (filing is Map ? filing['filed_at'] : null);
   return at?.toString().trim().isNotEmpty ?? false;
+}
+
+/// A folder counted short of its required papers or pages says so in the list as well as in its details,
+/// so a head can spot it without opening every folder. Null when nothing is short.
+String? papersFlagLabel(Map<String, dynamic> row) {
+  final inventory = row['folder_inventory'];
+  final status =
+      row['contents_status'] ?? (inventory is Map ? inventory['status'] : null);
+  if (status != 'incomplete') return null;
+  return row['type'] == 'Disbursement Voucher'
+      ? 'Supporting documents incomplete'
+      : 'Contents incomplete';
 }
 
 /// A finished folder needs its identity and where it rests, not the full waiting card.
@@ -43,7 +56,7 @@ class _CompletedFolderSummary extends StatelessWidget {
           Text(
             '${row['id']} · Reference: ${row['reference_no'] ?? '—'}',
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted,
               height: 1.4,
             ),
@@ -55,17 +68,22 @@ class _CompletedFolderSummary extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               DocumentStatus(document: row),
+              if (papersFlagLabel(row) != null)
+                SfStatusPill(
+                  label: papersFlagLabel(row)!,
+                  tone: SfPillTone.warning,
+                ),
               Text(
                 '${overdue ? 'Overdue · ' : ''}${_hasFilingEvidence(row) ? 'Filed' : 'Route complete'}',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: overdue ? SfColors.red : SfColors.muted,
                 ),
               ),
               if (office != null && office.isNotEmpty)
                 Text(
                   office,
-                  style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
                 ),
             ],
           ),
@@ -147,7 +165,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
   static const _trays = {
     'incoming': 'Incoming',
     'in_office': 'At your office',
-    'forwarded': 'Forwarded',
+    'forwarded': 'Sent',
     'completed': 'Completed',
   };
 
@@ -488,9 +506,9 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                 child: SfPageTitle(
                   title: _selected == null ? 'Documents' : 'Document details',
                   subtitle: _selected != null
-                      ? 'Custody, contents and movement history.'
+                      ? 'Where the folder is, what is inside, and its history.'
                       : widget.municipal
-                      ? 'Browse folders and custody across offices.'
+                      ? 'Browse folders across all offices.'
                       : 'Find and follow your office’s folders.',
                 ),
               ),
@@ -504,13 +522,13 @@ class _DocumentsScreenState extends State<DocumentsScreen>
           if (_updated != null)
             Text(
               '${_error == null ? 'Updated' : 'Last successful update'} ${DateFormat.Hms().format(_updated!)}',
-              style: const TextStyle(fontSize: 11, color: SfColors.muted),
+              style: const TextStyle(fontSize: 13, color: SfColors.muted),
             ),
           if (widget.municipal)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'Municipal oversight · office staff record physical handoffs.',
+                'Municipal oversight · office staff record receiving and sending.',
               ),
             ),
           if (_error != null)
@@ -580,7 +598,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                   menuMaxHeight: MediaQuery.sizeOf(context).height * .6,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: SfColors.ink,
-                    fontSize: 14,
+                    fontSize: 16,
                     height: 1.25,
                   ),
                   items: [
@@ -612,7 +630,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                 widget.municipal && widget.initialOfficeId == null
                     ? 'Overdue folders across municipal offices'
                     : 'Overdue folders across active trays',
-                style: const TextStyle(fontSize: 13, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
             ],
             const SizedBox(height: 12),
@@ -639,7 +657,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                   'recent' => 'Latest movement',
                   _ => 'Urgency',
                 }}',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 14),
               ),
               children: [
                 DropdownButtonFormField<String>(
@@ -647,7 +665,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                   decoration: const InputDecoration(labelText: 'Sort by'),
                   isExpanded: true,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 16,
                     height: 1.2,
                     color: SfColors.ink,
                   ),
@@ -677,7 +695,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                     : _total == 0
                     ? '0 documents'
                     : '${_offset + 1}–${_offset + rows.length} of $_total documents',
-                style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
             ),
             if (rows.isEmpty && _error == null)
@@ -699,7 +717,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                     : _tray == 'completed'
                     ? 'Completed folders remain here with their QR and movement history.'
                     : readOnly
-                    ? 'Office staff register folders and record physical handoffs. Use Scan to look up a labelled folder.'
+                    ? 'Office staff register folders and record receiving and sending. Use Scan to find a folder that has a label.'
                     : 'Scan a folder to check its status, or register a new document.',
                 actionLabel: widget.municipal ? null : 'Scan a folder',
                 onAction: widget.municipal
@@ -730,44 +748,52 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                     subtitle: row['tray'] == 'completed'
                         ? _CompletedFolderSummary(row: row)
                         : Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${row['id']}\nReference: ${row['reference_no'] ?? '—'}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: SfColors.muted,
-                              height: 1.5,
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${row['id']}\nReference: ${row['reference_no'] ?? '—'}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: SfColors.muted,
+                                    height: 1.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                DocumentStatus(document: row),
+                                if (papersFlagLabel(row) != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: SfStatusPill(
+                                      label: papersFlagLabel(row)!,
+                                      tone: SfPillTone.warning,
+                                    ),
+                                  ),
+                                Text(
+                                  '${row['is_overdue'] == true ? 'Overdue · ' : ''}${row['tray'] == 'completed' ? (_hasFilingEvidence(row) ? 'Filed' : 'Route complete') : 'Waiting ${elapsedLabel(row['hours_waiting'])}'}',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: row['is_overdue'] == true
+                                        ? SfColors.red
+                                        : SfColors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${row['tray'] == 'incoming'
+                                      ? 'From ${row['current_office_name']}'
+                                      : row['tray'] == 'forwarded'
+                                      ? 'To ${row['destination_office_name'] ?? 'Unspecified office'}'
+                                      : row['current_office_name']}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: SfColors.muted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          DocumentStatus(document: row),
-                          Text(
-                            '${row['is_overdue'] == true ? 'Overdue · ' : ''}${row['tray'] == 'completed' ? (_hasFilingEvidence(row) ? 'Filed' : 'Route complete') : 'Waiting ${elapsedLabel(row['hours_waiting'])}'}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: row['is_overdue'] == true
-                                  ? SfColors.red
-                                  : SfColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${row['tray'] == 'incoming'
-                                ? 'From ${row['current_office_name']}'
-                                : row['tray'] == 'forwarded'
-                                ? 'To ${row['destination_office_name'] ?? 'Unspecified office'}'
-                                : row['current_office_name']}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: SfColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       _selected = row['id'].toString();
@@ -803,105 +829,113 @@ class _DocumentsScreenState extends State<DocumentsScreen>
           ] else if (doc != null) ...[
             const SizedBox(height: 12),
             SfFormCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DocumentSummary(document: doc),
-                  const SizedBox(height: 8),
-                  Text(
-                    readOnly
-                        ? doc['tray'] == 'completed'
-                              ? 'Completed at ${doc['current_office_name']}.'
-                              : doc['current_status'] == 'OUT'
-                              ? 'Awaiting receipt at ${doc['destination_office_name'] ?? 'the receiving office'}.'
-                              : 'Currently held by ${doc['current_office_name']}.'
-                        : doc['tray'] == 'completed' &&
-                              doc['can_return_to_accounting'] != true
-                        ? 'Route complete.'
-                        : doc['can_return_to_accounting'] == true
-                        ? 'Route complete at Treasury. Return to Accounting only if it goes back.'
-                        : doc['tray'] == 'incoming'
-                        ? 'Next: receive this folder'
-                        : doc['can_file'] == true
-                        ? 'No fixed route. File it here when the work is done.'
-                        : doc['suggested_forward'] is Map
-                        ? 'Send to ${(doc['suggested_forward'] as Map)['office_name']}'
-                        : doc['tray'] == 'in_office'
-                        ? 'Next: send this folder'
-                        : 'Waiting on the next office',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                      color: SfColors.ink,
-                    ),
-                  ),
-                  if (!_docFresh)
+              child: DocumentSummary(
+                document: doc,
+                action: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
                       readOnly
-                          ? 'Current custody is unverified. Refresh to confirm this record.'
-                          : 'Current custody is unverified. Actions stay disabled until the server confirms this record.',
-                      style: TextStyle(color: SfColors.red),
+                          ? doc['tray'] == 'completed'
+                                ? 'Completed at ${doc['current_office_name']}.'
+                                : doc['current_status'] == 'OUT'
+                                ? 'Awaiting receipt at ${doc['destination_office_name'] ?? 'the receiving office'}.'
+                                : 'Currently held by ${doc['current_office_name']}.'
+                          : doc['tray'] == 'completed' &&
+                                doc['can_return_to_accounting'] != true
+                          ? 'Route complete.'
+                          : doc['can_return_to_accounting'] == true
+                          ? 'Route complete at Treasury. Return to Accounting only if it goes back.'
+                          : doc['tray'] == 'incoming'
+                          ? 'Next: receive this folder'
+                          : doc['can_file'] == true
+                          ? 'No fixed route. File it here when the work is done.'
+                          : doc['suggested_forward'] is Map
+                          ? 'Send to ${(doc['suggested_forward'] as Map)['office_name']}'
+                          : doc['tray'] == 'in_office'
+                          ? 'Next: send this folder'
+                          : 'Waiting on the next office',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: SfColors.ink,
+                      ),
                     ),
-                  const SizedBox(height: 14),
-                  if (readOnly)
-                    Text(
-                      doc['tray'] == 'elsewhere'
-                          ? 'Tracking view · this folder is outside your office tray. Its current holding or receiving office records the handoff.'
-                          : 'View custody history below. Office staff record physical handoffs at the holding or receiving office.',
-                    )
-                  else if (doc['tray'] == 'completed' &&
-                      doc['can_return_to_accounting'] != true) ...[
-                    const Text(
-                      'Route complete. The QR and custody history remain available.',
-                    ),
-                  ] else if (doc['tray'] == 'incoming') ...[
-                    SfPrimaryButton(
-                      loading: _busy,
-                      onPressed: _busy || !_docFresh ? null : () => _move('IN'),
-                      label: _busy ? 'Receiving…' : 'Receive (IN)',
-                    ),
-                  ] else if (doc['tray'] == 'in_office' ||
-                      doc['can_return_to_accounting'] == true) ...[
-                    if (doc['can_file'] == true) ...[
+                    if (!_docFresh)
+                      Text(
+                        readOnly
+                            ? 'We could not confirm where this folder is. Refresh to check again.'
+                            : 'We could not confirm where this folder is. The buttons stay off until it is checked again.',
+                        style: TextStyle(color: SfColors.red),
+                      ),
+                    const SizedBox(height: 14),
+                    if (readOnly)
+                      Text(
+                        doc['tray'] == 'elsewhere'
+                            ? 'View only · this folder is not at your office. The office holding it records receiving and sending.'
+                            : 'See the folder’s history below. Office staff at the holding or receiving office record receiving and sending.',
+                      )
+                    else if (doc['tray'] == 'completed' &&
+                        doc['can_return_to_accounting'] != true) ...[
+                      const Text(
+                        'Route complete. The QR label and the folder history stay available.',
+                      ),
+                    ] else if (doc['tray'] == 'incoming') ...[
                       SfPrimaryButton(
                         loading: _busy,
-                        onPressed: _busy || !_docFresh ? null : _file,
-                        label: _busy ? 'Filing…' : 'File this folder',
+                        onPressed: _busy || !_docFresh
+                            ? null
+                            : () => _move('IN'),
+                        label: _busy ? 'Receiving…' : 'Receive this folder',
+                      ),
+                    ] else if (doc['tray'] == 'in_office' ||
+                        doc['can_return_to_accounting'] == true) ...[
+                      if (doc['can_file'] == true) ...[
+                        SfPrimaryButton(
+                          loading: _busy,
+                          onPressed: _busy || !_docFresh ? null : _file,
+                          label: _busy ? 'Filing…' : 'File this folder',
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      Text(
+                        doc['can_file'] == true
+                            ? 'Send it only if another office still needs the folder.'
+                            : 'Hand over the actual folder. It appears in that office’s Incoming tray.',
                       ),
                       const SizedBox(height: 10),
-                    ],
-                    Text(
-                      doc['can_file'] == true
-                          ? 'Send it only if another office still needs the folder.'
-                          : 'Hand over the actual folder. It appears in that office’s Incoming tray.',
-                    ),
-                    const SizedBox(height: 10),
-                    if (doc['can_file'] == true)
-                      SfSecondaryOutlineButton(
-                        onPressed: _busy || !_docFresh
-                            ? null
-                            : () => _move('OUT'),
-                        label: 'Send (OUT)',
-                      )
-                    else
-                      SfPrimaryButton(
-                        loading: _busy,
-                        onPressed: _busy || !_docFresh
-                            ? null
-                            : () => _move('OUT'),
-                        label: doc['can_return_to_accounting'] == true
-                            ? 'Return to Accounting (OUT)'
-                            : 'Send (OUT)',
+                      if (doc['can_file'] == true)
+                        SfSecondaryOutlineButton(
+                          onPressed: _busy || !_docFresh
+                              ? null
+                              : () => _move('OUT'),
+                          label: 'Send this folder',
+                        )
+                      else
+                        SfPrimaryButton(
+                          loading: _busy,
+                          onPressed: _busy || !_docFresh
+                              ? null
+                              : () => _move('OUT'),
+                          label: doc['can_return_to_accounting'] == true
+                              ? 'Return to Accounting'
+                              : 'Send this folder',
+                        ),
+                    ] else
+                      const Text(
+                        'Awaiting the receiving office’s confirmation. Opening the QR does not receive the folder.',
                       ),
-                  ] else
-                    const Text(
-                      'Awaiting the receiving office’s confirmation. Opening the QR does not mark it IN.',
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 18),
             DestinationCorrectionAction(
+              document: doc,
+              disabled: _busy || !_docFresh,
+              onChanged: () => _load(),
+            ),
+            DelayReasonSection(
               document: doc,
               disabled: _busy || !_docFresh,
               onChanged: () => _load(),
@@ -915,7 +949,10 @@ class _DocumentsScreenState extends State<DocumentsScreen>
             TextButton(
               onPressed: () {
                 final role = context.read<AuthProvider>().user!.role;
-                context.go('${widget.homeRoute ?? '/$role'}/history', extra: {'documentId': doc['id']});
+                context.go(
+                  '${widget.homeRoute ?? '/$role'}/history',
+                  extra: {'documentId': doc['id']},
+                );
               },
               child: const Text('Open full activity history'),
             ),

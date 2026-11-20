@@ -40,7 +40,7 @@ String reportMonthLabel(Object? month, {bool short = false}) {
 /// One sentence for the earlier-versus-later comparison, or an honest note when there is too little to compare.
 String reportTrendLabel(Map? trend) {
   if (trend == null || trend['direction'] == 'insufficient') {
-    return 'Not enough forwarded folders to show a trend';
+    return 'Not enough sent folders to show a trend';
   }
   final change = (_number(trend['change_hours']) ?? 0).abs();
   final span =
@@ -89,12 +89,12 @@ List<Map<String, dynamic>> sortPerformanceOffices(Iterable? offices) {
   return list;
 }
 
-/// `5 h on average before forwarding · 12 visits · 3 late (25%)`, or an honest note when nothing was visited.
+/// `5 h on average before sending · 12 visits · 3 late (25%)`, or an honest note when nothing was visited.
 String reportVisitsLine(Map? totals) {
   final visits = _number(totals?['visits']) ?? 0;
   if (visits == 0) return 'No office visits in this window';
   final average = totals?['avg_hours'] == null
-      ? 'No folder forwarded yet'
-      : '${formatHours(totals?['avg_hours'])} on average before forwarding';
+      ? 'No folder sent yet'
+      : '${formatHours(totals?['avg_hours'])} on average before sending';
   return '$average · ${reportNumber(visits)} visits · ${totals?['late']} late (${totals?['late_percent']}%)';
 }

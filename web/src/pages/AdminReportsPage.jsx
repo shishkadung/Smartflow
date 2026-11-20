@@ -7,6 +7,7 @@ import { reportPeriodBounds } from '../tracking.js'
 import { reportPeriodQuery, reportViewFromSearch, reportViewParams } from '../report-navigation.js'
 import ReportRegister from '../components/ReportRegister.jsx'
 import DepartmentPerformance from '../components/DepartmentPerformance.jsx'
+import WorkflowMonitoring from '../components/WorkflowMonitoring.jsx'
 import { formatHours } from '../report-metrics.js'
 import { scrollBehavior } from '../motion.js'
 
@@ -203,7 +204,7 @@ export default function AdminReportsPage() {
         {data?.submission_note ? (
           <p className="hint" style={{ margin: '12px 0 0' }}>{data.submission_note}</p>
         ) : null}
-        <details className="report-basis"><summary>How these numbers are counted</summary><p>Each folder with activity in the period is counted once. A receipt more than 72 calendar hours after sending takes priority as Late receipt; otherwise an OUT awaiting receipt is counted as Awaiting receipt. Remaining received folders are On time / in process, including folders still at an office. This does not establish that processing met its deadline or that a folder is complete. Alerts use the configured office limits.</p><p>Audit exceptions separately flag missing receipts after 24 hours and route evidence for review. A flagged route is not proof of an unauthorized handoff. Outstanding transfers also includes earlier sends without a receipt at the cutoff.</p></details>
+        <details className="report-basis"><summary>How these numbers are counted</summary><p>Each folder with activity in the period is counted once. A receipt more than 72 calendar hours after sending takes priority as Late receipt; otherwise a folder that was sent and is waiting to be received is counted as Awaiting receipt. Remaining received folders are On time / in process, including folders still at an office. This does not establish that processing met its deadline or that a folder is complete. Alerts use the configured office limits.</p><p>Audit exceptions separately flag missing receipts after 24 hours and route evidence for review. A flagged route is not proof of an unauthorized handoff. Outstanding transfers also includes earlier sends without a receipt at the cutoff.</p></details>
         {exportAllowed ? (
           <div className="report-actions"><button type="button" className="btn" disabled={loading || exporting} onClick={() => exportReport('csv')}>{exporting ? 'Preparing…' : 'Download CSV'}</button><button type="button" className="btn-ghost" disabled={loading || exporting} onClick={() => exportReport('print')}>Print / Save PDF</button></div>
         ) : data ? (
@@ -221,6 +222,7 @@ export default function AdminReportsPage() {
         <ReportOfficeTotals data={data} loading={loading} periodNoun={periodNoun} />
       </div>
       <div className="report-section" role="tabpanel" aria-label="Departments" hidden={section !== 'departments'}>
+        <WorkflowMonitoring />
         <DepartmentPerformance />
       </div>
       <div className="report-section" role="tabpanel" aria-label="Register" hidden={section !== 'register'}>
@@ -259,7 +261,7 @@ export function ReportFlowMetrics({ data }) {
   return <div className="card sf-life__panel report-flow-metrics">
     <h3 className="section-title">Completion and time at offices</h3>
     {completion ? <div className="list-item list-item--static"><strong>Trail completion</strong><span className="muted">{completion.percent == null ? 'No folders with activity in this period' : `${completion.completed} of ${completion.of} folders · ${completion.percent}%`}</span></div> : null}
-    {time ? <div className="list-item list-item--static"><strong>Average time at an office</strong><span className="muted">{time.average_hours == null ? 'No folders were forwarded in this period' : `${formatHours(time.average_hours)} before forwarding · ${time.forwarded_stays} forwarded, ${time.open_stays} still at the office`}</span></div> : null}
+    {time ? <div className="list-item list-item--static"><strong>Average time at an office</strong><span className="muted">{time.average_hours == null ? 'No folders were sent in this period' : `${formatHours(time.average_hours)} before sending · ${time.forwarded_stays} sent, ${time.open_stays} still at the office`}</span></div> : null}
     <details className="report-basis"><summary>How these are counted</summary>{completion?.basis ? <p>{completion.basis}</p> : null}{time?.basis ? <p>{time.basis}</p> : null}</details>
   </div>
 }
@@ -267,6 +269,6 @@ export function ReportFlowMetrics({ data }) {
 export function ReportOfficeTotals({ data, loading, periodNoun }) {
   return <div className="card sf-life__panel">
     <h3 className="section-title">By office</h3>
-    {loading && !data ? <LifeSkeleton rows={3} label="Loading office totals" /> : !data ? <p className="muted">Office totals are unavailable until the report loads.</p> : (data.office_totals || []).length === 0 ? <LifeEmpty icon="coa">{`No office totals for this ${periodNoun}.`}</LifeEmpty> : <><p className="muted">Distinct folders with activity at each office. A folder can appear under several offices; these counts do not mean completed work.</p>{data.office_totals.map(row => <div key={row.office_id || row.office_code} className="list-item list-item--static"><strong>{row.office_name || row.office_code}</strong><span className="muted">{row.docs_processed ?? row.processed ?? '—'} folders with activity{row.forwarded_stays == null ? '' : row.avg_hours_at_office == null ? ' · none forwarded' : ` · avg ${formatHours(row.avg_hours_at_office)} before forwarding`}</span></div>)}</>}
+    {loading && !data ? <LifeSkeleton rows={3} label="Loading office totals" /> : !data ? <p className="muted">Office totals are unavailable until the report loads.</p> : (data.office_totals || []).length === 0 ? <LifeEmpty icon="coa">{`No office totals for this ${periodNoun}.`}</LifeEmpty> : <><p className="muted">Distinct folders with activity at each office. A folder can appear under several offices; these counts do not mean completed work.</p>{data.office_totals.map(row => <div key={row.office_id || row.office_code} className="list-item list-item--static"><strong>{row.office_name || row.office_code}</strong><span className="muted">{row.docs_processed ?? row.processed ?? '—'} folders with activity{row.forwarded_stays == null ? '' : row.avg_hours_at_office == null ? ' · none sent' : ` · avg ${formatHours(row.avg_hours_at_office)} before sending`}</span></div>)}</>}
   </div>
 }

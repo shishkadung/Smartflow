@@ -45,7 +45,7 @@ class _ApiConnectionBannerState extends State<ApiConnectionBanner> {
                 ),
                 Text(
                   'Displayed information may be outdated.${state.lastSuccess == null ? '' : ' Last contact: ${DateFormat.Hm().format(state.lastSuccess!)}.'}',
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 14),
                 ),
                 TextButton(
                   onPressed: _checking ? null : _retry,

@@ -18,7 +18,7 @@ class DocumentStatus extends StatelessWidget {
           : document['tray'] == 'incoming'
           ? 'Awaiting receipt'
           : status == 'OUT'
-          ? 'Forwarded'
+          ? 'Sent'
           : status == 'IN'
           ? 'In office'
           : 'Registered',
@@ -37,9 +37,13 @@ class DocumentSummary extends StatelessWidget {
     super.key,
     required this.document,
     this.showCustody = true,
+    this.action,
   });
   final Map<String, dynamic> document;
   final bool showCustody;
+
+  /// What to do next. It sits right under the status so it never needs a scroll to find.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +69,7 @@ class DocumentSummary extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           '${doc['id']}',
-          style: const TextStyle(fontSize: 13, color: SfColors.muted),
+          style: const TextStyle(fontSize: 14, color: SfColors.muted),
         ),
         const SizedBox(height: 14),
         if (showCustody) ...[
@@ -91,7 +95,7 @@ class DocumentSummary extends StatelessWidget {
           Text(
             'Deadline: ${doc['due_at_display']}',
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               color:
                   showCustody &&
                       doc['is_overdue'] == true &&
@@ -101,6 +105,7 @@ class DocumentSummary extends StatelessWidget {
             ),
           ),
         ],
+        if (action != null) ...[const SizedBox(height: 16), action!],
         const SizedBox(height: 18),
         for (final entry in metadata.entries)
           Padding(
@@ -112,7 +117,7 @@ class DocumentSummary extends StatelessWidget {
                   width: 104,
                   child: Text(
                     entry.key,
-                    style: const TextStyle(fontSize: 14, color: SfColors.muted),
+                    style: const TextStyle(fontSize: 16, color: SfColors.muted),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -120,7 +125,7 @@ class DocumentSummary extends StatelessWidget {
                   child: Text(
                     entry.value,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

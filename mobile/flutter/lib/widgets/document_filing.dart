@@ -24,7 +24,7 @@ Future<bool> showDocumentFilingConfirmation(
             ),
             const SizedBox(height: 12),
             const Text(
-              'Confirm the work on this physical folder is complete. Filing ends active processing; its tracking label and custody history remain available.',
+              'Confirm the work on this paper folder is finished. Filing ends the work on it. Its tracking label and folder history stay available.',
             ),
           ],
         ),

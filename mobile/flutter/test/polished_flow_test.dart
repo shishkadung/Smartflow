@@ -459,9 +459,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Real provider incoming folder'));
       await tester.pumpAndSettle();
-      expect(find.text('Receive (IN)'), findsOneWidget);
+      expect(find.text('Receive this folder'), findsOneWidget);
       expect(
-        find.textContaining('Current custody is unverified'),
+        find.textContaining('We could not confirm where this folder is'),
         findsNothing,
       );
       expect(fixture.reads.last, containsPair('id', 'DOC-2026-000101'));
@@ -788,8 +788,8 @@ void main() {
         suggestForwardOffice(
           documentType: 'Approved Budget',
           fromOfficeCode: 'BUD',
-        )?.officeCode,
-        'ACC',
+        ),
+        isNull,
       );
     },
   );
@@ -822,6 +822,41 @@ void main() {
         find.textContaining('After Accounting, the folder goes to Treasury'),
         findsNothing,
       );
+      await finish(tester);
+    },
+  );
+
+  testWidgets(
+    'the send dialog says Send, and its Suggested tag is readable and fits at a large text size',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final api = _Api();
+      await _mount(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showMarkOutDestinationDialog(
+              context,
+              documentId: 'DOC-2026-000101',
+              myOfficeId: 3,
+              myOfficeName: 'Accounting Office',
+              myOfficeCode: 'ACC',
+              documentType: 'Disbursement Voucher',
+            ),
+            child: const Text('Open send dialog'),
+          ),
+        ),
+        api,
+      );
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open send dialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('Send to which office?'), findsOneWidget);
+      expect(find.textContaining('Forward'), findsNothing);
+      final tag = tester.widget<Text>(find.text('Suggested'));
+      expect(tag.style?.fontSize, greaterThanOrEqualTo(13));
       await finish(tester);
     },
   );

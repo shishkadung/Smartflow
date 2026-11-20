@@ -62,7 +62,7 @@ export function HeadAnalyticsContent({ user, month, onMonth, data, error, loadin
             </div>
             <div className={statTone(unforwarded, 'stat--hours')}>
               <b>{unforwarded}%</b>
-              <span>Unforwarded</span>
+              <span>Awaiting receipt</span>
               <span className="meter meter--warn" aria-hidden><span style={{ width: `${Math.min(100, Number(unforwarded) || 0)}%` }} /></span>
             </div>
             <div className={statTone(delayed, 'stat--overdue')}>

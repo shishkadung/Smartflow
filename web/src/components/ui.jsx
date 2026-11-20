@@ -5,7 +5,7 @@ import { SfIcon } from '../icons.jsx'
 import { formatWhen, reportPeriodBounds } from '../tracking.js'
 
 const EXCEPTION_KINDS = {
-  unforwarded: { label: 'Unforwarded OUT', tone: 'warn' },
+  unforwarded: { label: 'Not received yet', tone: 'warn' },
   wrong_receiver: { label: 'Wrong receiver', tone: 'bad' },
   skipped_office: { label: 'Skipped office', tone: 'bad' },
   incomplete_contents: { label: 'Incomplete contents', tone: 'warn' },
@@ -18,7 +18,7 @@ export function ExceptionCard({ exception: ex }) {
     <Link
       className="pending-card"
       to={`/history?id=${encodeURIComponent(ex.document_id)}`}
-      title="Open the custody trail"
+      title="Open the folder history"
     >
       <div className="pending-card__head">
         <strong>{ex.document_id}</strong>

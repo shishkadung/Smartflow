@@ -443,7 +443,7 @@ class SfMunicipalMasthead extends StatelessWidget {
                 const Text(
                   'Republic of the Philippines',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: SfColors.muted,
                   ),
@@ -454,7 +454,7 @@ class SfMunicipalMasthead extends StatelessWidget {
                 Text(
                   'Province of Pangasinan · Document flow & COA support',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 13,
                     color: SfColors.muted.withValues(alpha: 0.95),
                     height: 1.3,
                   ),
@@ -589,7 +589,7 @@ class _AuthCeremonialHeader extends StatelessWidget {
                   'Province of Pangasinan',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: Colors.white.withValues(alpha: 0.78),
                     height: 1.3,
@@ -600,7 +600,7 @@ class _AuthCeremonialHeader extends StatelessWidget {
                   'Republic of the Philippines',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: Colors.white.withValues(alpha: 0.7),
                   ),
@@ -658,7 +658,7 @@ class _AuthPanel extends StatelessWidget {
                 Text(
                   strap,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: SfColors.muted,
                     height: 1.2,
@@ -720,7 +720,7 @@ class _AuthGovFoot extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 13,
             height: 1.45,
             color: SfColors.muted.withValues(alpha: 0.88),
           ),
@@ -734,7 +734,7 @@ class _AuthGovFoot extends StatelessWidget {
             ),
             TextSpan(
               text:
-                  ' records custody events for municipal audit support. It does not approve disbursements or payments.',
+                  ' keeps a record of where each folder goes, to support the municipal audit. It does not approve disbursements or payments.',
             ),
           ],
         ),
@@ -836,7 +836,7 @@ class SfBrandHeroCard extends StatelessWidget {
             Text(
               'Sign in with your office account to receive and release folders.',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 color: SfColors.muted.withValues(alpha: 0.95),
                 height: 1.45,
               ),
@@ -854,7 +854,7 @@ class SfBrandHeroCard extends StatelessWidget {
             Text(
               'Office accounts only. Sign-in is recorded.',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 color: SfColors.muted.withValues(alpha: 0.9),
                 height: 1.35,
               ),
@@ -883,7 +883,7 @@ class _GovChip extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 13,
           fontWeight: FontWeight.w700,
           color: SfColors.navy,
         ),
@@ -908,7 +908,7 @@ class SfBrandLockup extends StatelessWidget {
           'Municipality of Urbiztondo, Pangasinan',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             letterSpacing: 0,
             color: SfColors.muted.withValues(alpha: 0.9),
@@ -922,7 +922,7 @@ class SfBrandLockup extends StatelessWidget {
           child: Text(
             'Folder tracking for the municipal offices.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: SfColors.muted, height: 1.5),
+            style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.5),
           ),
         ),
       ],
@@ -982,7 +982,7 @@ class SfPageTitle extends StatelessWidget {
         Text(
           subtitle!,
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 16,
             color: SfColors.muted,
             height: 1.4,
           ),
@@ -1048,7 +1048,7 @@ class SfNavigationRow extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: subtitleColor,
                             height: 1.3,
                           ),
@@ -1159,7 +1159,7 @@ class _SfPrimaryButtonState extends State<SfPrimaryButton> {
             ),
             child: Container(
               width: double.infinity,
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minHeight: 56),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               alignment: Alignment.center,
               child: widget.loading
@@ -1176,7 +1176,7 @@ class _SfPrimaryButtonState extends State<SfPrimaryButton> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 14,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.2,
                       ),
@@ -1210,7 +1210,7 @@ class SfGhostTextButton extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     );
   }
@@ -1243,7 +1243,7 @@ class SfHeader extends StatelessWidget {
               Text(
                 eyebrow.toUpperCase(),
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0,
                   color: SfColors.muted.withValues(alpha: 0.8),
@@ -1264,7 +1264,7 @@ class SfHeader extends StatelessWidget {
                 Text(
                   subtitle!,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: SfColors.muted,
                     height: 1.45,
                   ),
@@ -1319,7 +1319,7 @@ class SfStatCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               color: SfColors.muted,
               letterSpacing: 0.4,
@@ -1382,7 +1382,7 @@ class SfQuickAction extends StatelessWidget {
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                        fontSize: 16,
                         color: SfColors.ink,
                       ),
                     ),
@@ -1390,7 +1390,7 @@ class SfQuickAction extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: SfColors.muted,
                         height: 1.4,
                       ),
@@ -1444,7 +1444,7 @@ class SfListTile extends StatelessWidget {
                     title.isNotEmpty ? title : '—',
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 13,
+                      fontSize: 14,
                       color: SfColors.ink,
                     ),
                   ),
@@ -1452,7 +1452,7 @@ class SfListTile extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: SfColors.muted,
                       height: 1.4,
                     ),
@@ -1504,7 +1504,7 @@ class SfDeptBadge extends StatelessWidget {
           '${officeCode.toUpperCase()} · $label',
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 10,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.5,
           ),
@@ -1597,7 +1597,7 @@ class SfSessionChip extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: SfColors.ink,
               ),
@@ -1662,7 +1662,7 @@ class SfShortcutButton extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
-                    fontSize: 12,
+                    fontSize: 14,
                   ),
                 ),
               ),
@@ -1681,7 +1681,7 @@ class SfShortcutButton extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
       ),
     );
   }
@@ -1727,7 +1727,7 @@ class SfStatusPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg),
       ),
     );
   }
@@ -1761,7 +1761,7 @@ class SfSummaryCard extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                    fontSize: 16,
                   ),
                 ),
               ),
@@ -1779,7 +1779,7 @@ class SfSummaryCard extends StatelessWidget {
                     child: Text(
                       e.key,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: SfColors.muted,
                       ),
                     ),
@@ -1789,7 +1789,7 @@ class SfSummaryCard extends StatelessWidget {
                       e.value,
                       textAlign: TextAlign.end,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1815,7 +1815,7 @@ class SfComplianceRates extends StatelessWidget {
     this.onTimeFolders,
     this.unforwardedFolders,
     this.delayedFolders,
-    this.unforwardedLabel = 'Unforwarded',
+    this.unforwardedLabel = 'Awaiting receipt',
     this.onTimeLabel = 'On time',
     this.delayedLabel = 'Delayed',
     this.onTimeTap,
@@ -1858,13 +1858,13 @@ class SfComplianceRates extends StatelessWidget {
             const Expanded(
               child: Text(
                 'Compliance rates',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
               ),
             ),
             if (monthLabel != null)
               Text(
                 monthLabel!,
-                style: const TextStyle(fontSize: 13, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
           ],
         ),
@@ -1935,7 +1935,7 @@ class SfComplianceRates extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: SfColors.muted,
               fontWeight: FontWeight.w600,
               height: 1.3,
@@ -1946,7 +1946,7 @@ class SfComplianceRates extends StatelessWidget {
             Text(
               folders,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, color: SfColors.muted),
+              style: const TextStyle(fontSize: 13, color: SfColors.muted),
             ),
           ],
         ],
@@ -2083,7 +2083,7 @@ class SfEmptyState extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: SfColors.muted,
                           height: 1.4,
                         ),
@@ -2128,7 +2128,7 @@ class _EmptyStateButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: SfColors.blue,
-        minimumSize: const Size(48, 44),
+        minimumSize: const Size(48, 52),
         side: BorderSide(color: SfColors.blue.withValues(alpha: 0.35)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -2144,6 +2144,7 @@ void sfShowSuccessSnack(
   Color? backgroundColor,
   String? actionLabel,
   VoidCallback? onAction,
+  Duration duration = const Duration(seconds: 3),
 }) {
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
@@ -2157,7 +2158,7 @@ void sfShowSuccessSnack(
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      duration: const Duration(seconds: 3),
+      duration: duration,
       action: actionLabel != null && onAction != null
           ? SnackBarAction(
               label: actionLabel,

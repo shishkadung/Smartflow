@@ -167,6 +167,24 @@ function smartflow_ensure_password_resets(PDO $pdo): void
     ");
 }
 
+function smartflow_ensure_login_challenges(PDO $pdo): void
+{
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS login_challenges (
+          id          CHAR(32)     NOT NULL,
+          user_id     INT UNSIGNED NOT NULL,
+          code_hash   VARCHAR(255) NOT NULL,
+          attempts    TINYINT UNSIGNED NOT NULL DEFAULT 0,
+          expires_at  DATETIME     NOT NULL,
+          used_at     DATETIME     NULL,
+          created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (id),
+          KEY idx_login_challenges_user (user_id),
+          CONSTRAINT fk_login_challenges_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+}
+
 function smartflow_ensure_auth_tokens(PDO $pdo): void
 {
     $pdo->exec("
@@ -266,6 +284,7 @@ function smartflow_bootstrap_schema(PDO $pdo): void
         static fn () => smartflow_ensure_movements_destination_index($pdo),
         static fn () => smartflow_ensure_audit_logs($pdo),
         static fn () => smartflow_ensure_password_resets($pdo),
+        static fn () => smartflow_ensure_login_challenges($pdo),
         static fn () => smartflow_ensure_auth_tokens($pdo),
         static fn () => smartflow_ensure_processing_thresholds($pdo),
         static fn () => smartflow_ensure_document_requests($pdo),

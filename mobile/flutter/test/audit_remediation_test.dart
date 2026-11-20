@@ -325,8 +325,6 @@ Future<void> _confirmReceipt(WidgetTester tester, {bool counted = true}) async {
       '3',
     );
   }
-  await tester.tap(find.byType(CheckboxListTile));
-  await _settle(tester);
   await tester.tap(find.text('Confirm receipt'));
   await _settle(tester);
 }
@@ -378,7 +376,7 @@ void main() {
     };
     await _mount(tester, const ScannerScreen(), fixture);
     await _lookup(tester);
-    expect(find.text('Receive (IN)'), findsNothing);
+    expect(find.text('Receive this folder'), findsNothing);
     expect(
       find.textContaining('Only the recorded receiving office'),
       findsOneWidget,
@@ -392,13 +390,13 @@ void main() {
       final fixture = _Fixture();
       await _mount(tester, const ScannerScreen(), fixture);
       await _lookup(tester);
-      await _show(tester, find.text('Receive (IN)'));
-      await tester.tap(find.text('Receive (IN)'));
+      await _show(tester, find.text('Receive this folder'));
+      await tester.tap(find.text('Receive this folder'));
       await _settle(tester);
       await tester.tap(find.text('Cancel'));
       await _settle(tester);
       expect(fixture.writes, isEmpty);
-      await tester.tap(find.text('Receive (IN)'));
+      await tester.tap(find.text('Receive this folder'));
       await _settle(tester);
       fixture.latest =
           99; // Another complete custody cycle ended at the same apparent OUT state.
@@ -435,8 +433,8 @@ void main() {
       await _mount(tester, const ScannerScreen(), fixture);
       await _lookup(tester);
       fixture.advanceOnDialogRead = true;
-      await _show(tester, find.text('Send (OUT)'));
-      await tester.tap(find.text('Send (OUT)'));
+      await _show(tester, find.text('Send this folder'));
+      await tester.tap(find.text('Send this folder'));
       await _settle(tester);
       await tester.tap(
         find.descendant(
@@ -445,7 +443,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Send (OUT)'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Send this folder'));
       await _settle(tester);
       expect(fixture.documentReads, 2);
       expect(fixture.writes, hasLength(1));
@@ -473,8 +471,8 @@ void main() {
     };
     await _mount(tester, const ScannerScreen(), fixture);
     await _lookup(tester);
-    await _show(tester, find.text('Receive (IN)'));
-    await tester.tap(find.text('Receive (IN)'));
+    await _show(tester, find.text('Receive this folder'));
+    await tester.tap(find.text('Receive this folder'));
     await _settle(tester);
     await _confirmReceipt(tester, counted: false);
     expect(fixture.writes.single['expected_movement_id'], 0);
@@ -493,8 +491,8 @@ void main() {
         'tray': 'in_office',
       };
       await _mount(tester, const StaffDashboardScreen(), fixture);
-      await _show(tester, find.text('Send (OUT)'));
-      await tester.tap(find.text('Send (OUT)'));
+      await _show(tester, find.text('Send this folder'));
+      await tester.tap(find.text('Send this folder'));
       await _settle(tester);
       await tester.tap(
         find.descendant(
@@ -503,7 +501,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Send (OUT)'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Send this folder'));
       await _settle(tester);
       expect(fixture.officeReads, 1);
       expect(fixture.documentReads, 1);

@@ -1,3 +1,4 @@
+import '../../utils/alert_text.dart';
 import '../../widgets/home_folder_actions.dart';
 import '../../utils/live_refresh.dart';
 import 'package:flutter/material.dart';
@@ -168,9 +169,7 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
   }
 
   Future<void> _load({bool silent = false}) async {
-    if (!_current ||
-        !_auth.isAuthenticated ||
-        _loadInFlight) {
+    if (!_current || !_auth.isAuthenticated || _loadInFlight) {
       return;
     }
     _loadInFlight = true;
@@ -216,7 +215,9 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
   }
 
   void _openHistory(String docId) {
-    context.push('${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}');
+    context.push(
+      '${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}',
+    );
   }
 
   void _goQueue({String? filter}) {
@@ -237,7 +238,10 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
           const SizedBox(height: 12),
           const SfHeadPageOverviewCard(screen: SfHeadScreen.home),
           if (widget.routePrefix == '/admin/accounting')
-            const SfInfoBanner(text: 'Accounting office · monitoring only. Office staff record physical handoffs.'),
+            const SfInfoBanner(
+              text:
+                  'Accounting office · view only. Office staff record receiving and sending.',
+            ),
           const SizedBox(height: 16),
           if (_error != null) ...[
             SfErrorBanner(
@@ -287,9 +291,9 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Text(
-                        'Office on track — no overdue or unconfirmed forwards right now.',
+                        'Office on track — no overdue folders and no sent folders waiting to be received right now.',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: SfColors.muted,
                           height: 1.4,
                         ),
@@ -327,7 +331,7 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
               Text(
                 '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
             ],
           ],
@@ -342,7 +346,11 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
 enum _HeadQueueSort { attention, hoursDesc, hoursAsc, idAsc }
 
 class HeadQueueScreen extends StatefulWidget {
-  const HeadQueueScreen({super.key, this.initialFilter, this.routePrefix = '/head'});
+  const HeadQueueScreen({
+    super.key,
+    this.initialFilter,
+    this.routePrefix = '/head',
+  });
 
   final SfHeadQueueFilter? initialFilter;
   final String routePrefix;
@@ -404,7 +412,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
     SfHeadQueueFilter.active => 'Active documents',
     SfHeadQueueFilter.overdue => 'Overdue documents',
     SfHeadQueueFilter.inOffice => 'Documents in office',
-    SfHeadQueueFilter.forwarded => 'Awaiting receive',
+    SfHeadQueueFilter.forwarded => 'Not received yet',
     SfHeadQueueFilter.completed => 'Completed documents',
     SfHeadQueueFilter.all => 'All documents',
   };
@@ -432,13 +440,13 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
     final id = _compactText(m['document_id']);
     final title = _compactText(m['title']);
     final type = _compactText(m['type']);
-    final meta = _compactText(m['meta']);
+    final meta = plainQueueMeta(_compactText(m['meta']));
     final statusLabel = _compactText(m['status_label']);
     final statusPill = _compactText(m['status_pill']);
     // The one state shown on a card: the server's overdue or completed label wins over the physical position.
     final (pill, tone) = switch (headQueueState(m)) {
       HeadQueueState.overdue => ('Overdue', SfPillTone.danger),
-      HeadQueueState.awaiting => ('Awaiting receive', SfPillTone.warning),
+      HeadQueueState.awaiting => ('Not received yet', SfPillTone.warning),
       HeadQueueState.completed => ('Completed', SfPillTone.success),
       HeadQueueState.inOffice => ('In office', SfPillTone.neutral),
       HeadQueueState.other => (
@@ -469,7 +477,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
       return const SfFormCard(
         child: Text(
           'Unable to render one queue item. Pull to refresh.',
-          style: TextStyle(fontSize: 12, color: SfColors.muted),
+          style: TextStyle(fontSize: 14, color: SfColors.muted),
         ),
       );
     }
@@ -493,7 +501,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
         SfEmptyState(
           icon: Icons.inbox_outlined,
           title: 'No documents in the office queue',
-          subtitle: 'Folders appear when clerks scan them IN or OUT.',
+          subtitle: 'Folders appear here when clerks receive or send them.',
         ),
       ];
     }
@@ -551,7 +559,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
             children: [
               Text(
                 'Showing ${shown.length} of ${matches.length}',
-                style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
               const SizedBox(height: 6),
               OutlinedButton(
@@ -643,7 +651,9 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
   }
 
   void _openHistory(String docId) {
-    context.push('${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}');
+    context.push(
+      '${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}',
+    );
   }
 
   @override
@@ -660,7 +670,10 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
           const SizedBox(height: 12),
           const SfHeadPageOverviewCard(screen: SfHeadScreen.queue),
           if (widget.routePrefix == '/admin/accounting')
-            const SfInfoBanner(text: 'Accounting office · monitoring only. Office staff record physical handoffs.'),
+            const SfInfoBanner(
+              text:
+                  'Accounting office · view only. Office staff record receiving and sending.',
+            ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             SfErrorBanner(
@@ -677,7 +690,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
             const SizedBox(height: 8),
             Text(
               '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
-              style: const TextStyle(fontSize: 12, color: SfColors.muted),
+              style: const TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],
           if (_reading && !_loading) ...[
@@ -726,7 +739,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
                   _viewTitle,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                    fontSize: 16,
                   ),
                 ),
               ),
@@ -739,7 +752,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
                     '${matches.length} of ${_queue.length}${_error == null ? '' : ' · stale'}',
                     textAlign: TextAlign.right,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: SfColors.muted,
                     ),
@@ -771,7 +784,7 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
       selectedColor: SfColors.navy.withValues(alpha: 0.1),
       checkmarkColor: SfColors.navy,
       labelStyle: TextStyle(
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
       ),
     );
@@ -998,8 +1011,10 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
     final threshold = _compactText(m['threshold_rule']);
     final rule = [
       if (detail.isNotEmpty) detail,
-      if (deadline.isNotEmpty) 'Deadline: $deadline',
-      if (threshold.isNotEmpty && threshold != detail) threshold,
+      if (deadline.isNotEmpty && !detailAlreadyShowsDeadline(detail))
+        'Deadline: $deadline',
+      if (threshold.isNotEmpty && threshold != detail)
+        plainThresholdRule(threshold),
     ].join('\n');
     final office = _compactText(m['last_office_name']);
     final title = docTitle.isNotEmpty ? docTitle : 'Document alert';
@@ -1036,7 +1051,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
       return const SfFormCard(
         child: Text(
           'Unable to render one alert item. Pull to refresh.',
-          style: TextStyle(fontSize: 12, color: SfColors.muted),
+          style: TextStyle(fontSize: 14, color: SfColors.muted),
         ),
       );
     }
@@ -1096,7 +1111,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
                 Text(
                   '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: SfColors.muted,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1117,7 +1132,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
                             ? 'Active alerts (${visible.length})'
                             : '$filterLabel alerts (${visible.length})',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1159,7 +1174,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
               Text(
                 '$hidden reminder${hidden == 1 ? '' : 's'} hidden until tomorrow.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: SfColors.muted),
+                style: const TextStyle(fontSize: 14, color: SfColors.muted),
               ),
             ] else if (_error == null)
               const SfAlertsHealthyEmptyPanel(),
@@ -1207,9 +1222,7 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
   }
 
   Future<void> _load({bool silent = false}) async {
-    if (!_current ||
-        !_auth.isAuthenticated ||
-        (silent && _loading)) {
+    if (!_current || !_auth.isAuthenticated || (silent && _loading)) {
       return;
     }
     final request = ++_request;
@@ -1221,10 +1234,7 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
       _error = null;
     });
     try {
-      final data = await _auth.api.headAnalytics(
-        oid,
-        _month,
-      );
+      final data = await _auth.api.headAnalytics(oid, _month);
       if (!_current || request != _request) return;
       setState(() {
         _data = data;
@@ -1263,7 +1273,9 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
   }
 
   void _openHistory(String docId) {
-    context.push('${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}');
+    context.push(
+      '${widget.routePrefix}/documents?id=${Uri.encodeQueryComponent(docId)}',
+    );
   }
 
   @override
@@ -1302,7 +1314,10 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
             compact: true,
           ),
           if (widget.routePrefix == '/admin/accounting')
-            const SfInfoBanner(text: 'Accounting office · monitoring only. Office staff record physical handoffs.'),
+            const SfInfoBanner(
+              text:
+                  'Accounting office · view only. Office staff record receiving and sending.',
+            ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             SfErrorBanner(
@@ -1356,8 +1371,10 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
             SfSecondaryOutlineButton(
               label: 'Open overdue in queue',
               icon: SfIcons.headQueueActive,
-              onPressed: () =>
-                  context.go('${widget.routePrefix}/queue', extra: {'filter': 'overdue'}),
+              onPressed: () => context.go(
+                '${widget.routePrefix}/queue',
+                extra: {'filter': 'overdue'},
+              ),
             ),
           ],
           const SizedBox(height: 16),
@@ -1366,7 +1383,7 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
               const Expanded(
                 child: Text(
                   'Slow documents',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1374,7 +1391,7 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
                 Text(
                   'Top ${slow.length.clamp(0, 5)}',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: SfColors.muted,
                   ),
@@ -1431,13 +1448,13 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
                                 id,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 12,
+                                  fontSize: 14,
                                 ),
                               ),
                               Text(
                                 '${hours}h at office · tap for history',
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: SfColors.muted,
                                 ),
                               ),
@@ -1462,7 +1479,7 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
               '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 color: SfColors.muted,
                 fontWeight: FontWeight.w600,
               ),
