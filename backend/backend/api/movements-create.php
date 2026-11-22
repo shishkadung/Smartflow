@@ -12,6 +12,7 @@ require_once __DIR__ . '/qr-token-helper.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 require_once __DIR__ . '/movement-requests-helper.php';
 require_once __DIR__ . '/movement-corrections-helper.php';
+require_once __DIR__ . '/delay-reasons-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response([
@@ -80,6 +81,8 @@ smartflow_ensure_documents_filed_columns($pdo);
 smartflow_ensure_movement_corrections($pdo);
 $requestId = isset($body['request_id']) ? smartflow_request_id($body['request_id']) : null;
 if ($requestId !== null) smartflow_ensure_movement_requests($pdo);
+// Creating the table is a schema change, so it happens before the transaction that the send runs in.
+smartflow_ensure_delay_reasons($pdo);
 $pdo->beginTransaction();
 if ($requestId !== null) {
     $requestBody = $body;
@@ -328,6 +331,12 @@ if ($isReturn) {
         $remarks = 'Forwarded from ' . $user['office_name']
             . ' → ' . $destOffice['name'] . ' (' . $destOffice['code'] . ')';
     }
+}
+
+// An overdue folder is not sent until its holding office has said why it is late.
+if ($status === 'OUT' && smartflow_delay_reason_needed_before_send($pdo, $documentId, $user)) {
+    smartflow_reject_scan($pdo, 'movement.scan', $documentId, $userId, $officeId, $status,
+        'delay_reason_required', 'This folder is overdue. Record why it is delayed before you send it.', 409);
 }
 
 $contentsReceipt = null;

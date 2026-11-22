@@ -1,5 +1,6 @@
 <?php
 /** Only called inside the guarded disposable API harness. */
+require_once __DIR__ . '/../backend/backend/api/delay-reasons-helper.php';
 
 /** Delay reasons: who may record them, stale and duplicate guards, append-only history and the monthly count. */
 function smartflow_test_delay_reasons(PDO $pdo, array $tokens): void
@@ -52,11 +53,13 @@ function smartflow_test_delay_reasons(PDO $pdo, array $tokens): void
     [$http, $second] = api('delay-reasons-save.php', $tokens['eng'], $body(['reason_code' => 'signatory_unavailable', 'note' => '']));
     check($http === 200 && count($second['delay_reasons']) === 2, 'a different reason is appended, not overwritten');
 
-    // In transit: the sender and the receiving office may both explain the wait; others may not.
+    // In transit: only the sending office explains the wait; the office it was sent to has not received it, and others may not.
     $move->execute(['DOC-DR-000001', $eng, $bud, 'OUT', $userId, $now]);
     $outId = (int)$pdo->lastInsertId();
     [$http] = api('delay-reasons-save.php', $tokens['bud'], $body(['expected_movement_id' => $outId, 'reason_code' => 'not_received_on_time', 'note' => '']));
-    check($http === 200, 'the receiving office can say why a sent folder is not received yet');
+    check($http === 403, 'the office it was sent to cannot explain a folder it has not received');
+    [$http] = api('delay-reasons-save.php', $tokens['eng'], $body(['expected_movement_id' => $outId, 'reason_code' => 'not_received_on_time', 'note' => '']));
+    check($http === 200, 'the sending office can say why a sent folder is not received yet');
     [$http] = api('delay-reasons-save.php', $tokens['acc'], $body(['expected_movement_id' => $outId]));
     check($http === 403, 'an unrelated office cannot record a reason for a folder in transit');
 

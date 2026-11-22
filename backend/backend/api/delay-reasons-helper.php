@@ -56,3 +56,36 @@ function smartflow_can_record_delay_reason(array $user, array $last): bool
     if (($user['role'] ?? '') !== 'staff') return false;
     return (int)$last['office_id'] === (int)$user['office_id'];
 }
+
+/**
+ * Whether an overdue folder still needs its holder's reason before it can be sent: the sender must be the office that can
+ * record one, the folder must be past its deadline and unfinished, and no reason may exist yet for the movement it is waiting on.
+ * Called inside the send transaction, so it reads the same locked movement the send is about to follow.
+ */
+function smartflow_delay_reason_needed_before_send(PDO $pdo, string $documentId, array $user): bool
+{
+    require_once __DIR__ . '/thresholds-helper.php';
+    require_once __DIR__ . '/routing-helper.php';
+    smartflow_ensure_delay_reasons($pdo);
+    $docStmt = $pdo->prepare('SELECT type, due_at, filed_at FROM documents WHERE id = ? LIMIT 1');
+    $docStmt->execute([$documentId]);
+    $doc = $docStmt->fetch();
+    if (!$doc || !empty($doc['filed_at'])) return false;
+    $lastStmt = $pdo->prepare('SELECT id, status, office_id, destination_office_id, scanned_at FROM movements WHERE document_id = ? ORDER BY scanned_at DESC, id DESC LIMIT 1');
+    $lastStmt->execute([$documentId]);
+    $last = $lastStmt->fetch();
+    if (!$last || !smartflow_can_record_delay_reason($user, $last)) return false;
+    if (smartflow_document_trail_complete($pdo, $documentId)) return false;
+    $due = smartflow_document_due(
+        $pdo,
+        (string)$doc['type'],
+        (string)$last['status'],
+        (int)$last['office_id'],
+        (string)$last['scanned_at'],
+        $doc['due_at'] !== null ? (string)$doc['due_at'] : null
+    );
+    if (empty($due['is_overdue'])) return false;
+    $has = $pdo->prepare('SELECT 1 FROM delay_reasons WHERE document_id = ? AND movement_id = ? LIMIT 1');
+    $has->execute([$documentId, (int)$last['id']]);
+    return !$has->fetch();
+}

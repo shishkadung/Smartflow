@@ -42,6 +42,7 @@ function smartflow_scan_reason_text(string $code): array
         'role_forbidden' => ['Not permitted for this role', 'Only office staff can receive or send folders.'],
         'return_not_previous_holder' => ['Returned to an office that never held it', 'A return goes back to an office that already received the folder.'],
         'same_destination' => ['Same destination chosen again', 'Choose a different receiving office.'],
+        'delay_reason_required' => ['Overdue folder sent without a reason', 'Record why the folder is delayed, then send it.'],
         'confirmation_required' => ['Confirmation missing', 'Confirm the physical receipt or correction before saving.'],
         'invalid_request' => ['Incomplete request', 'Open the folder again and repeat the action.'],
         'document_not_found' => ['Folder not found', 'Check the tracking ID or QR label.'],
