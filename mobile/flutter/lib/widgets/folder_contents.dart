@@ -68,6 +68,84 @@ class FolderContentsSummary extends StatelessWidget {
 }
 
 /// Counts recorded for this particular receipt, rather than the latest receipt.
+/// True only for a receipt that checked out clean: complete, every counted item matches what was registered, nothing
+/// missing and no reason written. Same rule as the web History page, so a long list can fold clean receipts to one line.
+bool receiptIsPlain(Map<String, dynamic>? receipt) {
+  if (receipt == null || receipt['status'] != 'complete') return false;
+  if ('${receipt['reason'] ?? ''}'.trim().isNotEmpty) return false;
+  final registered = receipt['registered_total_pages'];
+  final received = receipt['total_pages'];
+  if (registered is num && received is num && registered != received) {
+    return false;
+  }
+  for (final item in folderItems(receipt)) {
+    final pages = item['pages'];
+    final was = item['registered_pages'];
+    if (pages is! num) return false;
+    if (was is num && pages != was) return false;
+    if (item['required'] == true && pages == 0) return false;
+  }
+  return true;
+}
+
+/// A receipt in a long history: a clean one is one line that opens to every count; anything else is open already.
+class FolderReceiptFold extends StatefulWidget {
+  const FolderReceiptFold({super.key, required this.receipt});
+  final Map<String, dynamic>? receipt;
+
+  @override
+  State<FolderReceiptFold> createState() => _FolderReceiptFoldState();
+}
+
+class _FolderReceiptFoldState extends State<FolderReceiptFold> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final receipt = widget.receipt;
+    if (!receiptIsPlain(receipt)) return FolderReceiptSummary(receipt: receipt);
+    final total = receipt!['total_pages'];
+    final line =
+        'Receipt contents checked complete${total is num ? ' · $total ${total == 1 ? 'page' : 'pages'}' : ''}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: _open,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      line,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: SfColors.green,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _open
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: SfColors.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_open) FolderReceiptSummary(receipt: receipt),
+      ],
+    );
+  }
+}
+
 class FolderReceiptSummary extends StatelessWidget {
   const FolderReceiptSummary({super.key, required this.receipt});
   final Map<String, dynamic>? receipt;

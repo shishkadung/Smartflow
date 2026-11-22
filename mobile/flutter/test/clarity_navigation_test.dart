@@ -610,12 +610,12 @@ void main() {
         _ClarityApi(),
       );
       expect(find.text('Tracking ID'), findsOneWidget);
-      expect(find.text('No office activity in this filter'), findsNothing);
+      expect(find.text('Nothing was received or sent'), findsNothing);
       await _capture(tester, 'folder-history');
       await tester.tap(find.text('Office activity'));
       await tester.pumpAndSettle();
       expect(find.text('Tracking ID'), findsNothing);
-      expect(find.text('No office activity in this filter'), findsOneWidget);
+      expect(find.text('Nothing was received or sent'), findsOneWidget);
       await _capture(tester, 'office-activity');
       expect(tester.takeException(), isNull);
     },

@@ -1,4 +1,5 @@
 import '../../widgets/home_folder_actions.dart';
+import '../../widgets/overdue_hero.dart';
 import '../../utils/live_refresh.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -479,17 +480,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ? const SfLoadingCard()
                 : stats == null
                 ? null
-                : SfAdminStatRow(
-                    activeDocs: active,
-                    overdue: overdue,
-                    pendingSignups: pending,
-                    onActiveDocsTap: () => context.push(
-                      '/admin/documents?scope=municipal&tray=in_office',
-                    ),
-                    onOverdueTap: () => context.push(
+                : SfOverdueHero(
+                    caption: 'Overdue across offices',
+                    value: overdue,
+                    sub: '$active active ${active == 1 ? 'folder' : 'folders'}',
+                    onTap: () => context.push(
                       '/admin/documents?scope=municipal&overdue=1',
                     ),
-                    onPendingTap: () => context.go('/admin/users'),
                   ),
           ),
           if (pending > 0) ...[

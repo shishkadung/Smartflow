@@ -426,6 +426,12 @@ void main() {
         find.text('7 registered pages · 4 received pages'),
         findsOneWidget,
       );
+      // A receipt that checked out clean is one line until it is opened; every count is one press away.
+      expect(find.text('7 received pages'), findsNothing);
+      await tester.tap(
+        find.text('Receipt contents checked complete · 7 pages'),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('7 received pages'), findsOneWidget);
       expect(
         find.text('Contents not recorded for this receipt.'),

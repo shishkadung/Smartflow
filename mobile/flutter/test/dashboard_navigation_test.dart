@@ -179,7 +179,23 @@ void main() {
         await tester.pumpAndSettle();
         expect(api.reads, 2);
         expect(find.textContaining('Dashboard unavailable.'), findsNothing);
-        expect(find.text('4'), findsOneWidget);
+        // One large overdue figure with its context line replaces the three small tiles, as on the web.
+        expect(
+          find.text(
+            role == 'head'
+                ? 'Overdue at your office'
+                : 'Overdue across offices',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            role == 'head'
+                ? '4 in office · Average 3 hours'
+                : '4 active folders',
+          ),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -189,7 +205,23 @@ void main() {
       (tester) async {
         final api = _Api();
         await _mount(tester, api, role);
-        expect(find.text('4'), findsOneWidget);
+        // One large overdue figure with its context line replaces the three small tiles, as on the web.
+        expect(
+          find.text(
+            role == 'head'
+                ? 'Overdue at your office'
+                : 'Overdue across offices',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            role == 'head'
+                ? '4 in office · Average 3 hours'
+                : '4 active folders',
+          ),
+          findsOneWidget,
+        );
         api.fail = true;
         await tester
             .widget<RefreshIndicator>(find.byType(RefreshIndicator).first)
@@ -201,7 +233,23 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('4'), findsOneWidget);
+        // One large overdue figure with its context line replaces the three small tiles, as on the web.
+        expect(
+          find.text(
+            role == 'head'
+                ? 'Overdue at your office'
+                : 'Overdue across offices',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            role == 'head'
+                ? '4 in office · Average 3 hours'
+                : '4 active folders',
+          ),
+          findsOneWidget,
+        );
         expect(find.textContaining('Office on track'), findsNothing);
         expect(find.text('No office activity yet'), findsNothing);
         expect(tester.takeException(), isNull);

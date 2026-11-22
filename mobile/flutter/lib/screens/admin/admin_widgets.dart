@@ -61,6 +61,7 @@ class SfAdminPageOverviewCard extends StatelessWidget {
       case SfAdminScreen.alerts:
         return true;
       case SfAdminScreen.home:
+        return true;
       case SfAdminScreen.reports:
       case SfAdminScreen.profile:
       case SfAdminScreen.accountSecurity:
@@ -79,7 +80,8 @@ class SfAdminPageOverviewCard extends StatelessWidget {
     switch (screen) {
       case SfAdminScreen.home:
         title = 'Dashboard';
-        body = 'Where folders are now, across all offices.';
+        // The hero below says it; the web dashboard has no caption under its title either.
+        body = '';
       case SfAdminScreen.scan:
         title = 'Scan';
         body =
@@ -295,6 +297,30 @@ class SfAdminOfficeHealthTile extends StatelessWidget {
   final int overdue;
   final VoidCallback? onTap;
 
+  Widget _officeFigure(String label, int count, Color live) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$count',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: count > 0 ? live : SfColors.muted,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            color: SfColors.muted,
+            height: 1.25,
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -306,53 +332,56 @@ class SfAdminOfficeHealthTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            // The status sits beside the name instead of on its own row, so each office takes about a third less height.
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            // Same parts as the web office card: name, code and status, then three figures. Only a late count is red.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        code.isEmpty ? name : '$name · $code',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                          fontSize: 16,
                           color: SfColors.ink,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$code · $inOffice on desk · $overdue overdue',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: SfColors.muted,
-                          height: 1.4,
-                        ),
+                    ),
+                    const SizedBox(width: 8),
+                    SfStatusPill(
+                      label: overdue > 0
+                          ? 'Follow up'
+                          : inOffice == 0 && docsProcessed == 0
+                          ? 'No activity'
+                          : 'On track',
+                      tone: overdue > 0
+                          ? SfPillTone.warning
+                          : inOffice == 0 && docsProcessed == 0
+                          ? SfPillTone.neutral
+                          : SfPillTone.success,
+                    ),
+                    if (onTap != null)
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: SfColors.muted,
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                SfStatusPill(
-                  label: overdue > 0
-                      ? 'Follow up'
-                      : inOffice == 0 && docsProcessed == 0
-                      ? 'No activity'
-                      : 'On track',
-                  tone: overdue > 0
-                      ? SfPillTone.warning
-                      : inOffice == 0 && docsProcessed == 0
-                      ? SfPillTone.neutral
-                      : SfPillTone.success,
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _officeFigure('On desk', inOffice, SfColors.navy),
+                    _officeFigure('Overdue', overdue, SfColors.red),
+                    _officeFigure(
+                      'Handled this month',
+                      docsProcessed,
+                      SfColors.navy,
+                    ),
+                  ],
                 ),
-                if (onTap != null)
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: SfColors.muted,
-                  ),
               ],
             ),
           ),

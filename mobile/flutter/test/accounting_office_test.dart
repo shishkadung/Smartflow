@@ -421,14 +421,14 @@ void main() {
       auth.dashboardFailure = false;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('3 in office · Average 4 hours'), findsOneWidget);
       auth.dashboardFailure = true;
       await tester
           .widget<RefreshIndicator>(find.byType(RefreshIndicator).first)
           .onRefresh();
       await tester.pumpAndSettle();
       expect(find.textContaining('counts may be out of date.'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('3 in office · Average 4 hours'), findsOneWidget);
     },
   );
 

@@ -4,6 +4,7 @@ import '../../utils/live_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/user.dart';
@@ -1444,6 +1445,46 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
 
   bool get _showingTrail => _loadedId != null && _document != null;
 
+  /// Registering a folder also receives it at the holding office: one act, one person, one moment. The server records a
+  /// "Registered" step and a first "Received" step together, so they read as one step. Only that exact pair is joined
+  /// (neighbours, same office, same person, same displayed minute); anything else keeps both steps.
+  void _joinRegistration(List<_TrailEvent> events) {
+    final at = events.indexWhere((e) => e.kind == 'registered');
+    if (at < 0 || at + 1 >= events.length) return;
+    final first = events[at];
+    final second = events[at + 1];
+    if (second.kind != 'in' ||
+        first.office.isEmpty ||
+        first.office != second.office ||
+        first.personName.isEmpty ||
+        first.personName != second.personName) {
+      return;
+    }
+    final a = first.at;
+    final b = second.at;
+    if (a == null ||
+        b == null ||
+        formatTrailDay(a) != formatTrailDay(b) ||
+        formatTrailClock(a) != formatTrailClock(b)) {
+      return;
+    }
+    events.replaceRange(at, at + 2, [
+      _TrailEvent(
+        at: a,
+        rank: first.rank,
+        title: 'Registered and received at ${first.office}',
+        kind: 'registered',
+        office: first.office,
+        personName: first.personName,
+        avatarUrl: first.avatarUrl ?? second.avatarUrl,
+        note: second.note,
+        showReceipt: second.showReceipt,
+        receipt: second.receipt,
+        dotColor: first.dotColor,
+      ),
+    ]);
+  }
+
   List<Widget> _custodyTrail(List<dynamic> scans) {
     final events = <_TrailEvent>[];
     if (_movementFilter == _MovementFilter.all) {
@@ -1457,6 +1498,8 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               at: parseSmartflowDateTime(reg['registered_at']?.toString()),
               rank: 0,
               title: office.isEmpty ? 'Registered' : 'Registered at $office',
+              kind: 'registered',
+              office: office,
               personName: name,
               avatarUrl: reg['avatar_url']?.toString(),
               dotColor: SfColors.navy,
@@ -1476,7 +1519,8 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
             _TrailEvent(
               at: parseSmartflowDateTime(raw['created_at']?.toString()),
               rank: 1,
-              title: purpose.isEmpty ? 'Request' : purpose,
+              title: 'Request made',
+              note: purpose.isEmpty ? null : purpose,
               personName: name,
               personDetail: office.isEmpty ? null : office,
               avatarUrl: raw['avatar_url']?.toString(),
@@ -1503,8 +1547,10 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
           title: isIn
               ? 'Received at ${office.isEmpty ? 'office' : office}'
               : (dest.isNotEmpty
-                    ? 'Sent to $dest'
+                    ? 'Sent from ${office.isEmpty ? 'office' : office} to $dest'
                     : 'Sent from ${office.isEmpty ? 'office' : office}'),
+          kind: isIn ? 'in' : 'out',
+          office: office,
           personName: named.isNotEmpty ? named : username,
           avatarUrl: row['avatar_url']?.toString(),
           note: remarks.isEmpty ? null : remarks,
@@ -1563,6 +1609,8 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
       return a.rank.compareTo(b.rank);
     });
 
+    _joinRegistration(events);
+
     final widgets = <Widget>[];
     String? lastDay;
     for (var i = 0; i < events.length; i++) {
@@ -1609,7 +1657,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
             if (event.showReceipt)
               Padding(
                 padding: const EdgeInsets.only(left: 22, bottom: 16),
-                child: FolderReceiptSummary(receipt: event.receipt),
+                child: FolderReceiptFold(receipt: event.receipt),
               ),
           ],
         ),
@@ -1624,8 +1672,8 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
     final page = (_activityMeta['page'] as num?)?.toInt() ?? _activityPage;
     final pageSize = (_activityMeta['page_size'] as num?)?.toInt() ?? 25;
     return [
-      SfClerkSectionHeader(key: _todaySectionKey, title: 'Office activity'),
-      const SizedBox(height: 8),
+      // The tab above already names this list, so it has no heading, description or count of its own.
+      SizedBox(key: _todaySectionKey, height: 0),
       Align(
         alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(
@@ -1657,14 +1705,27 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
       ] else if (_todayScans.isEmpty)
         SfEmptyState(
           icon: Icons.history_rounded,
-          title: 'No office activity in this filter',
+          title: switch (_todayScanFilter) {
+            StaffTodayScanFilter.received => 'Nothing was received',
+            StaffTodayScanFilter.sent => 'Nothing was sent',
+            StaffTodayScanFilter.all => 'Nothing was received or sent',
+          },
           subtitle:
-              'No matching movements on $_activityDateValue. Choose another date or All.',
+              '${DateFormat('EEEE, MMMM d, y').format(_activityDate)}. ${_todayScanFilter == StaffTodayScanFilter.all ? 'Choose another date above.' : 'Choose All or another date above.'}',
         )
       else ...[
         Text(
-          '$total ${total == 1 ? 'movement' : 'movements'}',
-          style: const TextStyle(color: SfColors.muted, fontSize: 14),
+          DateFormat('EEEE, MMMM d, y').format(_activityDate),
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: SfColors.ink,
+          ),
+        ),
+        const SizedBox(height: 2),
+        const Text(
+          'Select a folder to open its history.',
+          style: TextStyle(color: SfColors.muted, fontSize: 14),
         ),
         const SizedBox(height: 8),
         ..._todayScans.map(_todayMovementCard),
@@ -1726,32 +1787,49 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      docId,
+                      title != null && title.isNotEmpty ? title : docId,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                        fontSize: 15,
                       ),
                     ),
-                    if (title != null && title.isNotEmpty)
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: SfColors.muted,
-                        ),
+                    Text(
+                      [
+                        if (title != null && title.isNotEmpty) docId,
+                        if ('${m['user_name'] ?? ''}'.isNotEmpty)
+                          '${m['user_name']}',
+                        if (st == 'OUT' &&
+                            '${m['destination_office_name'] ?? ''}'.isNotEmpty)
+                          'Sent to ${m['destination_office_name']}'
+                        else if (st == 'IN' &&
+                            '${m['remarks'] ?? ''}'.trim() ==
+                                'Registered and received at origin office')
+                          'Registered here',
+                      ].join(' · '),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: SfColors.muted,
                       ),
+                    ),
                   ],
                 ),
               ),
-              Text(
-                formatMovementListTime(m['scanned_at']?.toString()),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: SfColors.muted,
-                ),
+              Builder(
+                builder: (_) {
+                  final at = parseSmartflowDateTime(
+                    m['scanned_at']?.toString(),
+                  );
+                  return Text(
+                    at == null ? '—' : formatTrailClock(at),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: SfColors.muted,
+                    ),
+                  );
+                },
               ),
             ],
           ),
@@ -1968,8 +2046,12 @@ class _TrailEvent {
     this.note,
     this.showReceipt = false,
     this.receipt,
+    this.kind = '',
+    this.office = '',
   });
 
+  final String kind;
+  final String office;
   final DateTime? at;
   final int rank;
   final String title;

@@ -1,5 +1,6 @@
 import '../../utils/alert_text.dart';
 import '../../widgets/home_folder_actions.dart';
+import '../../widgets/overdue_hero.dart';
 import '../../utils/live_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -262,12 +263,12 @@ class _HeadDashboardScreenState extends State<HeadDashboardScreen>
                 ? const SfLoadingCard()
                 : s == null
                 ? null
-                : SfHeadStatRow(
-                    inOffice: s['in_office'] as int? ?? 0,
-                    overdue: s['overdue'] as int? ?? 0,
-                    avgHours: (s['avg_hours'] as num?)?.toDouble() ?? 0,
-                    onInOfficeTap: () => _goQueue(filter: 'in_office'),
-                    onOverdueTap: () => _goQueue(filter: 'overdue'),
+                : SfOverdueHero(
+                    caption: 'Overdue at your office',
+                    value: s['overdue'] as int? ?? 0,
+                    sub:
+                        '${s['in_office'] as int? ?? 0} in office · Average ${s['avg_hours'] ?? 0} hours',
+                    onTap: () => _goQueue(filter: 'overdue'),
                   ),
           ),
           SfSecondaryOutlineButton(

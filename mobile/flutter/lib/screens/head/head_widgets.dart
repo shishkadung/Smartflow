@@ -49,8 +49,8 @@ class SfHeadPageOverviewCard extends StatelessWidget {
       case SfHeadScreen.requests:
       case SfHeadScreen.register:
       case SfHeadScreen.analytics:
-        return true;
       case SfHeadScreen.home:
+        return true;
       case SfHeadScreen.profile:
       case SfHeadScreen.accountSecurity:
       case SfHeadScreen.registerSuccess:
@@ -69,7 +69,7 @@ class SfHeadPageOverviewCard extends StatelessWidget {
     switch (screen) {
       case SfHeadScreen.home:
         title = 'Dashboard';
-        body = headDashboardSubtitleForOffice(user.officeCode);
+        body = '';
       case SfHeadScreen.scan:
         title = 'Scan';
         body =

@@ -255,13 +255,17 @@ void main() {
           .widgetList<SfTrailStop>(find.byType(SfTrailStop))
           .toList();
       expect(stops.map((event) => event.title), [
-        'Retain the full request purpose in the chronological history.',
+        'Request made',
         'Registered at Engineering Office',
-        'Sent to Records Office',
+        'Sent from Engineering Office to Records Office',
         'Destination corrected: Budget Office → Records Office',
         'Received at Records Office',
         'Filed at Records Office',
       ]);
+      expect(
+        stops.first.note,
+        'Retain the full request purpose in the chronological history.',
+      );
       expect(stops.last.personName, 'Synthetic filing staff');
       expect(stops.last.when, '11:30 AM');
       expect(stops.last.note, 'Folder filed. The route is finished.');
@@ -377,7 +381,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Filed'), findsNothing);
       expect(find.byType(FolderReceiptSummary), findsNothing);
-      expect(find.text('Sent to Records Office'), findsOneWidget);
+      expect(find.text('Sent from Engineering Office to Records Office'), findsOneWidget);
       expect(
         find.text('Corrected the receiving office recording.'),
         findsOneWidget,
