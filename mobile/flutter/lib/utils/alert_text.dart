@@ -16,3 +16,41 @@ String plainThresholdRule(String rule) {
 /// The detail line already says "(due ...)" for time-limit alerts, so a second raw "Deadline:" line only repeats it.
 bool detailAlreadyShowsDeadline(String detail) =>
     RegExp(r'\bdue\b', caseSensitive: false).hasMatch(detail);
+
+/// The server's alert sentence in the words the screens use everywhere else.
+String plainAlertDetail(String detail) => detail
+    .replaceAll('Marked OUT', 'Sent')
+    .replaceAll('no receive scan', 'receipt not recorded')
+    .replaceAll('OUT from', 'Sent from')
+    .replaceAll('IN at', 'Received at');
+
+/// "Over the 48-hour limit (due …)" without the office the card already names, so the office is said once.
+String alertDetailWithoutOffice(String detail, String office) {
+  if (office.isEmpty) return detail;
+  final trimmed = detail
+      .replaceFirst('At $office · ', '')
+      .replaceFirst('Sent from $office · ', '');
+  if (trimmed == detail || trimmed.isEmpty) return detail;
+  return '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
+}
+
+/// How late an overdue folder is, in plain words ("3 days late"); empty when the server did not say.
+String alertLateLabel(Map<String, dynamic> alert) {
+  if (alert['kind'] != 'delayed') return '';
+  final until = num.tryParse('${alert['hours_until_due'] ?? ''}');
+  if (until == null || until >= 0) return '';
+  final late = (-until).ceil();
+  if (late >= 24) {
+    final days = late ~/ 24;
+    return '$days ${days == 1 ? 'day' : 'days'} late';
+  }
+  return '$late ${late == 1 ? 'hour' : 'hours'} late';
+}
+
+/// Most urgent first inside a kind: the longest overdue, the soonest due, the longest waiting for a receipt.
+num alertUrgency(Map<String, dynamic> alert) {
+  if (alert['kind'] == 'unconfirmed') {
+    return -(num.tryParse('${alert['hours_pending'] ?? ''}') ?? 0);
+  }
+  return num.tryParse('${alert['hours_until_due'] ?? ''}') ?? 0;
+}

@@ -137,8 +137,7 @@ Future<void> showSfRoleMoreSheet(
             onTap: () => showSfMoreSheet(
               context,
               title: 'Accounting office',
-              subtitle:
-                  'Your office · staff record receiving and sending.',
+              subtitle: 'Your office · staff record receiving and sending.',
               destinations: [
                 const SfMoreDestination(
                   icon: SfIcons.headHome,
@@ -723,8 +722,7 @@ class SfClerkNavHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const SfOverviewNavHint(
-      text:
-          'Use the menu below: Scan · Register · History · Alerts',
+      text: 'Use the menu below: Scan · Register · History · Alerts',
     );
   }
 }
@@ -2584,7 +2582,7 @@ class SfAlertCardWithActions extends StatelessWidget {
         : subtitle.trim();
     final safeRule = rule?.trim() ?? '';
     final safePill1 = pill1.trim().isEmpty ? 'Needs follow-up' : pill1.trim();
-    final safePill2 = pill2.trim().isEmpty ? 'Pending' : pill2.trim();
+    final safePill2 = pill2.trim();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -2634,7 +2632,8 @@ class SfAlertCardWithActions extends StatelessWidget {
               runSpacing: 6,
               children: [
                 SfStatusPill(label: safePill1, tone: primaryTone),
-                SfStatusPill(label: safePill2, tone: secondaryTone),
+                if (safePill2.isNotEmpty)
+                  SfStatusPill(label: safePill2, tone: secondaryTone),
               ],
             ),
             if (safeRule.isNotEmpty) ...[

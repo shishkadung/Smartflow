@@ -868,9 +868,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
       final ra = rank(a['kind']?.toString() ?? '');
       final rb = rank(b['kind']?.toString() ?? '');
       if (ra != rb) return ra.compareTo(rb);
-      final ha = a['hours_pending'] as int? ?? 0;
-      final hb = b['hours_pending'] as int? ?? 0;
-      return hb.compareTo(ha);
+      return alertUrgency(a).compareTo(alertUrgency(b));
     });
     return list;
   }
@@ -1002,10 +1000,15 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
     final pendingLabel = days > 0
         ? '$days day${days == 1 ? '' : 's'}'
         : '${hours}h';
+    final late = alertLateLabel(m);
     final pill1 = delayed
-        ? 'Overdue'
+        ? (late.isNotEmpty ? late : 'Overdue')
         : (dueSoon ? 'Due soon' : 'Receipt not recorded');
-    final detail = _compactText(m['detail']);
+    final office = _compactText(m['last_office_name']);
+    final detail = alertDetailWithoutOffice(
+      plainAlertDetail(_compactText(m['detail'])),
+      office,
+    );
     final deadline = _compactText(m['due_at_display']).isNotEmpty
         ? _compactText(m['due_at_display'])
         : _compactText(m['due_at']);
@@ -1017,7 +1020,6 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
       if (threshold.isNotEmpty && threshold != detail)
         plainThresholdRule(threshold),
     ].join('\n');
-    final office = _compactText(m['last_office_name']);
     final title = docTitle.isNotEmpty ? docTitle : 'Document alert';
     final subtitle = [
       if (docId.isNotEmpty) docId,
@@ -1029,9 +1031,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
       title: title,
       subtitle: subtitle,
       pill1: pill1,
-      pill2: isOut && (delayed || dueSoon)
-          ? 'Receipt not recorded'
-          : pendingLabel,
+      pill2: isOut && (delayed || dueSoon) ? 'Receipt not recorded' : '',
       primaryTone: delayed
           ? SfPillTone.danger
           : dueSoon
