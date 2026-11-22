@@ -20,7 +20,11 @@ class DocumentStatus extends StatelessWidget {
           : status == 'OUT'
           ? 'Sent'
           : status == 'IN'
-          ? 'In office'
+          ? (document['tray'] == 'elsewhere' &&
+                    (document['current_office_name']?.toString() ?? '')
+                        .isNotEmpty
+                ? 'At ${document['current_office_name']}'
+                : 'In office')
           : 'Registered',
       tone: completed || status == 'IN'
           ? SfPillTone.success

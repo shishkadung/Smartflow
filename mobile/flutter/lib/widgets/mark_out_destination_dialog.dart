@@ -283,7 +283,7 @@ class _MarkOutDestinationDialogState extends State<_MarkOutDestinationDialog> {
                         ),
                       ),
                       subtitle: const Text(
-                        'Incomplete or needs correction — a reason is required.',
+                        'The folder goes back to an office that already had it. Give a reason (required).',
                         style: TextStyle(fontSize: 13),
                       ),
                     ),

@@ -20,6 +20,7 @@ import '../../widgets/folder_contents.dart';
 import '../../widgets/document_summary.dart';
 import '../../widgets/document_filing.dart';
 import '../../widgets/destination_correction.dart';
+import '../../widgets/delay_reason.dart';
 import '../../widgets/sf_motion.dart';
 import '../../widgets/sf_pdf_chrome.dart';
 import '../../widgets/sf_widgets.dart';
@@ -30,9 +31,12 @@ double scanPreviewHeight(double screenHeight) =>
     (screenHeight * 0.22).clamp(176.0, 240.0).toDouble();
 
 class ScannerScreen extends StatefulWidget {
-  const ScannerScreen({super.key, this.homeRoute});
+  const ScannerScreen({super.key, this.homeRoute, this.initialDocumentId});
 
   final String? homeRoute;
+
+  /// A folder opened from Documents or Requests: it is looked up as soon as Scan opens.
+  final String? initialDocumentId;
 
   @override
   State<ScannerScreen> createState() => _ScannerScreenState();
@@ -65,6 +69,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
   DateTime? _scanStartedAt;
   String? _activeQrPayload;
   bool _legacyPlainQr = false;
+
+  /// The paper folder's QR was read for this folder, or the staff member said the QR cannot be read.
+  /// Receiving, sending and filing stay hidden until one of these is true.
+  bool _scanOk = false;
   List<RecentDocRef> _recentIds = const [];
   int _lookupRequest = 0;
 
@@ -92,6 +100,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
     _cameraCtrl.addListener(_keepRetiredCameraStopped);
     if (!_cameraUnavailable) _listenToCamera();
     _loadRecents();
+    final initial = widget.initialDocumentId?.trim() ?? '';
+    if (initial.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _manualCtrl.text = initial;
+        _lookup(initial);
+      });
+    }
   }
 
   Future<void> _loadRecents() async {
@@ -229,6 +245,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
     setState(() {
       _doc = null;
       _justSaved = saved;
+      if (!afterSavedAction) _scanOk = false;
       _scanPaused = false;
       _loading = true;
       _scanStartedAt = null;
@@ -300,6 +317,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       _error = null;
       _activeQrPayload = qrPayload;
       _legacyPlainQr = legacyPlain && qrPayload == null;
+      if (qrPayload != null || legacyPlain) _scanOk = true;
     });
 
     try {
@@ -426,6 +444,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       _scanStartedAt = null;
       _activeQrPayload = null;
       _legacyPlainQr = false;
+      _scanOk = false;
       _manualCtrl.clear();
     });
     if (!_cameraUnavailable) {
@@ -473,14 +492,16 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     if (status == 'IN' && !actions.canIn) {
       setState(
-        () => _error = actions.blockReason ?? 'You cannot receive this folder right now.',
+        () => _error =
+            actions.blockReason ?? 'You cannot receive this folder right now.',
       );
       return;
     }
 
     if (status == 'OUT' && !actions.canOut) {
       setState(
-        () => _error = actions.blockReason ?? 'You cannot send this folder right now.',
+        () => _error =
+            actions.blockReason ?? 'You cannot send this folder right now.',
       );
       return;
     }
@@ -500,6 +521,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
         }
       }
       if (status == 'OUT') {
+        // An overdue folder is never sent before its holder says why it is late.
+        if (needsDelayReasonBeforeSend(doc)) {
+          final saved = await showDelayReasonBeforeSend(context, doc);
+          if (!saved || !mounted || !current()) return;
+        }
         final sf = doc['suggested_forward'] as Map<String, dynamic>?;
         destination = await showMarkOutDestinationDialog(
           context,
@@ -543,9 +569,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
       final msg =
           result['message']?.toString() ??
-          (status == 'IN'
-              ? 'Received · ${doc['id']}'
-              : 'Sent · ${doc['id']}');
+          (status == 'IN' ? 'Received · ${doc['id']}' : 'Sent · ${doc['id']}');
 
       HapticFeedback.lightImpact();
       sfShowSuccessSnack(
@@ -1044,6 +1068,46 @@ class _ScannerScreenState extends State<ScannerScreen> {
             corrections: doc['destination_corrections'] as List? ?? [],
           ),
           if (user.role == 'staff' &&
+              !routeFinished &&
+              (actions.canIn || actions.canOut) &&
+              !_scanOk)
+            SfFormCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Scan the folder first',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Scan the QR label on the paper folder. This proves the folder in your hands is this one.',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: SfColors.muted,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SfPrimaryButton(
+                    onPressed: _loading
+                        ? null
+                        : (_cameraUnavailable ? _pickQrImage : _clearDocument),
+                    label: _cameraUnavailable
+                        ? 'Upload QR image'
+                        : 'Scan the QR label',
+                  ),
+                  const SizedBox(height: 10),
+                  SfSecondaryOutlineButton(
+                    onPressed: _loading
+                        ? null
+                        : () => setState(() => _scanOk = true),
+                    label: 'I cannot scan. Continue with the ID',
+                  ),
+                ],
+              ),
+            )
+          else if (user.role == 'staff' &&
               !routeFinished &&
               (actions.canIn || actions.canOut))
             SfFormCard(

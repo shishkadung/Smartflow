@@ -2192,7 +2192,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   static const _basisCounted =
       'Each folder with activity in the period is counted once. A receipt more than 72 calendar hours after sending takes priority as Late receipt; otherwise a folder that was sent and is waiting to be received is counted as Awaiting receipt. Remaining received folders are On time / in process, including folders still at an office. This does not establish that processing met its deadline or that a folder is complete. Alerts use the configured office limits.';
   static const _basisExceptions =
-      'Audit exceptions separately flag missing receipts after 24 hours and route evidence for review. A flagged route is not proof of an unauthorized handoff. Outstanding transfers also includes earlier sends without a receipt at the cutoff.';
+      'Audit exceptions separately flag missing receipts after 24 hours and route evidence for review. A flagged route is not proof of an unauthorized transfer. Outstanding transfers also includes earlier sends without a receipt at the cutoff.';
 
   static const _sectionTitle = TextStyle(
     fontWeight: FontWeight.w700,
@@ -2322,7 +2322,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         : ' · avg ${formatHours(average)} before sending';
     return SfListTile(
       title: row['office_name']?.toString() ?? code,
-      subtitle: '${count ?? '—'} ${count == 1 ? 'folder' : 'folders'} with activity$time',
+      subtitle:
+          '${count ?? '—'} ${count == 1 ? 'folder' : 'folders'} with activity$time',
     );
   }
 
@@ -2418,8 +2419,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           const SizedBox(height: 12),
           const SfPageTitle(
             title: 'Custody reports',
-            subtitle:
-                'How folders moved, and any problems, by period.',
+            subtitle: 'How folders moved, and any problems, by period.',
           ),
           Align(
             alignment: Alignment.centerLeft,

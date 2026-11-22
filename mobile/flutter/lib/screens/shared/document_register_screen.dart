@@ -1552,12 +1552,12 @@ class _RegisterNextStepsCard extends StatelessWidget {
           const SizedBox(height: 12),
           _step('1', 'Open the folder in SmartFlow'),
           const SizedBox(height: 8),
-          _step('2', 'Press Send this folder and choose the office it is going to'),
-          const SizedBox(height: 8),
           _step(
-            '3',
-            'That office presses Receive when the folder arrives',
+            '2',
+            'Press Send this folder and choose the office it is going to',
           ),
+          const SizedBox(height: 8),
+          _step('3', 'That office presses Receive when the folder arrives'),
         ],
       ),
     );
@@ -1639,7 +1639,7 @@ class _WaitingRequestsCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Your office accepted these. If you already hold the folder, register it here to link it to the request. Registering is optional and does not complete the request.',
+            'Your office accepted these. If you already hold the folder, register it here to link it to the request. Registering is optional. The request stays Accepted until it is closed in Requests.',
             style: TextStyle(color: SfColors.muted),
           ),
           for (final request in shown) ...[

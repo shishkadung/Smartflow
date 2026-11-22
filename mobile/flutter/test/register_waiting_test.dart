@@ -135,7 +135,7 @@ void main() {
     await _mount(tester, api);
     expect(find.text('Accepted requests waiting for a folder'), findsOneWidget);
     expect(find.textContaining('REQ-2026-0007 · Approved Budget'), findsOneWidget);
-    expect(find.textContaining('does not complete the request'), findsOneWidget);
+    expect(find.textContaining('stays Accepted until it is closed'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('register-for-request-7')));
     await tester.tap(find.byKey(const ValueKey('register-for-request-7')));
     await tester.pumpAndSettle();

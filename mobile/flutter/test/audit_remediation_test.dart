@@ -14,7 +14,6 @@ import 'package:smartflow/screens/admin/admin_shell.dart';
 import 'package:smartflow/screens/head/head_shell.dart';
 import 'package:smartflow/screens/shared/documents_screen.dart';
 import 'package:smartflow/screens/staff/scanner_screen.dart';
-import 'package:smartflow/screens/staff/staff_shell.dart';
 import 'package:smartflow/services/api_client.dart';
 import 'package:smartflow/services/smartflow_api.dart';
 import 'package:smartflow/theme/smartflow_theme.dart';
@@ -316,6 +315,7 @@ Future<void> _lookup(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField), _id);
   await tester.tap(find.text('Look up document'));
   await _settle(tester);
+  await _continueWithTheId(tester);
 }
 
 Future<void> _confirmReceipt(WidgetTester tester, {bool counted = true}) async {
@@ -384,6 +384,23 @@ void main() {
     expect(fixture.writes, isEmpty);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant({TargetPlatform.windows}));
+  testWidgets(
+    'Scan asks for the QR first; the buttons appear only after it or after "I cannot scan"',
+    (tester) async {
+      final fixture = _Fixture();
+      await _mount(tester, const ScannerScreen(), fixture);
+      await tester.enterText(find.byType(TextField), _id);
+      await tester.tap(find.text('Look up document'));
+      await _settle(tester);
+      expect(find.text('Scan the folder first'), findsOneWidget);
+      expect(find.text('Receive this folder'), findsNothing);
+      await _continueWithTheId(tester);
+      await _show(tester, find.text('Receive this folder'));
+      expect(find.text('Scan the folder first'), findsNothing);
+      expect(fixture.writes, isEmpty);
+    },
+    variant: TargetPlatformVariant({TargetPlatform.windows}),
+  );
   testWidgets(
     'Scan receipt cancellation makes no write; stale confirmation keeps the displayed movement and counts',
     (tester) async {
@@ -479,42 +496,8 @@ void main() {
     expect(fixture.writes.single['receipt_confirmed'], true);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant({TargetPlatform.windows}));
-  testWidgets(
-    'Home quick Send freezes its pre-dialog review and does not rebase before posting',
-    (tester) async {
-      final fixture = _Fixture()..advanceOnDialogRead = true;
-      fixture.folder = {
-        ...fixture.folder,
-        'current_status': 'IN',
-        'current_office_id': 1,
-        'current_office_name': 'Engineering Office',
-        'tray': 'in_office',
-      };
-      await _mount(tester, const StaffDashboardScreen(), fixture);
-      await _show(tester, find.text('Send this folder'));
-      await tester.tap(find.text('Send this folder'));
-      await _settle(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Budget Office'),
-        ),
-      );
-      await _settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Send this folder'));
-      await _settle(tester);
-      expect(fixture.officeReads, 1);
-      expect(fixture.documentReads, 1);
-      expect(fixture.writes.single['expected_movement_id'], 41);
-      expect(fixture.writes.single['movement_source'], 'system');
-      expect(
-        find.textContaining('The document moved since you opened it.'),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
-  for (final scanner in [true, false]) {
+  // Filing is recorded only in Scan; Documents just opens Scan.
+  for (final scanner in [true]) {
     testWidgets(
       '${scanner ? 'Scan' : 'Documents'} filing cancellation and stale cycle keep the frozen displayed movement',
       (tester) async {
@@ -682,10 +665,7 @@ void main() {
         find.text('Office totals are unavailable until the report loads.'),
       );
       expect(find.text('No office totals'), findsNothing);
-      expect(
-        find.textContaining('No office totals for this'),
-        findsNothing,
-      );
+      expect(find.textContaining('No office totals for this'), findsNothing);
       fixture.failReport = false;
       await tester.tap(find.text('Retry report'));
       await _settle(tester);
@@ -701,10 +681,7 @@ void main() {
         find.text('Office totals are unavailable until the report loads.'),
       );
       expect(find.text('No office totals'), findsNothing);
-      expect(
-        find.textContaining('No office totals for this'),
-        findsNothing,
-      );
+      expect(find.textContaining('No office totals for this'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -731,4 +708,39 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _continueWithTheId(WidgetTester tester) async {
+  final label = find.text('I cannot scan. Continue with the ID');
+  final button = find.ancestor(
+    of: label,
+    matching: find.byType(OutlinedButton),
+  );
+  if (label.evaluate().isEmpty) {
+    try {
+      await tester.scrollUntilVisible(
+        label,
+        250,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 20,
+      );
+    } catch (_) {
+      return;
+    }
+  }
+  if (button.evaluate().length != 1) return;
+  // Cards slide in; let them land before they are pressed.
+  await tester.pump(const Duration(milliseconds: 600));
+  if (button.hitTestable().evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      button,
+      150,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 30,
+    );
+  }
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.tap(button);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }

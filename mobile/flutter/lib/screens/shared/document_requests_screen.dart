@@ -1330,7 +1330,7 @@ class RequestDetailsSheet extends StatelessWidget {
                     const SizedBox(height: 16),
                     const SfInfoBanner(
                       text:
-                          'Acceptance authorizes the request. Link an existing folder or register only an actual unlabelled folder. Linking does not record a physical handoff.',
+                          'Acceptance authorizes the request. Link an existing folder or register only an actual unlabelled folder. Linking does not move the folder or close the request.',
                     ),
                     if (_isDisbursement(r) && !canRecordPaymentRelease)
                       const Padding(

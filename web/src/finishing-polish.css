@@ -411,3 +411,12 @@
 .app-shell .scan-page .scan-more-lookup { margin-top: 12px; }
 .app-shell .scan-page .scan-more-lookup > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--sf-muted); }
 .app-shell .scan-page .scan-more-lookup[open] > summary { margin-bottom: 8px; }
+
+/* Phone: the three actions fill the card so they line up with its edges. */
+@media (max-width: 640px) {
+  .app-shell .staff-hero { padding: 20px 18px; }
+  .app-shell .staff-hero__actions { width: 100%; min-width: 0; }
+}
+
+/* The due-date chip sits below the purpose, never over it. */
+.app-shell .register-waiting__list li > div > :is(.error, .muted) { display: inline-block; margin-top: 6px; }

@@ -97,7 +97,7 @@ class _AuthTrustStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Same three signals as web auth-split__points (short labels for icon strip).
-        cell(Icons.qr_code_2_rounded, 'QR handoffs'),
+        cell(Icons.qr_code_2_rounded, 'QR labels'),
         cell(Icons.history_edu_rounded, 'Folder history'),
         cell(Icons.verified_outlined, 'COA preparation'),
       ],

@@ -132,182 +132,58 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<void> _mount(WidgetTester tester, _Fixture fixture, Widget child) async {
-  tester.view.physicalSize = const Size(390, 1200);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(
-    ChangeNotifierProvider<AuthProvider>(
-      create: (_) => _Auth(fixture),
-      child: MaterialApp(
-        theme: buildSmartflowTheme(),
-        home: Scaffold(body: child),
-      ),
-    ),
-  );
-  await _settle(tester);
-}
-
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   testWidgets(
-    'Documents receives through one confirmation; cancel never writes',
+    'Receive this folder in Documents opens Scan for that folder and records nothing',
     (tester) async {
       final fixture = _Fixture();
-      await _mount(
-        tester,
-        fixture,
-        const DocumentsScreen(initialDocumentId: _id),
+      final router = GoRouter(
+        initialLocation: '/staff/documents?id=$_id',
+        routes: [
+          GoRoute(
+            path: '/staff/documents',
+            builder: (_, state) => Scaffold(
+              body: DocumentsScreen(
+                initialDocumentId: state.uri.queryParameters['id'],
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/staff/scan',
+            builder: (_, state) =>
+                Text('SCAN OPENED ${state.uri.queryParameters['id']}'),
+          ),
+        ],
       );
-      expect(find.byType(CheckboxListTile), findsNothing);
-      expect(find.text('Back to request'), findsNothing);
-      expect(find.text('Back to documents'), findsOneWidget);
+      addTearDown(router.dispose);
+      tester.view.physicalSize = const Size(390, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => _Auth(fixture),
+          child: MaterialApp.router(
+            theme: buildSmartflowTheme(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await _settle(tester);
+      expect(
+        find.text(
+          'This opens Scan. Scan the folder there. Nothing is recorded until you confirm.',
+        ),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.text('Receive this folder'));
       await tester.tap(find.text('Receive this folder'));
       await _settle(tester);
-      expect(find.byType(CheckboxListTile), findsNothing);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.textContaining('you confirm that you physically received'),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Confirm receipt'),
-            )
-            .onPressed,
-        isNotNull,
-      );
-      await tester.tap(find.text('Cancel'));
-      await _settle(tester);
-      expect(fixture.writes, isEmpty);
-      await tester.tap(find.text('Receive this folder'));
-      await _settle(tester);
-      await tester.enterText(_field('Main document — received pages'), '5');
-      await tester.tap(find.text('Confirm receipt'));
-      await _settle(tester);
-      expect(fixture.writes, hasLength(1));
-      expect(fixture.writes.single['status'], 'IN');
-      expect(fixture.writes.single['movement_source'], 'system');
-      expect(fixture.writes.single['expected_movement_id'], 6);
-      expect(fixture.writes.single['receipt_confirmed'], isTrue);
-      expect(fixture.writes.single['contents_receipt']['items'], [
-        {'id': 'main', 'pages': 5},
-      ]);
+      expect(find.text('SCAN OPENED $_id'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
-
-  testWidgets(
-    'Documents send dialog retains suggestion and previous-holder return reason',
-    (tester) async {
-      final fixture = _Fixture();
-      fixture.document = {
-        ..._incoming,
-        'tray': 'in_office',
-        'current_status': 'IN',
-        'current_office_id': 1,
-        'current_office_name': 'Engineering Office',
-        'visited_office_codes': ['ENG', 'BUD'],
-        'suggested_forward': {
-          'office_id': 3,
-          'office_code': 'ACC',
-          'office_name': 'Accounting Office',
-          'reason': 'For review',
-        },
-      };
-      await _mount(
-        tester,
-        fixture,
-        const DocumentsScreen(initialDocumentId: _id),
-      );
-      await tester.ensureVisible(find.text('Send this folder'));
-      await tester.tap(find.text('Send this folder'));
-      await _settle(tester);
-      expect(find.text('Suggested: ACC — Accounting Office'), findsOneWidget);
-      await tester.tap(find.byType(SwitchListTile));
-      await _settle(tester);
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Accounting Office'),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Budget Office'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Return folder'),
-            )
-            .onPressed,
-        isNull,
-      );
-      await tester.enterText(
-        _field('Reason for return'),
-        'Missing signed annex',
-      );
-      await _settle(tester);
-      await tester.tap(find.text('Return folder'));
-      await _settle(tester);
-      expect(fixture.writes.single['destination_office_id'], 2);
-      expect(fixture.writes.single['is_return'], isTrue);
-      expect(fixture.writes.single['remarks'], 'Missing signed annex');
-      expect(fixture.writes.single['expected_movement_id'], 6);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
-
-  testWidgets(
-    'completed Treasury folder only offers Accounting in the shared send dialog',
-    (tester) async {
-      final fixture = _Fixture();
-      fixture.document = {
-        ..._incoming,
-        'tray': 'completed',
-        'current_status': 'IN',
-        'current_office_id': 1,
-        'current_office_name': 'Engineering Office',
-        'can_return_to_accounting': true,
-      };
-      await _mount(
-        tester,
-        fixture,
-        const DocumentsScreen(initialDocumentId: _id),
-      );
-      await tester.ensureVisible(find.text('Return to Accounting'));
-      await tester.tap(find.text('Return to Accounting'));
-      await _settle(tester);
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Accounting Office'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Budget Office'),
-        ),
-        findsNothing,
-      );
-      await tester.tap(find.text('Cancel'));
-      await _settle(tester);
       expect(fixture.writes, isEmpty);
-      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
   );

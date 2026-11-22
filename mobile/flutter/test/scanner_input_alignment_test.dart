@@ -585,6 +585,7 @@ void main() {
             await tester.enterText(find.byType(TextField), _imageId);
             await tester.tap(find.text('Look up document'));
             await _frames(tester);
+            await _continueWithTheId(tester);
             expect(
               find.text('Route complete.'),
               returnAllowed ? findsNothing : findsOneWidget,
@@ -610,4 +611,39 @@ void main() {
       }
     }
   }
+}
+
+Future<void> _continueWithTheId(WidgetTester tester) async {
+  final label = find.text('I cannot scan. Continue with the ID');
+  final button = find.ancestor(
+    of: label,
+    matching: find.byType(OutlinedButton),
+  );
+  if (label.evaluate().isEmpty) {
+    try {
+      await tester.scrollUntilVisible(
+        label,
+        250,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 20,
+      );
+    } catch (_) {
+      return;
+    }
+  }
+  if (button.evaluate().length != 1) return;
+  // Cards slide in; let them land before they are pressed.
+  await tester.pump(const Duration(milliseconds: 600));
+  if (button.hitTestable().evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      button,
+      150,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 30,
+    );
+  }
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.tap(button);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }

@@ -237,7 +237,7 @@ class _CustodyReportRegisterState extends State<CustodyReportRegister>
         Text(
           _scope == 'outstanding'
               ? 'Transfers still awaiting a recorded receipt at the reporting cutoff, including sends from earlier periods. These folders can also appear in Period activity.'
-              : 'Folders with a recorded handoff or registration in this period. Custody below is shown as of the reporting cutoff; open tracking for the latest status.',
+              : 'Folders with a recorded receipt, send or registration in this period. Custody below is shown as of the reporting cutoff; open tracking for the latest status.',
           style: const TextStyle(
             color: SfColors.muted,
             fontSize: 14,
@@ -458,7 +458,11 @@ class _CustodyReportRegisterState extends State<CustodyReportRegister>
             ),
             const SizedBox(height: 8),
             Text(
-              '$classification · ${outgoing ? 'Sent' : row['current_status'] == 'IN' ? 'Received' : row['current_status'] ?? 'Status not recorded'}',
+              '$classification · ${outgoing
+                  ? 'Sent'
+                  : row['current_status'] == 'IN'
+                  ? 'Received'
+                  : row['current_status'] ?? 'Status not recorded'}',
             ),
             Text(outgoing ? 'Sent from $office → $destination' : 'At $office'),
             if (row['carried_forward'] == true)

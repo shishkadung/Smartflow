@@ -118,6 +118,7 @@ void main() {
         await tester.enterText(find.byType(TextField), folderId);
         await tester.tap(find.text('Look up document'));
         await frames(tester);
+        await _continueWithTheId(tester);
         await tester.ensureVisible(find.text('Receive this folder'));
         await tester.tap(find.text('Receive this folder'));
         await frames(tester);
@@ -153,6 +154,8 @@ void main() {
 
   for (final scan in [true, false]) {
     for (final action in ['receipt', 'send', 'file', 'correction']) {
+      // Receiving, sending and filing are recorded only in Scan; Documents keeps just the correction.
+      if (!scan && action != 'correction') continue;
       for (final sameAccount in [true, false]) {
         testWidgets(
           '${scan ? 'Scan' : 'Documents'} $action root dialog closes on ${sameAccount ? 'same-account new token' : 'same-office replacement user'}',
@@ -257,6 +260,7 @@ void main() {
               await tester.enterText(find.byType(TextField), folderId);
               await tester.tap(find.text('Look up document'));
               await frames(tester);
+              await _continueWithTheId(tester);
             }
             final label = switch (action) {
               'receipt' => 'Receive this folder',
@@ -380,6 +384,7 @@ void main() {
       await tester.tap(find.text('Look up document'));
       await frames(tester);
       final original = tester.state(find.byType(ScannerScreen));
+      await _continueWithTheId(tester);
       await tester.ensureVisible(find.text('Receive this folder'));
       await tester.tap(find.text('Receive this folder'));
       await frames(tester);
@@ -403,4 +408,39 @@ void main() {
     },
     variant: TargetPlatformVariant({TargetPlatform.windows}),
   );
+}
+
+Future<void> _continueWithTheId(WidgetTester tester) async {
+  final label = find.text('I cannot scan. Continue with the ID');
+  final button = find.ancestor(
+    of: label,
+    matching: find.byType(OutlinedButton),
+  );
+  if (label.evaluate().isEmpty) {
+    try {
+      await tester.scrollUntilVisible(
+        label,
+        250,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 20,
+      );
+    } catch (_) {
+      return;
+    }
+  }
+  if (button.evaluate().length != 1) return;
+  // Cards slide in; let them land before they are pressed.
+  await tester.pump(const Duration(milliseconds: 600));
+  if (button.hitTestable().evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      button,
+      150,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 30,
+    );
+  }
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.tap(button);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }

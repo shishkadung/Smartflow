@@ -193,7 +193,10 @@ GoRouter createRouter(AuthProvider auth) {
           ),
           GoRoute(
             path: '/staff/scan',
-            builder: (_, _) => _sessionScreen(auth, ScannerScreen()),
+            builder: (_, state) => _sessionScreen(
+              auth,
+              ScannerScreen(initialDocumentId: state.uri.queryParameters['id']),
+            ),
           ),
           GoRoute(
             path: '/staff/register',

@@ -18,7 +18,6 @@ import '../../widgets/sf_account_menu.dart';
 import '../../utils/format_time.dart';
 import '../../utils/recent_docs.dart';
 import '../../utils/tracking_id.dart';
-import '../../widgets/mark_out_destination_dialog.dart';
 import '../../widgets/folder_contents.dart';
 import '../../widgets/profile_snapshot_feedback.dart';
 import '../../widgets/sf_help.dart';
@@ -147,11 +146,9 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
   Future<void> refreshLiveData() => _load(silent: true);
 
   final _scrollCtrl = ScrollController();
-  final _activeSectionKey = GlobalKey();
 
   Map<String, dynamic>? _stats;
   List<dynamic> _activeDocs = [];
-  List<dynamic> _recentMoves = [];
   List<dynamic> _inTransit = [];
   // Home shows the first few folders; the rest are one tap away so a busy desk is not a long wall of buttons.
   bool _showAllActive = false;
@@ -159,8 +156,6 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
   static const _homePreview = 3;
   String? _error;
   bool _loading = true;
-  String? _markingOutDocId;
-  String? _markingInDocId;
   DateTime? _lastLoaded;
 
   @override
@@ -202,7 +197,6 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
       setState(() {
         _stats = data['stats'] as Map<String, dynamic>?;
         _activeDocs = data['active_documents'] as List<dynamic>? ?? [];
-        _recentMoves = data['recent_movements'] as List<dynamic>? ?? [];
         _inTransit = data['in_transit'] as List<dynamic>? ?? [];
         _loading = false;
         _lastLoaded = DateTime.now();
@@ -225,155 +219,9 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
     }
   }
 
-  void _scrollToActive() {
-    final ctx = _activeSectionKey.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(
-        ctx,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
-
-  Future<void> _markInIncoming(Map<String, dynamic> doc) async {
-    if (_markingInDocId != null) return;
-    final auth = context.read<AuthProvider>();
-    final user = auth.user!;
-    final api = auth.api;
-    final identity = auth.sessionIdentity;
-    bool currentSession() => mounted && auth.sessionIdentity == identity;
-    if (auth.loggingOut) return;
-    final id = doc['document_id']?.toString() ?? '';
-    setState(() => _markingInDocId = id);
-    try {
-      final shown = await api.officeDocuments(id: id);
-      if (!mounted || !currentSession()) return;
-      final current = shown['document'] as Map<String, dynamic>;
-      final contents = await showFolderReceiptDialog(context, current);
-      if (contents == null ||
-          !mounted ||
-          !currentSession() ||
-          auth.loggingOut) {
-        return;
-      }
-      final result = await api.recordMovement(
-        documentId: id,
-        officeId: user.officeId,
-        status: 'IN',
-        movementSource: 'system',
-        expectedMovementId: (current['last_movement_id'] as num).toInt(),
-        receiptConfirmed: true,
-        contentsReceipt: contents,
-        remarks: 'Received at ${user.officeName}',
-      );
-      if (!mounted || !currentSession()) return;
-      HapticFeedback.lightImpact();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result['message']?.toString() ??
-                '$id received at ${user.officeName}',
-          ),
-          backgroundColor: SfColors.green,
-        ),
-      );
-      await _load();
-    } on ApiException catch (e) {
-      if (mounted && currentSession()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: SfColors.red),
-        );
-      }
-    } finally {
-      if (currentSession()) setState(() => _markingInDocId = null);
-    }
-  }
-
-  Future<void> _markOut(String documentId, {String? documentType}) async {
-    if (_markingOutDocId != null) return;
-    final auth = context.read<AuthProvider>();
-    final user = auth.user!;
-    final api = auth.api;
-    final identity = auth.sessionIdentity;
-    bool currentSession() => mounted && auth.sessionIdentity == identity;
-    if (auth.loggingOut) return;
-    setState(() => _markingOutDocId = documentId);
-    try {
-      final shown = await api.officeDocuments(id: documentId);
-      if (!mounted || !currentSession()) return;
-      final current = Map<String, dynamic>.from(shown['document'] as Map);
-      if (current['current_status'] != 'IN' ||
-          current['current_office_id'] != user.officeId ||
-          (current['tray'] == 'completed' &&
-              current['can_return_to_accounting'] != true)) {
-        throw ApiException(
-          'This folder changed. Open Documents and check where it is before you send it.',
-        );
-      }
-      final suggested = current['suggested_forward'] as Map?;
-      final destination = await showMarkOutDestinationDialog(
-        context,
-        documentId: documentId,
-        myOfficeId: user.officeId,
-        myOfficeName: user.officeName,
-        myOfficeCode: user.officeCode,
-        documentType: current['type']?.toString() ?? documentType,
-        suggestedOfficeId: (suggested?['office_id'] as num?)?.toInt(),
-        suggestedOfficeCode: suggested?['office_code']?.toString(),
-        suggestedReason: suggested?['reason']?.toString(),
-        onlyDestinationCode: current['can_return_to_accounting'] == true
-            ? 'ACC'
-            : null,
-      );
-      if (destination == null ||
-          !mounted ||
-          !currentSession() ||
-          auth.loggingOut) {
-        return;
-      }
-      await api.recordMovement(
-        documentId: documentId,
-        officeId: user.officeId,
-        status: 'OUT',
-        movementSource: 'system',
-        expectedMovementId: (current['last_movement_id'] as num).toInt(),
-        destinationOfficeId: destination.officeId,
-        isReturn: destination.isReturn,
-        remarks: destination.isReturn
-            ? destination.returnReason
-            : 'Forwarded from ${user.officeName} → ${destination.code}',
-      );
-      if (!mounted || !currentSession()) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            destination.isReturn
-                ? '$documentId returned to ${destination.code}'
-                : '$documentId sent',
-          ),
-          backgroundColor: SfColors.blue,
-        ),
-      );
-      await _load();
-    } on ApiException catch (e) {
-      if (mounted && currentSession()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: SfColors.red),
-        );
-      }
-    } finally {
-      if (currentSession()) setState(() => _markingOutDocId = null);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final s = _stats;
-    final dash = s == null && !_loading ? null : s;
-    final inFlow = dash == null ? '—' : '${dash['in_flow']}';
-    final outFlow = dash == null ? '—' : '${dash['out_flow']}';
-    final tags = dash == null ? '—' : '${dash['active_tags']}';
+    final arriving = _stats != null && _inTransit.isNotEmpty;
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -397,212 +245,276 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
             const SizedBox(height: 10),
           ],
           HomeFolderActions(
-            overview: _loading
-                ? const SfDashboardStatSkeleton()
-                : SfDashboardStatRow(
-                    inFlow: inFlow,
-                    outFlow: outFlow,
-                    activeTags: tags,
-                    onInFlowTap: () => context.go(
-                      '/staff/history',
-                      extra: {'todayFilter': 'IN'},
-                    ),
-                    onOutFlowTap: () => context.go(
-                      '/staff/history',
-                      extra: {'todayFilter': 'OUT'},
-                    ),
-                    onActiveTap: _scrollToActive,
+            overview: _stats == null
+                ? (_loading ? const SfDashboardStatSkeleton() : null)
+                : _StaffNextCard(
+                    arriving: arriving,
+                    count: arriving ? _inTransit.length : _activeDocs.length,
+                    stale: _loading || _error != null,
+                    singleReceiveId: _inTransit.length == 1
+                        ? _inTransit.first['document_id']?.toString()
+                        : null,
+                    singleSendId: _activeDocs.length == 1
+                        ? _activeDocs.first['document_id']?.toString()
+                        : null,
                   ),
           ),
-          const SizedBox(height: 4),
-          SfClerkSectionHeader(
-            key: _activeSectionKey,
-            title: 'At your office',
-            link: _stats == null
-                ? null
-                : _activeDocs.isEmpty
-                ? '0 folders'
-                : '${_activeDocs.length} folder${_activeDocs.length == 1 ? '' : 's'}',
-          ),
-          const SizedBox(height: 8),
-          if (_stats == null && _loading)
-            const _HomeFolderLoading()
-          else if (_stats == null && _error != null)
-            const SfEmptyState(
-              icon: SfIcons.documents,
-              title: 'Folder list unavailable',
-              subtitle: 'Pull to refresh to try again.',
-            )
-          else if (_activeDocs.isEmpty)
-            _HomeFolderEmpty(
-              quiet: _error == null,
-              icon: Icons.inventory_2_outlined,
-              title: _error == null
-                  ? 'No folders at your office'
-                  : 'No folders in the last loaded list',
-              message: _error == null
-                  ? 'Folders held by your office appear here.'
-                  : 'Pull down to refresh and check again.',
-            )
-          else
-            ..._activeDocs
-                .take(_showAllActive ? _activeDocs.length : _homePreview)
-                .map((d) {
-                  final m = d as Map<String, dynamic>;
-                  final id = m['document_id']?.toString() ?? '';
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: SfClerkActiveDocumentRow(
-                      documentId: id,
-                      title:
-                          m['title']?.toString() ?? m['type']?.toString() ?? '',
-                      lastScannedAt: m['last_scanned_at']?.toString(),
-                      markingOut: _markingOutDocId == id,
-                      onTap: () => context.push(
-                        '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
-                      ),
-                      onMarkOut: () =>
-                          _markOut(id, documentType: m['type']?.toString()),
-                    ),
-                  );
-                }),
-          if (_activeDocs.length > _homePreview)
-            _ShowMoreButton(
-              expanded: _showAllActive,
-              total: _activeDocs.length,
-              onPressed: () => setState(() => _showAllActive = !_showAllActive),
+          if (arriving) ...[
+            const SizedBox(height: 16),
+            SfClerkSectionHeader(
+              title: 'Incoming',
+              link: _stats == null
+                  ? null
+                  : '${_inTransit.length} folder${_inTransit.length == 1 ? '' : 's'}',
             ),
-          const SizedBox(height: 16),
-          SfClerkSectionHeader(
-            title: 'Incoming',
-            link: _stats == null
-                ? null
-                : '${_inTransit.length} folder${_inTransit.length == 1 ? '' : 's'}',
-          ),
-          const SizedBox(height: 8),
-          if (_stats == null && _loading)
-            const _HomeFolderLoading()
-          else if (_stats == null && _error != null)
-            const SfEmptyState(
-              icon: Icons.move_to_inbox_outlined,
-              title: 'Incoming list unavailable',
-              subtitle: 'Pull to refresh to try again.',
-            )
-          else if (_inTransit.isEmpty)
-            _HomeFolderEmpty(
-              quiet: _error == null,
-              icon: Icons.move_to_inbox_outlined,
-              title: _error == null
-                  ? 'No incoming folders'
-                  : 'No folders in the last loaded list',
-              message: _error == null
-                  ? 'Sent folders appear here until received.'
-                  : 'Pull to refresh to check incoming folders.',
-            )
-          else
-            ..._inTransit
-                .take(_showAllIncoming ? _inTransit.length : _homePreview)
-                .map((d) {
-                  final m = d as Map<String, dynamic>;
-                  final id = m['document_id']?.toString() ?? '';
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: SfClerkIncomingDocRow(
-                      documentId: id,
-                      title:
-                          m['title']?.toString() ?? m['type']?.toString() ?? '',
-                      fromOfficeCode: m['last_office_code']?.toString() ?? '—',
-                      fromOfficeName: m['last_office_name']?.toString() ?? '',
-                      sentToOfficeCode: m['destination_office_code']
-                          ?.toString(),
-                      outAt: m['last_scanned_at']?.toString(),
-                      receiving: _markingInDocId == id,
-                      onTap: () => context.push(
-                        '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
-                      ),
-                      onMarkIn: () => _markInIncoming(m),
-                    ),
-                  );
-                }),
-          if (_inTransit.length > _homePreview)
-            _ShowMoreButton(
-              expanded: _showAllIncoming,
-              total: _inTransit.length,
-              onPressed: () =>
-                  setState(() => _showAllIncoming = !_showAllIncoming),
-            ),
-          if (_recentMoves.isNotEmpty) ...[
             const SizedBox(height: 8),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              minTileHeight: 56,
-              title: const Text(
-                "Today's activity",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            if (_stats == null && _loading)
+              const _HomeFolderLoading()
+            else if (_stats == null && _error != null)
+              const SfEmptyState(
+                icon: Icons.move_to_inbox_outlined,
+                title: 'Incoming list unavailable',
+                subtitle: 'Pull to refresh to try again.',
+              )
+            else if (_inTransit.isEmpty)
+              _HomeFolderEmpty(
+                quiet: _error == null,
+                icon: Icons.move_to_inbox_outlined,
+                title: _error == null
+                    ? 'No incoming folders'
+                    : 'No folders in the last loaded list',
+                message: _error == null
+                    ? 'Sent folders appear here until received.'
+                    : 'Pull to refresh to check incoming folders.',
+              )
+            else
+              ..._inTransit
+                  .take(_showAllIncoming ? _inTransit.length : _homePreview)
+                  .map((d) {
+                    final m = d as Map<String, dynamic>;
+                    final id = m['document_id']?.toString() ?? '';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SfClerkIncomingDocRow(
+                        documentId: id,
+                        title:
+                            m['title']?.toString() ??
+                            m['type']?.toString() ??
+                            '',
+                        fromOfficeCode:
+                            m['last_office_code']?.toString() ?? '—',
+                        fromOfficeName: m['last_office_name']?.toString() ?? '',
+                        sentToOfficeCode: m['destination_office_code']
+                            ?.toString(),
+                        outAt: m['last_scanned_at']?.toString(),
+                        receiving: false,
+                        onTap: () => context.push(
+                          '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                        onMarkIn: () => context.go(
+                          '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                      ),
+                    );
+                  }),
+            if (_inTransit.length > _homePreview)
+              _ShowMoreButton(
+                expanded: _showAllIncoming,
+                total: _inTransit.length,
+                onPressed: () =>
+                    setState(() => _showAllIncoming = !_showAllIncoming),
               ),
-              subtitle: const Text('Latest activity at your office, newest first'),
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              children: [
-                ..._recentMoves.take(5).map((r) {
-                  final m = r as Map<String, dynamic>;
-                  final st = m['status']?.toString() ?? '';
-                  final title = m['title']?.toString();
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: SfFormCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          SfStatusPill(
-                            label: st == 'OUT' ? 'SENT' : 'RECEIVED',
-                            tone: st == 'IN'
-                                ? SfPillTone.success
-                                : SfPillTone.neutral,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title != null && title.isNotEmpty
-                                      ? title
-                                      : m['document_id']?.toString() ?? '',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                if (title != null && title.isNotEmpty)
-                                  Text(
-                                    m['document_id']?.toString() ?? '',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: SfColors.muted,
-                                    ),
-                                  ),
-                                Text(
-                                  movementScanSubtitle(m),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: SfColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ],
+          ],
+          if (arriving) ...[
+            const SizedBox(height: 16),
+            SfClerkSectionHeader(
+              title: 'At your office',
+              link: _stats == null
+                  ? null
+                  : _activeDocs.isEmpty
+                  ? '0 folders'
+                  : '${_activeDocs.length} folder${_activeDocs.length == 1 ? '' : 's'}',
             ),
+            const SizedBox(height: 8),
+            if (_stats == null && _loading)
+              const _HomeFolderLoading()
+            else if (_stats == null && _error != null)
+              const SfEmptyState(
+                icon: SfIcons.documents,
+                title: 'Folder list unavailable',
+                subtitle: 'Pull to refresh to try again.',
+              )
+            else if (_activeDocs.isEmpty)
+              _HomeFolderEmpty(
+                quiet: _error == null,
+                icon: Icons.inventory_2_outlined,
+                title: _error == null
+                    ? 'No folders at your office'
+                    : 'No folders in the last loaded list',
+                message: _error == null
+                    ? 'Folders held by your office appear here.'
+                    : 'Pull down to refresh and check again.',
+              )
+            else
+              ..._activeDocs
+                  .take(_showAllActive ? _activeDocs.length : _homePreview)
+                  .map((d) {
+                    final m = d as Map<String, dynamic>;
+                    final id = m['document_id']?.toString() ?? '';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SfClerkActiveDocumentRow(
+                        documentId: id,
+                        title:
+                            m['title']?.toString() ??
+                            m['type']?.toString() ??
+                            '',
+                        lastScannedAt: m['last_scanned_at']?.toString(),
+                        markingOut: false,
+                        onTap: () => context.push(
+                          '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                        onMarkOut: () => context.go(
+                          '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                      ),
+                    );
+                  }),
+            if (_activeDocs.length > _homePreview)
+              _ShowMoreButton(
+                expanded: _showAllActive,
+                total: _activeDocs.length,
+                onPressed: () =>
+                    setState(() => _showAllActive = !_showAllActive),
+              ),
+          ] else ...[
+            const SizedBox(height: 4),
+            SfClerkSectionHeader(
+              title: 'At your office',
+              link: _stats == null
+                  ? null
+                  : _activeDocs.isEmpty
+                  ? '0 folders'
+                  : '${_activeDocs.length} folder${_activeDocs.length == 1 ? '' : 's'}',
+            ),
+            const SizedBox(height: 8),
+            if (_stats == null && _loading)
+              const _HomeFolderLoading()
+            else if (_stats == null && _error != null)
+              const SfEmptyState(
+                icon: SfIcons.documents,
+                title: 'Folder list unavailable',
+                subtitle: 'Pull to refresh to try again.',
+              )
+            else if (_activeDocs.isEmpty)
+              _HomeFolderEmpty(
+                quiet: _error == null,
+                icon: Icons.inventory_2_outlined,
+                title: _error == null
+                    ? 'No folders at your office'
+                    : 'No folders in the last loaded list',
+                message: _error == null
+                    ? 'Folders held by your office appear here.'
+                    : 'Pull down to refresh and check again.',
+              )
+            else
+              ..._activeDocs
+                  .take(_showAllActive ? _activeDocs.length : _homePreview)
+                  .map((d) {
+                    final m = d as Map<String, dynamic>;
+                    final id = m['document_id']?.toString() ?? '';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SfClerkActiveDocumentRow(
+                        documentId: id,
+                        title:
+                            m['title']?.toString() ??
+                            m['type']?.toString() ??
+                            '',
+                        lastScannedAt: m['last_scanned_at']?.toString(),
+                        markingOut: false,
+                        onTap: () => context.push(
+                          '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                        onMarkOut: () => context.go(
+                          '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                      ),
+                    );
+                  }),
+            if (_activeDocs.length > _homePreview)
+              _ShowMoreButton(
+                expanded: _showAllActive,
+                total: _activeDocs.length,
+                onPressed: () =>
+                    setState(() => _showAllActive = !_showAllActive),
+              ),
+          ],
+          if (!arriving) ...[
+            const SizedBox(height: 16),
+            SfClerkSectionHeader(
+              title: 'Incoming',
+              link: _stats == null
+                  ? null
+                  : '${_inTransit.length} folder${_inTransit.length == 1 ? '' : 's'}',
+            ),
+            const SizedBox(height: 8),
+            if (_stats == null && _loading)
+              const _HomeFolderLoading()
+            else if (_stats == null && _error != null)
+              const SfEmptyState(
+                icon: Icons.move_to_inbox_outlined,
+                title: 'Incoming list unavailable',
+                subtitle: 'Pull to refresh to try again.',
+              )
+            else if (_inTransit.isEmpty)
+              _HomeFolderEmpty(
+                quiet: _error == null,
+                icon: Icons.move_to_inbox_outlined,
+                title: _error == null
+                    ? 'No incoming folders'
+                    : 'No folders in the last loaded list',
+                message: _error == null
+                    ? 'Sent folders appear here until received.'
+                    : 'Pull to refresh to check incoming folders.',
+              )
+            else
+              ..._inTransit
+                  .take(_showAllIncoming ? _inTransit.length : _homePreview)
+                  .map((d) {
+                    final m = d as Map<String, dynamic>;
+                    final id = m['document_id']?.toString() ?? '';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SfClerkIncomingDocRow(
+                        documentId: id,
+                        title:
+                            m['title']?.toString() ??
+                            m['type']?.toString() ??
+                            '',
+                        fromOfficeCode:
+                            m['last_office_code']?.toString() ?? '—',
+                        fromOfficeName: m['last_office_name']?.toString() ?? '',
+                        sentToOfficeCode: m['destination_office_code']
+                            ?.toString(),
+                        outAt: m['last_scanned_at']?.toString(),
+                        receiving: false,
+                        onTap: () => context.push(
+                          '/staff/documents?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                        onMarkIn: () => context.go(
+                          '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
+                        ),
+                      ),
+                    );
+                  }),
+            if (_inTransit.length > _homePreview)
+              _ShowMoreButton(
+                expanded: _showAllIncoming,
+                total: _inTransit.length,
+                onPressed: () =>
+                    setState(() => _showAllIncoming = !_showAllIncoming),
+              ),
           ],
           if (_lastLoaded != null && !_loading) ...[
             const SizedBox(height: 16),
@@ -610,6 +522,89 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
               '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
               textAlign: TextAlign.start,
               style: const TextStyle(fontSize: 13, color: SfColors.muted),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The one thing to do next: receive what is arriving, else send what is on the desk.
+class _StaffNextCard extends StatelessWidget {
+  const _StaffNextCard({
+    required this.arriving,
+    required this.count,
+    required this.stale,
+    this.singleReceiveId,
+    this.singleSendId,
+  });
+
+  final bool arriving;
+  final int count;
+  final bool stale;
+  final String? singleReceiveId;
+  final String? singleSendId;
+
+  String _scan(String? id) => id == null || stale
+      ? '/staff/scan'
+      : '/staff/scan?id=${Uri.encodeQueryComponent(id)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final words = arriving
+        ? (count == 1 ? 'folder to receive' : 'folders to receive')
+        : count > 0
+        ? (count == 1
+              ? 'folder on your desk to send'
+              : 'folders on your desk to send')
+        : stale
+        ? 'folders on your desk (may be out of date)'
+        : 'Your desk is clear';
+    final receive = _scan(singleReceiveId);
+    final send = _scan(singleSendId);
+    return SfFormCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Next for you',
+            style: TextStyle(fontSize: 16, color: SfColors.muted),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 56,
+              fontWeight: FontWeight.w800,
+              height: 1.05,
+              color: arriving ? const Color(0xFFB54708) : SfColors.ink,
+            ),
+          ),
+          Text(
+            words,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 14),
+          if (arriving) ...[
+            SfPrimaryButton(
+              onPressed: () => context.go(receive),
+              label: 'Receive a folder',
+            ),
+            const SizedBox(height: 10),
+            SfSecondaryOutlineButton(
+              onPressed: () => context.go(send),
+              label: 'Send a folder',
+            ),
+          ] else ...[
+            SfPrimaryButton(
+              onPressed: () => context.go(send),
+              label: 'Send a folder',
+            ),
+            const SizedBox(height: 10),
+            SfSecondaryOutlineButton(
+              onPressed: () => context.go(receive),
+              label: 'Receive a folder',
             ),
           ],
         ],

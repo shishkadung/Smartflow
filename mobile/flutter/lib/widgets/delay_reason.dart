@@ -92,9 +92,38 @@ class DelayReasonSection extends StatelessWidget {
   }
 }
 
+/// True when this office holds an overdue folder and has not yet given a reason for the movement it is holding.
+bool needsDelayReasonBeforeSend(Map<String, dynamic> doc) {
+  if (doc['can_record_delay_reason'] != true || doc['is_overdue'] != true) {
+    return false;
+  }
+  final reasons = (doc['delay_reasons'] as List? ?? []).whereType<Map>();
+  final movement = (doc['last_movement_id'] as num?)?.toInt();
+  return !reasons.any(
+    (item) => (item['movement_id'] as num?)?.toInt() == movement,
+  );
+}
+
+/// Asks "why is it delayed?" before a send. Returns true only once the reason is saved.
+Future<bool> showDelayReasonBeforeSend(
+  BuildContext context,
+  Map<String, dynamic> doc,
+) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _DelayReasonDialog(
+      document: Map<String, dynamic>.from(doc),
+      beforeSend: true,
+    ),
+  );
+  return saved == true;
+}
+
 class _DelayReasonDialog extends StatefulWidget {
-  const _DelayReasonDialog({required this.document});
+  const _DelayReasonDialog({required this.document, this.beforeSend = false});
   final Map<String, dynamic> document;
+  final bool beforeSend;
   @override
   State<_DelayReasonDialog> createState() => _DelayReasonDialogState();
 }
@@ -166,7 +195,9 @@ class _DelayReasonDialogState extends State<_DelayReasonDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${widget.document['id']}\nThis records the reason only. It does not receive or send the folder.',
+              widget.beforeSend
+                  ? '${widget.document['id']}\nThis folder is overdue. Tell us why before you send it. Nothing is sent until the reason is saved.'
+                  : '${widget.document['id']}\nThis records the reason only. It does not receive or send the folder.',
             ),
             const SizedBox(height: 12),
             if (_error != null) ...[

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -35,109 +36,101 @@ class _DeskAuth extends AuthProvider {
 }
 
 void main() {
-  testWidgets(
-    'Home quick receive checks contents and cancellation never writes',
-    (tester) async {
-      GoogleFonts.config.allowRuntimeFetching = false;
-      SharedPreferences.setMockInitialValues({
-        'sf_role_tip_seen_v2_desk.test': true,
-      });
-      final writes = <Map<String, dynamic>>[];
-      final api = SmartflowApi(
-        ApiClient(
-          token: 'fixture',
-          client: MockClient((request) async {
-            Map<String, dynamic> data = {};
-            switch (request.url.pathSegments.last) {
-              case 'dashboard-stats.php':
-                data = {
-                  'stats': {'in_flow': 0, 'out_flow': 0, 'active_tags': 0},
-                  'in_transit': [
-                    {
-                      'document_id': 'DOC-2026-000001',
-                      'title': 'Folder',
-                      'last_office_name': 'Budget Office',
-                      'last_office_code': 'BUD',
-                    },
-                  ],
-                };
-              case 'office-documents.php':
-                data = {
-                  'document': {
-                    'id': 'DOC-2026-000001',
-                    'last_movement_id': 2,
-                    'folder_inventory': {
-                      'total_pages': 8,
-                      'items': [
-                        {
-                          'id': 'main',
-                          'name': 'Main document',
-                          'pages': 2,
-                          'required': true,
-                        },
-                        {
-                          'id': 'attachment-1',
-                          'name': 'Supporting document',
-                          'pages': 6,
-                          'required': true,
-                        },
-                      ],
-                    },
+  testWidgets('Home Receive opens Scan for that folder and records nothing', (
+    tester,
+  ) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({
+      'sf_role_tip_seen_v2_desk.test': true,
+    });
+    final writes = <Map<String, dynamic>>[];
+    final api = SmartflowApi(
+      ApiClient(
+        token: 'fixture',
+        client: MockClient((request) async {
+          Map<String, dynamic> data = {};
+          switch (request.url.pathSegments.last) {
+            case 'dashboard-stats.php':
+              data = {
+                'stats': {'in_flow': 0, 'out_flow': 0, 'active_tags': 0},
+                'in_transit': [
+                  {
+                    'document_id': 'DOC-2026-000001',
+                    'title': 'Folder',
+                    'last_office_name': 'Budget Office',
+                    'last_office_code': 'BUD',
                   },
-                };
-              case 'movements-create.php':
-                writes.add(jsonDecode(request.body) as Map<String, dynamic>);
-                data = {'message': 'Incomplete contents recorded'};
-            }
-            return http.Response(jsonEncode({'success': true, ...data}), 200);
-          }),
+                ],
+              };
+            case 'office-documents.php':
+              data = {
+                'document': {
+                  'id': 'DOC-2026-000001',
+                  'last_movement_id': 2,
+                  'folder_inventory': {
+                    'total_pages': 8,
+                    'items': [
+                      {
+                        'id': 'main',
+                        'name': 'Main document',
+                        'pages': 2,
+                        'required': true,
+                      },
+                      {
+                        'id': 'attachment-1',
+                        'name': 'Supporting document',
+                        'pages': 6,
+                        'required': true,
+                      },
+                    ],
+                  },
+                },
+              };
+            case 'movements-create.php':
+              writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+              data = {'message': 'Incomplete contents recorded'};
+          }
+          return http.Response(jsonEncode({'success': true, ...data}), 200);
+        }),
+      ),
+    );
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: StaffDashboardScreen()),
         ),
-      );
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AuthProvider>(
-          create: (_) => _DeskAuth(api),
-          child: MaterialApp(
-            theme: buildSmartflowTheme(),
-            home: const Scaffold(body: StaffDashboardScreen()),
-          ),
+        GoRoute(
+          path: '/staff/scan',
+          builder: (_, state) =>
+              Text('SCAN OPENED ${state.uri.queryParameters['id']}'),
         ),
-      );
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.ensureVisible(find.text('Receive this folder'));
-      await tester.pump();
-      await tester.tap(find.text('Receive this folder'));
-      await tester.pump(const Duration(milliseconds: 350));
-      expect(find.text('Check folder contents'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pump(const Duration(milliseconds: 350));
-      expect(writes, isEmpty);
-      await tester.tap(find.text('Receive this folder'));
-      await tester.pump(const Duration(milliseconds: 350));
-      Finder input(String label) => find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.labelText == label,
-      );
-      for (final entry in {
-        'Main document — received pages': '2',
-        'Supporting document — received pages': '0',
-        'Discrepancy / missing item details':
-            'Supporting document did not arrive',
-      }.entries) {
-        await tester.ensureVisible(input(entry.key));
-        await tester.enterText(input(entry.key), entry.value);
-        await tester.pump(const Duration(milliseconds: 350));
-      }
-      expect(find.byType(CheckboxListTile), findsNothing);
-      await tester.ensureVisible(find.text('Receive incomplete folder'));
-      await tester.tap(find.text('Receive incomplete folder'));
-      await tester.pump(const Duration(milliseconds: 350));
-      expect(writes.single['movement_source'], 'system');
-      expect(writes.single['expected_movement_id'], 2);
-      expect(writes.single['receipt_confirmed'], isTrue);
-      expect(writes.single['contents_receipt']['items'][1]['pages'], 0);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => _DeskAuth(api),
+        child: MaterialApp.router(
+          theme: buildSmartflowTheme(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Next for you'), findsOneWidget);
+    expect(find.text('folder to receive'), findsOneWidget);
+    await tester.ensureVisible(find.text('Receive this folder'));
+    await tester.pump();
+    await tester.tap(find.text('Receive this folder'));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('SCAN OPENED DOC-2026-000001'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(writes, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'Desk custody labels fit at normal and enlarged phone text sizes',
     (tester) async {

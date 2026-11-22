@@ -7,9 +7,6 @@ import '../../services/api_client.dart';
 import '../../theme/smartflow_theme.dart';
 import '../../widgets/document_qr_card.dart';
 import '../../widgets/document_summary.dart';
-import '../../widgets/document_filing.dart';
-import '../../widgets/folder_contents.dart';
-import '../../widgets/mark_out_destination_dialog.dart';
 import '../../widgets/sf_widgets.dart';
 import '../../utils/live_refresh.dart';
 import '../../utils/document_queue.dart';
@@ -124,7 +121,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
   String _query = '';
   String? _error;
   bool _loading = true;
-  bool _busy = false;
+  final bool _busy = false;
   int _request = 0;
   bool _docFresh = false;
   bool _overdueOnly = false;
@@ -345,127 +342,11 @@ class _DocumentsScreenState extends State<DocumentsScreen>
     }
   }
 
-  Future<void> _file() async {
-    final doc = _doc;
-    final auth = context.read<AuthProvider>();
-    final identity = auth.sessionIdentity;
-    final api = auth.api;
-    bool current() => mounted && auth.sessionIdentity == identity;
-    if (doc == null ||
-        auth.loggingOut ||
-        context.read<AuthProvider>().user?.role != 'staff' ||
-        widget.municipal ||
-        doc['read_only'] == true ||
-        !_docFresh ||
-        _busy ||
-        doc['can_file'] != true) {
-      return;
-    }
-    final expectedMovementId = (doc['last_movement_id'] as num?)?.toInt();
-    if (expectedMovementId == null || expectedMovementId <= 0) {
-      setState(
-        () => _error =
-            'Current movement unavailable. Refresh and review this folder before filing.',
-      );
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      if (!await showDocumentFilingConfirmation(context, doc) ||
-          !mounted ||
-          !current() ||
-          auth.loggingOut) {
-        return;
-      }
-      final result = await api.fileDocument(
-        doc['id'].toString(),
-        expectedMovementId: expectedMovementId,
-      );
-      if (!mounted || !current()) return;
-      setState(() => _error = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message']?.toString() ?? 'Filed.')),
-      );
-      await _load();
-    } catch (e) {
-      if (!mounted || !current()) return;
-      if (e is ApiException && e.statusCode == 409) await _load();
-      if (current()) setState(() => _error = apiErrorMessage(e));
-    } finally {
-      if (current()) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _move(String status) async {
-    final doc = _doc;
-    final auth = context.read<AuthProvider>();
-    if (doc == null ||
-        auth.loggingOut ||
-        auth.user?.role != 'staff' ||
-        widget.municipal ||
-        doc['read_only'] == true ||
-        !_docFresh ||
-        _busy) {
-      return;
-    }
-    setState(() => _busy = true);
-    final user = auth.user!;
-    final identity = auth.sessionIdentity;
-    final api = auth.api;
-    bool current() => mounted && auth.sessionIdentity == identity;
-    try {
-      MarkOutDestination? destination;
-      Map<String, dynamic>? contentsReceipt;
-      if (status == 'IN') {
-        contentsReceipt = await showFolderReceiptDialog(context, doc);
-        if (contentsReceipt?['confirmed'] != true || !mounted || !current()) {
-          return;
-        }
-      }
-      if (status == 'OUT') {
-        final suggested = doc['suggested_forward'] as Map?;
-        destination = await showMarkOutDestinationDialog(
-          context,
-          documentId: doc['id'].toString(),
-          myOfficeId: user.officeId,
-          myOfficeName: user.officeName,
-          myOfficeCode: user.officeCode,
-          documentType: doc['type'].toString(),
-          suggestedOfficeId: (suggested?['office_id'] as num?)?.toInt(),
-          suggestedOfficeCode: suggested?['office_code']?.toString(),
-          suggestedReason: suggested?['reason']?.toString(),
-          onlyDestinationCode: doc['can_return_to_accounting'] == true
-              ? 'ACC'
-              : null,
-        );
-        if (destination == null || !mounted || !current()) return;
-      }
-      if (!mounted || !current() || auth.loggingOut) return;
-      final result = await api.recordMovement(
-        documentId: doc['id'].toString(),
-        officeId: user.officeId,
-        status: status,
-        destinationOfficeId: destination?.officeId,
-        isReturn: destination?.isReturn ?? false,
-        remarks: destination?.returnReason,
-        movementSource: 'system',
-        expectedMovementId: (doc['last_movement_id'] as num).toInt(),
-        receiptConfirmed:
-            status == 'IN' && contentsReceipt?['confirmed'] == true,
-        contentsReceipt: contentsReceipt,
-      );
-      if (!mounted || !current()) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(result['message'].toString())));
-      await _load();
-    } catch (e) {
-      if (!mounted || !current()) return;
-      await _load();
-      if (current()) setState(() => _error = apiErrorMessage(e));
-    } finally {
-      if (current()) setState(() => _busy = false);
-    }
+  /// Receiving, sending and filing are recorded only in Scan, so this just opens it for this folder.
+  void _openScan() {
+    final id = _doc?['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    context.go('/staff/scan?id=${Uri.encodeQueryComponent(id)}');
   }
 
   @override
@@ -883,21 +764,27 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                     ] else if (doc['tray'] == 'incoming') ...[
                       SfPrimaryButton(
                         loading: _busy,
-                        onPressed: _busy || !_docFresh
-                            ? null
-                            : () => _move('IN'),
-                        label: _busy ? 'Receiving…' : 'Receive this folder',
+                        onPressed: _busy || !_docFresh ? null : _openScan,
+                        label: 'Receive this folder',
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'This opens Scan. Scan the folder there. Nothing is recorded until you confirm.',
                       ),
                     ] else if (doc['tray'] == 'in_office' ||
                         doc['can_return_to_accounting'] == true) ...[
                       if (doc['can_file'] == true) ...[
                         SfPrimaryButton(
                           loading: _busy,
-                          onPressed: _busy || !_docFresh ? null : _file,
-                          label: _busy ? 'Filing…' : 'File this folder',
+                          onPressed: _busy || !_docFresh ? null : _openScan,
+                          label: 'File this folder',
                         ),
                         const SizedBox(height: 10),
                       ],
+                      const Text(
+                        'This opens Scan. Scan the folder there. Nothing is recorded until you confirm.',
+                      ),
+                      const SizedBox(height: 10),
                       Text(
                         doc['can_file'] == true
                             ? 'Send it only if another office still needs the folder.'
@@ -906,17 +793,13 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                       const SizedBox(height: 10),
                       if (doc['can_file'] == true)
                         SfSecondaryOutlineButton(
-                          onPressed: _busy || !_docFresh
-                              ? null
-                              : () => _move('OUT'),
+                          onPressed: _busy || !_docFresh ? null : _openScan,
                           label: 'Send this folder',
                         )
                       else
                         SfPrimaryButton(
                           loading: _busy,
-                          onPressed: _busy || !_docFresh
-                              ? null
-                              : () => _move('OUT'),
+                          onPressed: _busy || !_docFresh ? null : _openScan,
                           label: doc['can_return_to_accounting'] == true
                               ? 'Return to Accounting'
                               : 'Send this folder',
