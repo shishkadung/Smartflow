@@ -214,8 +214,8 @@ class _FolderReceiptFoldState extends State<FolderReceiptFold> {
                       line,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: SfColors.green,
+                        fontWeight: FontWeight.w700,
+                        color: SfColors.ink,
                       ),
                     ),
                   ),

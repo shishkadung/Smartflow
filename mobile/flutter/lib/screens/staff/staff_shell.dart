@@ -1565,6 +1565,8 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
     );
   }
 
+  static const _trailDot = Color(0xFF94A3B8);
+
   List<Widget> _custodyTrail(List<dynamic> scans) {
     final events = <_TrailEvent>[];
     if (_movementFilter == _MovementFilter.all) {
@@ -1582,7 +1584,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               office: office,
               personName: name,
               avatarUrl: reg['avatar_url']?.toString(),
-              dotColor: SfColors.navy,
+              dotColor: _trailDot,
             ),
           );
         }
@@ -1604,7 +1606,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               personName: name,
               personDetail: office.isEmpty ? null : office,
               avatarUrl: raw['avatar_url']?.toString(),
-              dotColor: SfColors.gold,
+              dotColor: _trailDot,
             ),
           );
         }
@@ -1638,7 +1640,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
           receipt: row['contents_receipt'] == null
               ? null
               : Map<String, dynamic>.from(row['contents_receipt'] as Map),
-          dotColor: isIn ? SfColors.green : SfColors.blue,
+          dotColor: _trailDot,
         ),
       );
       for (final correction in row['destination_corrections'] as List? ?? []) {
@@ -1651,7 +1653,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
             personName: '${correction['corrected_by_name'] ?? ''}',
             personDetail: correction['corrected_by_office_name']?.toString(),
             note: correction['reason']?.toString(),
-            dotColor: SfColors.gold,
+            dotColor: _trailDot,
           ),
         );
       }
@@ -1672,7 +1674,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
             personName: name.isEmpty ? 'Staff (name not recorded)' : name,
             avatarUrl: filed['avatar_url']?.toString(),
             note: 'Folder filed. The route is finished.',
-            dotColor: SfColors.green,
+            dotColor: _trailDot,
           ),
         );
       }
@@ -1738,7 +1740,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               badge: i == nowAt
                   ? (event.kind == 'out' ? 'On the way' : 'Here now')
                   : null,
-              dotColor: event.dotColor,
+              dotColor: i == nowAt ? SfColors.blue : event.dotColor,
               isLast: i == events.length - 1,
               index: i,
             ),
