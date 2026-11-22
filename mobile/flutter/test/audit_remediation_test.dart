@@ -253,19 +253,6 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _openExceptions(WidgetTester tester) async {
-  // The Exceptions part of Custody reports is opened from its chip, as on the web.
-  final chip = find.byWidgetPredicate(
-    (widget) =>
-        widget is ChoiceChip &&
-        widget.label is Text &&
-        ((widget.label as Text).data ?? '').startsWith('Exceptions'),
-  );
-  await _show(tester, chip);
-  await tester.ensureVisible(chip);
-  await tester.tap(chip);
-  await _settle(tester);
-}
 
 Future<void> _mount(
   WidgetTester tester,
@@ -560,38 +547,6 @@ void main() {
     );
   }
   testWidgets(
-    'exception-only Retry removes an old error and reveals the thirteenth recovered exception',
-    (tester) async {
-      final fixture = _Fixture()
-        ..failExceptions = true
-        ..exceptionCount = 15;
-      await _mount(tester, const AdminReportsScreen(), fixture, role: 'admin');
-      await _openExceptions(tester);
-      await _show(tester, find.text('Retry exceptions'));
-      expect(
-        find.textContaining('Audit exceptions unavailable.'),
-        findsOneWidget,
-      );
-      fixture.failExceptions = false;
-      await tester.tap(find.text('Retry exceptions'));
-      await _settle(tester);
-      expect(
-        find.textContaining('Audit exceptions unavailable.'),
-        findsNothing,
-      );
-      expect(find.text('Retry exceptions'), findsNothing);
-      await _show(tester, find.text('EXCEPTION-13'));
-      expect(
-        find.text(
-          'Complete exception evidence for folder 13. Follow up on the unreceived handoff.',
-        ),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
     'Analytics unavailable and stale-empty reads never claim all items met their limit',
     (tester) async {
       final fixture = _Fixture()..failAnalytics = true;
@@ -664,12 +619,11 @@ void main() {
         tester,
         find.text('Office totals are unavailable until the report loads.'),
       );
-      expect(find.text('No office totals'), findsNothing);
       expect(find.textContaining('No office totals for this'), findsNothing);
       fixture.failReport = false;
       await tester.tap(find.text('Retry report'));
       await _settle(tester);
-      await _show(tester, find.text('No office totals'));
+      await _show(tester, find.text('No office totals for this month.'));
       expect(find.text('No office totals for this month.'), findsOneWidget);
       fixture.failReport = true;
       await tester
@@ -680,34 +634,10 @@ void main() {
         tester,
         find.text('Office totals are unavailable until the report loads.'),
       );
-      expect(find.text('No office totals'), findsNothing);
       expect(find.textContaining('No office totals for this'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('all returned audit exceptions remain inspectable beyond twelve', (
-    tester,
-  ) async {
-    final fixture = _Fixture()..exceptionCount = 15;
-    await _mount(tester, const AdminReportsScreen(), fixture, role: 'admin');
-    await _openExceptions(tester);
-    await _show(tester, find.text('15 audit exceptions'));
-    await _show(tester, find.text('EXCEPTION-15'));
-    expect(
-      find.text(
-        'Complete exception evidence for folder 15. Follow up on the unreceived handoff.',
-      ),
-      findsOneWidget,
-    );
-    await _show(tester, find.text('EXCEPTION-13'), delta: -200);
-    expect(
-      find.text(
-        'Complete exception evidence for folder 13. Follow up on the unreceived handoff.',
-      ),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
 }
 
 Future<void> _continueWithTheId(WidgetTester tester) async {

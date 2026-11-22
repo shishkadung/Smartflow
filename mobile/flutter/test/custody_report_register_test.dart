@@ -403,13 +403,10 @@ void main() {
   });
 
   testWidgets(
-    'report counts, export failure and exception history preserve preview',
+    'a failed export keeps the loaded report and sends its watermarks',
     (tester) async {
       final api = _Api()..failExport = true;
       await _mount(tester, api, full: true);
-      expect(find.text('2 folders'), findsOneWidget);
-      expect(find.text('1 folder'), findsNWidgets(2));
-      expect(find.text('Awaiting receipt'), findsOneWidget);
       await _show(tester, find.text('Download CSV'));
       await tester.tap(find.text('Download CSV'));
       await tester.pumpAndSettle();
@@ -418,26 +415,6 @@ void main() {
       expect(api.exportQueries.single['correction_watermark'], '3');
       expect(find.textContaining('Export failed.'), findsOneWidget);
       expect(find.textContaining('Custody report unavailable.'), findsNothing);
-      await _show(tester, find.text('By office'));
-      expect(api.queries.last['as_of'], '2026-10-23 10:00:00');
-      expect(api.queries.last['movement_watermark'], '77');
-      expect(api.queries.last['correction_watermark'], '3');
-      expect(find.text('By office'), findsOneWidget);
-      // The Exceptions part is opened from its chip, as on the web.
-      final exceptionsChip = find.byWidgetPredicate(
-        (widget) =>
-            widget is ChoiceChip &&
-            widget.label is Text &&
-            ((widget.label as Text).data ?? '').startsWith('Exceptions'),
-      );
-      await _show(tester, exceptionsChip);
-      await tester.ensureVisible(exceptionsChip);
-      await tester.tap(exceptionsChip);
-      await tester.pumpAndSettle();
-      await _show(tester, find.textContaining('Unreceived transfer evidence'));
-      await tester.tap(find.textContaining('Unreceived transfer evidence'));
-      await tester.pumpAndSettle();
-      expect(find.text('History $_id'), findsOneWidget);
     },
   );
 

@@ -604,37 +604,6 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('exception fetch failure never presents No exceptions', (
-    tester,
-  ) async {
-    final api = _Api()..failExceptions = true;
-    await _mount(tester, const AdminReportsScreen(), api);
-    // The Exceptions part of Custody reports is opened from its chip, as on the web.
-    final chip = find.byWidgetPredicate(
-      (widget) =>
-          widget is ChoiceChip &&
-          widget.label is Text &&
-          ((widget.label as Text).data ?? '').startsWith('Exceptions'),
-    );
-    await tester.scrollUntilVisible(
-      chip,
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump();
-    await tester.tap(chip);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.scrollUntilVisible(
-      find.textContaining('Audit exceptions unavailable'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump();
-    expect(find.textContaining('No exceptions ·'), findsNothing);
-    expect(find.text('Retry exceptions'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
   testWidgets(
     'Home actions and pending count remain readable on a narrow phone',
     (tester) async {

@@ -182,17 +182,18 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         await _mount(tester, const AdminReportsScreen(), scale);
+        await tester.scrollUntilVisible(find.text('Monthly'), 180);
         expect(find.text('Monthly'), findsOneWidget);
         await tester.ensureVisible(find.text('Quarterly'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Quarterly'));
         await tester.pump(const Duration(milliseconds: 400));
         expect(tester.takeException(), isNull);
-        await tester.scrollUntilVisible(find.text('Change quarter'), 180);
+        await tester.scrollUntilVisible(find.text('Quarter'), 180);
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Change quarter'));
+        await tester.ensureVisible(find.text('Quarter'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Change quarter'));
+        await tester.tap(find.text('Quarter'));
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Report quarter'), findsOneWidget);
         expect(tester.takeException(), isNull);

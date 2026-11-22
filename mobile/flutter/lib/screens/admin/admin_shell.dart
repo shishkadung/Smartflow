@@ -30,9 +30,6 @@ import '../../widgets/sf_pdf_chrome.dart';
 import '../../widgets/profile_snapshot_feedback.dart';
 import '../staff/clerk_widgets.dart';
 import 'admin_widgets.dart';
-import 'custody_report_register.dart';
-import 'department_performance.dart';
-import 'workflow_monitoring.dart';
 
 // ─── Shell ───────────────────────────────────────────────────────────────────
 
@@ -1856,9 +1853,6 @@ class _AdminSystemScreenState extends State<AdminSystemScreen> {
 
 // ─── Reports ────────────────────────────────────────────────────────────────
 
-/// The parts of the Custody reports page, as on the web: Overview, Departments, Register and (Accounting only) Exceptions.
-enum _ReportSection { overview, departments, register, exceptions }
-
 class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key});
 
@@ -1879,30 +1873,9 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   int _quarter = ((DateTime.now().month - 1) ~/ 3) + 1;
   String? _error;
   bool _loading = true;
-  List<Map<String, dynamic>> _exceptions = [];
-  bool _exceptionsLoaded = false;
-  String? _exceptionsError;
-  bool _loadingExceptions = false;
   bool _exporting = false;
   String? _exportError;
   int _request = 0;
-  _ReportSection _section = _ReportSection.overview;
-  bool _departmentsOpened = false;
-  int _departmentRefresh = 0;
-  ReportClassificationRequest? _classificationRequest;
-  int _classificationToken = 0;
-
-  bool get _isAccounting => _auth.user?.officeCode.toUpperCase() == 'ACC';
-
-  Map<String, String> get _periodQuery => switch (_period) {
-    'year' => {'period': 'year', 'year': '$_year'},
-    'quarter' => {
-      'period': 'quarter',
-      'year': '$_quarterYear',
-      'quarter': '$_quarter',
-    },
-    _ => {'period': 'month', 'month': _month},
-  };
 
   @override
   void initState() {
@@ -1921,10 +1894,6 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       _error = null;
       _exportError = null;
       _report = null;
-      _exceptions = [];
-      _exceptionsLoaded = false;
-      _exceptionsError = null;
-      _loadingExceptions = false;
     });
     try {
       final user = _auth.user!;
@@ -1943,7 +1912,6 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         _report = data;
         _loading = false;
       });
-      await _loadExceptions(request);
     } on ApiException catch (e) {
       if (_current && request == _request) {
         setState(() {
@@ -1956,38 +1924,6 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         setState(() {
           _error = apiErrorMessage(e);
           _loading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadExceptions(int request) async {
-    if (!_current || request != _request || _loadingExceptions) return;
-    final user = _auth.user;
-    if (user == null || user.officeCode.toUpperCase() != 'ACC') {
-      return;
-    }
-    setState(() {
-      _loadingExceptions = true;
-      _exceptionsError = null;
-    });
-    final period = _periodQuery;
-    try {
-      final data = await _api.auditExceptions(hours: 24, period: period);
-      if (!_current || request != _request) return;
-      setState(() {
-        _exceptions = (data['exceptions'] as List<dynamic>? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _loadingExceptions = false;
-        _exceptionsLoaded = true;
-        _exceptionsError = null;
-      });
-    } catch (e) {
-      if (_current && request == _request) {
-        setState(() {
-          _loadingExceptions = false;
-          _exceptionsError = apiErrorMessage(e);
         });
       }
     }
@@ -2149,47 +2085,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     }
   }
 
-  void _openReportHistory(String id) {
-    if (!_current || _auth.loggingOut || id.isEmpty) return;
-    context.push('/admin/history', extra: {'documentId': id});
-  }
-
-  /// Refresh report: reads the summary again and, if it was opened, the department comparison too.
-  Future<void> _refresh() {
-    _departmentRefresh++;
-    return _load();
-  }
-
-  void _selectSection(_ReportSection section) {
-    if (!_current || section == _section) return;
-    setState(() {
-      _section = section;
-      if (section == _ReportSection.departments) _departmentsOpened = true;
-    });
-  }
-
-  /// A summary tile opens the folder register on that classification, the way the web tiles do.
-  void _showRegisterFor(String classification) {
-    if (!_current) return;
-    setState(() {
-      _section = _ReportSection.register;
-      _classificationRequest = ReportClassificationRequest(
-        classification,
-        ++_classificationToken,
-      );
-    });
-  }
-
   String get _periodNoun => switch (_period) {
     'year' => 'year',
     'quarter' => 'quarter',
     _ => 'month',
   };
 
-  static const _basisCounted =
-      'Each folder with activity in the period is counted once. A receipt more than 72 calendar hours after sending takes priority as Late receipt; otherwise a folder that was sent and is waiting to be received is counted as Awaiting receipt. Remaining received folders are On time / in process, including folders still at an office. This does not establish that processing met its deadline or that a folder is complete. Alerts use the configured office limits.';
-  static const _basisExceptions =
-      'Audit exceptions separately flag missing receipts after 24 hours and route evidence for review. A flagged route is not proof of an unauthorized transfer. Outstanding transfers also includes earlier sends without a receipt at the cutoff.';
+  /// Refresh report: reads the summary again.
+  Future<void> _refresh() => _load();
 
   static const _sectionTitle = TextStyle(
     fontWeight: FontWeight.w700,
@@ -2197,189 +2100,169 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     color: SfColors.navy,
   );
 
-  /// Completion rate and average time at an office; hidden for an older API that does not send them.
-  Widget _flowMetrics() {
-    final completion = _report?['completion'] as Map?;
-    final time = _report?['processing_time'] as Map?;
-    if (completion == null && time == null) return const SizedBox.shrink();
-    Widget row(String title, String value) => Padding(
-      padding: const EdgeInsets.only(top: 10),
+  /// A small count with "folders · %" under it, then the label: one of the three plain figures of the summary.
+  Widget _figure(String label, Map? bucket, Color tone) {
+    final count = (bucket?['count'] as num?)?.toInt();
+    final percent = (bucket?['percent'] as num?)?.round();
+    return Expanded(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+            count == null ? '—' : '$count',
+            style: TextStyle(
+              fontSize: 34,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+              color: count == null || count == 0 ? SfColors.ink : tone,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              color: SfColors.muted,
-              height: 1.4,
-            ),
+            '${count == 1 ? 'folder' : 'folders'} · ${percent == null ? '—' : '$percent%'}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: SfColors.muted),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
         ],
       ),
     );
-    final basis = [
-      '${completion?['basis'] ?? ''}',
-      '${time?['basis'] ?? ''}',
-    ].where((text) => text.isNotEmpty).toList();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: SfFormCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  }
+
+  /// The offices that handled folders, one row each. Offices with no folders are folded into one closed row, never
+  /// dropped, and a figure the report did not send is a dash, never a zero.
+  Widget _byOffice(List<dynamic> offices) {
+    int? count(Map row) =>
+        ((row['docs_processed'] ?? row['processed']) as num?)?.toInt();
+    bool idle(Map row) =>
+        count(row) == 0 && !((row['forwarded_stays'] as num? ?? 0) > 0);
+    final rows = offices.whereType<Map>().toList();
+    final busy = rows.where((row) => !idle(row)).toList();
+    final quiet = rows.where(idle).toList();
+    Widget line(Map row) {
+      final forwarded = row['forwarded_stays'];
+      final average = row['avg_hours_at_office'];
+      final time = forwarded == null
+          ? '—'
+          : average == null
+          ? 'None sent'
+          : formatHours(average);
+      final n = count(row);
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: SfColors.border)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Completion and time at offices', style: _sectionTitle),
-            if (completion != null)
-              row(
-                'Trail completion',
-                completion['percent'] == null
-                    ? 'No folders with activity in this period'
-                    : '${completion['completed']} of ${completion['of']} ${completion['of'] == 1 ? 'folder' : 'folders'} · ${completion['percent']}%',
-              ),
-            if (time != null)
-              row(
-                'Average time at an office',
-                time['average_hours'] == null
-                    ? 'No folders were sent in this period'
-                    : '${formatHours(time['average_hours'])} before sending · ${time['forwarded_stays']} sent, ${time['open_stays']} still at the office',
-              ),
-            if (basis.isNotEmpty)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                dense: true,
-                title: const Text(
-                  'How these are counted',
-                  style: TextStyle(fontSize: 14),
-                ),
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final text in basis)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        text,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: SfColors.muted,
-                          height: 1.45,
-                        ),
+                  Text(
+                    '${row['office_name'] ?? row['office_code']}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if ('${row['office_code'] ?? ''}'.isNotEmpty)
+                    Text(
+                      '${row['office_code']}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: SfColors.muted,
                       ),
                     ),
                 ],
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _officeTotals(List<dynamic> offices) {
-    return [
-      const Text('By office', style: _sectionTitle),
-      const SizedBox(height: 8),
-      if (_report == null)
-        Text(
-          _loading
-              ? 'Loading office totals…'
-              : 'Office totals are unavailable until the report loads.',
-          style: const TextStyle(color: SfColors.muted, fontSize: 14),
-        )
-      else if (offices.isEmpty)
-        SfEmptyState(
-          icon: Icons.assessment_outlined,
-          title: 'No office totals',
-          subtitle: 'No office totals for this $_periodNoun.',
-        )
-      else ...[
-        const Text(
-          'Distinct folders with activity at each office. A folder can appear under several offices; these counts do not mean completed work.',
-          style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.35),
-        ),
-        const SizedBox(height: 8),
-        for (final office in offices) _officeTotalTile(office as Map),
-      ],
-    ];
-  }
-
-  Widget _officeTotalTile(Map row) {
-    final code = row['office_code']?.toString() ?? '';
-    final forwarded = row['forwarded_stays'];
-    final average = row['avg_hours_at_office'];
-    final count = row['docs_processed'] ?? row['processed'];
-    final time = forwarded == null
-        ? ''
-        : average == null
-        ? ' · none sent'
-        : ' · avg ${formatHours(average)} before sending';
-    return SfListTile(
-      title: row['office_name']?.toString() ?? code,
-      subtitle:
-          '${count ?? '—'} ${count == 1 ? 'folder' : 'folders'} with activity$time',
-    );
-  }
-
-  List<Widget> _exceptionsSection() {
-    return [
-      Text('Audit exceptions · $_periodLabel', style: _sectionTitle),
-      const SizedBox(height: 4),
-      const Text(
-        'Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents. Review the full history; permitted route exceptions may need context.',
-        style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
-      ),
-      const SizedBox(height: 8),
-      if (_exceptionsLoaded && _exceptions.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            '${_exceptions.length} audit exception${_exceptions.length == 1 ? '' : 's'}',
-            style: const TextStyle(color: SfColors.muted),
-          ),
-        ),
-      if (_loading || _loadingExceptions)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: LinearProgressIndicator(),
-        )
-      else if (_exceptionsError != null)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SfErrorBanner(
-              message: 'Audit exceptions unavailable. $_exceptionsError',
             ),
-            TextButton(
-              onPressed: () => _loadExceptions(_request),
-              child: const Text('Retry exceptions'),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    n == null ? '—' : '$n ${n == 1 ? 'folder' : 'folders'}',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    time == '—' || time == 'None sent'
+                        ? time
+                        : '$time before sending',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontSize: 14, color: SfColors.muted),
+                  ),
+                ],
+              ),
             ),
           ],
-        )
-      else if (!_exceptionsLoaded)
-        const SfInfoBanner(
-          text:
-              'Audit exceptions have not been checked for this period. An empty report does not establish a complete custody trail.',
-        )
-      else if (_exceptions.isEmpty)
-        SfEmptyState(
-          icon: Icons.verified_outlined,
-          title: 'No exceptions this $_periodNoun',
-          subtitle:
-              'No missing receipts, receiver mismatches, route gaps or incomplete DV contents were flagged.',
-        )
-      else
-        ..._exceptions.map(
-          (ex) => SfExceptionTile(
-            exception: ex,
-            onOpen: () =>
-                _openReportHistory(ex['document_id']?.toString() ?? ''),
-          ),
         ),
-    ];
+      );
+    }
+
+    return SfFormCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('By office', style: _sectionTitle),
+          const SizedBox(height: 4),
+          if (_report == null)
+            Text(
+              _loading
+                  ? 'Loading office totals…'
+                  : 'Office totals are unavailable until the report loads.',
+              style: const TextStyle(color: SfColors.muted, fontSize: 14),
+            )
+          else if (rows.isEmpty)
+            Text(
+              'No office totals for this $_periodNoun.',
+              style: const TextStyle(color: SfColors.muted, fontSize: 15),
+            )
+          else ...[
+            if (busy.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('No office had folders this $_periodNoun.'),
+              ),
+            for (final row in busy) line(row),
+            if (quiet.isNotEmpty)
+              Theme(
+                data: Theme.of(
+                  context,
+                ).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(
+                    '${quiet.length} ${quiet.length == 1 ? 'office' : 'offices'} with no folders',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  children: [for (final row in quiet) line(row)],
+                ),
+              ),
+            const SizedBox(height: 10),
+            const Text(
+              'A folder can appear under several offices. These counts do not mean completed work.',
+              style: TextStyle(
+                fontSize: 13,
+                color: SfColors.muted,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -2388,22 +2271,12 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     final offices = _report?['office_totals'] as List<dynamic>? ?? [];
     final totals = _report?['totals'] as Map?;
     final summary = _report?['summary'] as Map?;
-    final monthLabel = _periodLabel;
-    int? percent(String key) =>
-        ((comp?[key] as Map?)?['percent'] as num?)?.round();
-    int? folders(String key) =>
-        ((comp?[key] as Map?)?['count'] as num?)?.toInt();
     // Unknown stays unknown: a missing count or rate is a dash, never 0.
     final docsInPeriod =
         ((totals?['documents_in_period'] ?? summary?['documents_in_period'])
                 as num?)
             ?.toInt();
     final exportAllowed = _report?['export_allowed'] == true;
-    final submissionNote = _report?['submission_note']?.toString() ?? '';
-    final isAccounting = _isAccounting;
-    final section = _section == _ReportSection.exceptions && !isAccounting
-        ? _ReportSection.overview
-        : _section;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -2414,24 +2287,30 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         children: [
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
-          const SfPageTitle(
-            title: 'Custody reports',
-            subtitle: 'How folders moved, and any problems, by period.',
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _loading ? null : _refresh,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Refresh report'),
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Custody reports',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: SfColors.navy,
+                  ),
+                ),
+              ),
+              OutlinedButton(
+                onPressed: _loading ? null : _refresh,
+                child: const Text('Refresh'),
+              ),
+            ],
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             SfErrorBanner(message: 'Custody report unavailable. $_error'),
             TextButton(onPressed: _refresh, child: const Text('Retry report')),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -2448,170 +2327,125 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (_loading)
-            const SfLoadingCard()
-          else if (comp != null) ...[
-            SfCoaExportHero(
-              monthLabel: monthLabel,
-              exportAllowed: exportAllowed,
-              docsInPeriod: docsInPeriod,
-              submissionNote: submissionNote,
-              onChangeMonth: _pickPeriod,
-              pickerLabel: _pickerLabel,
-              onExport: _exporting ? null : () => _export('csv'),
-              onPrint: _exporting ? null : () => _export('print'),
-            ),
-            if (_exportError != null) ...[
-              const SizedBox(height: 8),
-              SfErrorBanner(message: 'Export failed. $_exportError'),
-            ],
-            if (_exporting) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            Text(
-              'Generated ${_report?['generated_at']} (${_report?['timezone']})\n${_report?['scope']} · Prepared by ${_report?['prepared_by']}',
-              style: const TextStyle(fontSize: 14, color: SfColors.muted),
-            ),
-            const SizedBox(height: 14),
-            SfComplianceRates(
-              onTime: percent('on_time'),
-              unforwarded: percent('unforwarded'),
-              delayed: percent('delayed'),
-              onTimeLabel: 'On time / in process',
-              unforwardedLabel: 'Awaiting receipt',
-              delayedLabel: 'Late receipt',
-              monthLabel: 'Municipal',
-              onTimeFolders: folders('on_time'),
-              unforwardedFolders: folders('unforwarded'),
-              delayedFolders: folders('delayed'),
-              onTimeTap: () => _showRegisterFor('on_time'),
-              unforwardedTap: () => _showRegisterFor('unforwarded'),
-              delayedTap: () => _showRegisterFor('delayed'),
-            ),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              dense: true,
-              title: const Text(
-                'How these numbers are counted',
-                style: TextStyle(fontSize: 14),
+          const SizedBox(height: 10),
+          InkWell(
+            onTap: _loading ? null : _pickPeriod,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: SfColors.border),
               ),
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  _basisCounted,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: SfColors.muted,
-                    height: 1.45,
+              child: Row(
+                children: [
+                  Text(
+                    _pickerLabel,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  _basisExceptions,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: SfColors.muted,
-                    height: 1.45,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _periodLabel,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(fontSize: 16),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (_report?['outstanding_transfers'] != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '${_report?['outstanding_transfers']} outstanding ${_report?['outstanding_transfers'] == 1 ? 'transfer' : 'transfers'} at cutoff · ${_report?['carried_forward_transfers'] ?? '—'} sent before this period',
-                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
-                ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.calendar_month_outlined, size: 20),
+                ],
               ),
-          ] else ...[
-            SfNavigationRow(
-              icon: Icons.calendar_month_outlined,
-              title: monthLabel,
-              subtitle: 'Change ${_pickerLabel.toLowerCase()}',
-              onTap: _pickPeriod,
             ),
-          ],
-          const SizedBox(height: 16),
-          // The same parts as the web page. Register stays mounted while hidden, so its filters and page are kept.
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final entry in [
-                (_ReportSection.overview, 'Overview'),
-                (_ReportSection.departments, 'Departments'),
-                (_ReportSection.register, 'Register'),
-                if (isAccounting)
-                  (
-                    _ReportSection.exceptions,
-                    _exceptionsLoaded
-                        ? 'Exceptions (${_exceptions.length})'
-                        : 'Exceptions',
-                  ),
-              ])
-                ChoiceChip(
-                  label: Text(entry.$2),
-                  selected: section == entry.$1,
-                  onSelected: (_) => _selectSection(entry.$1),
-                ),
-            ],
           ),
           const SizedBox(height: 14),
-          // One child with a fixed set of slots, so Departments and Register keep their state while another part is shown.
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Offstage(
-                offstage: section != _ReportSection.overview,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [_flowMetrics(), ..._officeTotals(offices)],
+          SfFormCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'COA support summary',
+                  style: TextStyle(fontSize: 13, color: SfColors.muted),
                 ),
-              ),
-              if (_departmentsOpened)
-                Offstage(
-                  offstage: section != _ReportSection.departments,
-                  // The same order as the web page: workflow monitoring first, then the comparison between offices.
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: 2),
+                Text(
+                  _periodLabel,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: SfColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  docsInPeriod == null
+                      ? 'Activity count not verified'
+                      : '$docsInPeriod ${docsInPeriod == 1 ? 'document' : 'documents'} with activity · municipal system',
+                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
+                ),
+                const SizedBox(height: 16),
+                if (_loading)
+                  const SfLoadingCard()
+                else if (comp != null)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      WorkflowMonitoringSection(reloadKey: _departmentRefresh),
-                      const SizedBox(height: 14),
-                      DepartmentPerformanceSection(
-                        reloadKey: _departmentRefresh,
+                      _figure(
+                        'On time / in process',
+                        comp['on_time'] as Map?,
+                        SfColors.green,
+                      ),
+                      _figure(
+                        'Awaiting receipt',
+                        comp['unforwarded'] as Map?,
+                        SfColors.acc,
+                      ),
+                      _figure(
+                        'Late receipt',
+                        comp['delayed'] as Map?,
+                        SfColors.red,
                       ),
                     ],
+                  )
+                else
+                  const Text(
+                    'Load the report to verify activity and rates for this period.',
+                    style: TextStyle(color: SfColors.muted),
                   ),
-                )
-              else
-                const SizedBox.shrink(),
-              Offstage(
-                offstage: section != _ReportSection.register,
-                child: CustodyReportRegister(
-                  period: _periodQuery,
-                  periodLabel: _periodLabel,
-                  reloadKey: _request,
-                  offices: offices,
-                  asOf: (_report?['as_of'] ?? _report?['period_end'])
-                      ?.toString(),
-                  movementWatermark: _report?['movement_watermark']?.toString(),
-                  correctionWatermark: _report?['correction_watermark']
-                      ?.toString(),
-                  ready: _report != null,
-                  classificationRequest: _classificationRequest,
-                ),
-              ),
-              if (isAccounting && section == _ReportSection.exceptions)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _exceptionsSection(),
-                )
-              else
-                const SizedBox.shrink(),
-            ],
+                if (_exportError != null) ...[
+                  const SizedBox(height: 12),
+                  SfErrorBanner(message: 'Export failed. $_exportError'),
+                ],
+                if (_exporting) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                ],
+                const SizedBox(height: 16),
+                if (exportAllowed) ...[
+                  SfPrimaryButton(
+                    label: 'Download CSV',
+                    onPressed: _exporting ? null : () => _export('csv'),
+                  ),
+                  const SizedBox(height: 8),
+                  SfSecondaryOutlineButton(
+                    label: 'Print / Save PDF',
+                    icon: Icons.print_outlined,
+                    onPressed: _exporting ? null : () => _export('print'),
+                  ),
+                ] else if (_report != null)
+                  const Text(
+                    'Only Accounting administrators can export municipal COA summaries.',
+                    style: TextStyle(fontSize: 14, color: SfColors.muted),
+                  ),
+              ],
+            ),
           ),
+          const SizedBox(height: 14),
+          _byOffice(offices),
         ],
       ),
     );
