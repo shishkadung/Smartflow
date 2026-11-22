@@ -2561,7 +2561,7 @@ class SfAlertCardWithActions extends StatelessWidget {
     this.secondaryTone = SfPillTone.warning,
     this.onOpen,
     this.onRemindLater,
-    this.openLabel = 'Open Scan',
+    this.openLabel = 'Open',
   });
 
   final String title;
@@ -2575,6 +2575,7 @@ class SfAlertCardWithActions extends StatelessWidget {
   final VoidCallback? onRemindLater;
   final String openLabel;
 
+  /// One quiet card like a row of the web Alerts table: the whole card opens the folder; hiding it for a day is a small text link.
   @override
   Widget build(BuildContext context) {
     final safeTitle = title.trim().isEmpty ? 'Document alert' : title.trim();
@@ -2588,34 +2589,40 @@ class SfAlertCardWithActions extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SfFormCard(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.zero,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        safeTitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                          color: SfColors.ink,
-                        ),
+            InkWell(
+              onTap: onOpen,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      safeTitle,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        height: 1.3,
+                        color: SfColors.ink,
                       ),
-                      const SizedBox(height: 6),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      safeSubtitle,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: SfColors.muted,
+                        height: 1.4,
+                      ),
+                    ),
+                    if (safeRule.isNotEmpty) ...[
+                      const SizedBox(height: 4),
                       Text(
-                        safeSubtitle,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
+                        safeRule,
                         style: const TextStyle(
                           fontSize: 14,
                           color: SfColors.muted,
@@ -2623,74 +2630,36 @@ class SfAlertCardWithActions extends StatelessWidget {
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                SfStatusPill(label: safePill1, tone: primaryTone),
-                if (safePill2.isNotEmpty)
-                  SfStatusPill(label: safePill2, tone: secondaryTone),
-              ],
-            ),
-            if (safeRule.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                safeRule,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: SfColors.muted.withValues(alpha: 0.9),
-                  fontStyle: FontStyle.italic,
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        SfStatusPill(label: safePill1, tone: primaryTone),
+                        if (safePill2.isNotEmpty)
+                          SfStatusPill(label: safePill2, tone: secondaryTone),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (onOpen != null)
-                  Expanded(
-                    flex: 3,
-                    child: FilledButton.icon(
-                      onPressed: onOpen,
-                      icon: const Icon(Icons.folder_open_rounded, size: 18),
-                      label: Text(openLabel),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: SfColors.blue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        minimumSize: const Size(0, 48),
-                        textStyle: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (onOpen != null && onRemindLater != null)
-                  const SizedBox(width: 8),
-                if (onRemindLater != null)
-                  Expanded(
-                    flex: 2,
-                    child: OutlinedButton(
-                      onPressed: onRemindLater,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: SfColors.muted,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        minimumSize: const Size(0, 48),
-                        textStyle: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      child: const Text('Later'),
-                    ),
-                  ),
-              ],
             ),
+            if (onRemindLater != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: onRemindLater,
+                  style: TextButton.styleFrom(
+                    foregroundColor: SfColors.muted,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: const Text(
+                    'Hide until tomorrow',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

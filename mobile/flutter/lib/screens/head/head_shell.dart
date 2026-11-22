@@ -1070,12 +1070,6 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
     final hasAlerts = _alerts.isNotEmpty;
     final hasVisibleAlerts = _visibleAlerts.isNotEmpty;
     final hidden = _hiddenCount;
-    final filterLabel = switch (_filter) {
-      SfAlertFilter.all => 'All',
-      SfAlertFilter.delayed => 'Overdue',
-      SfAlertFilter.dueSoon => 'Due soon',
-      SfAlertFilter.unconfirmed => 'Receipt not recorded',
-    };
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -1102,12 +1096,6 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
             const SfLoadingCard()
           else ...[
             if (hasVisibleAlerts) ...[
-              SfAlertsSummaryRow(
-                delayed: _countDelayed,
-                dueSoon: _countDueSoon,
-                unconfirmed: _countUnconfirmed,
-              ),
-              const SizedBox(height: 12),
               SfAlertFilterChips(
                 delayed: _countDelayed,
                 dueSoon: _countDueSoon,
@@ -1116,46 +1104,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
                 onSelected: (f) => setState(() => _filter = f),
               ),
               const SizedBox(height: 12),
-              if (_lastLoaded != null)
-                Text(
-                  '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: SfColors.muted,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              const SizedBox(height: 10),
-              SfFormCard(
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.notifications_active_rounded,
-                      size: 18,
-                      color: SfColors.blue,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _filter == SfAlertFilter.all
-                            ? 'Active alerts (${visible.length})'
-                            : '$filterLabel alerts (${visible.length})',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    if (_filter != SfAlertFilter.all)
-                      TextButton(
-                        onPressed: () =>
-                            setState(() => _filter = SfAlertFilter.all),
-                        child: const Text('Show all'),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 4),
               if (visible.isEmpty)
                 SfEmptyState(
                   icon: _filter == SfAlertFilter.all
