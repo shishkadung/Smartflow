@@ -46,6 +46,7 @@ class DocumentSummary extends StatelessWidget {
     this.showCustody = true,
     this.action,
     this.calm = false,
+    this.showContents = true,
   });
   final Map<String, dynamic> document;
   final bool showCustody;
@@ -54,14 +55,18 @@ class DocumentSummary extends StatelessWidget {
   /// (type, reference, origin and every counted page) folded into one row.
   final bool calm;
 
+  /// History shows each receipt's own counts in its trail, so it leaves the folder's contents out of the details.
+  final bool showContents;
+
   /// What to do next. It sits right under the status so it never needs a scroll to find.
   final Widget? action;
 
   Widget _calm(BuildContext context) {
     final doc = document;
     final overdue = doc['is_overdue'] == true && doc['tray'] != 'completed';
-    final contents =
-        '${doc['contents_status'] ?? (doc['folder_inventory'] as Map?)?['status'] ?? ''}';
+    final contents = !showContents
+        ? ''
+        : '${doc['contents_status'] ?? (doc['folder_inventory'] as Map?)?['status'] ?? ''}';
     final due = '${doc['due_at_display'] ?? ''}';
     final showDue = doc['tray'] != 'completed' && due.isNotEmpty && due != '—';
     final metadata = <String, String>{
@@ -110,6 +115,14 @@ class DocumentSummary extends StatelessWidget {
             style: const TextStyle(fontSize: 15, color: SfColors.muted),
           ),
         ],
+        if (doc['tray'] == 'completed' &&
+            '${doc['current_office_name'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Completed at ${doc['current_office_name']}',
+            style: const TextStyle(fontSize: 15, color: SfColors.muted),
+          ),
+        ],
         if (showDue) ...[
           const SizedBox(height: 12),
           _Chip(
@@ -140,8 +153,8 @@ class DocumentSummary extends StatelessWidget {
           child: ExpansionTile(
             tilePadding: EdgeInsets.zero,
             childrenPadding: const EdgeInsets.only(bottom: 8),
-            title: const Text(
-              'Folder details and contents',
+            title: Text(
+              showContents ? 'Folder details and contents' : 'Folder details',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             children: [
@@ -174,7 +187,7 @@ class DocumentSummary extends StatelessWidget {
                     ],
                   ),
                 ),
-              FolderContentsSummary(document: doc),
+              if (showContents) FolderContentsSummary(document: doc),
             ],
           ),
         ),

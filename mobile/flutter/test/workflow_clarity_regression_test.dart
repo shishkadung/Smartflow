@@ -282,7 +282,7 @@ Future<void> _show(WidgetTester tester, Finder target) async {
 
 Future<void> _startFirst(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField), _first);
-  await tester.tap(find.text('Look up document'));
+  await tester.tap(find.text('View folder history'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
 }
@@ -372,7 +372,7 @@ void main() {
     await pendingRefresh;
     await tester.pumpAndSettle();
     expect(find.byType(SfHistoryDocumentSummary), findsNothing);
-    expect(find.text('Look up document'), findsOneWidget);
+    expect(find.text('View folder history'), findsOneWidget);
     expect(await RecentDocsStore.load(), isEmpty);
   });
 

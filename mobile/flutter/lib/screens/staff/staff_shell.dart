@@ -1248,14 +1248,6 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
   String get _activityDateValue =>
       '${_activityDate.year}-${_activityDate.month.toString().padLeft(2, '0')}-${_activityDate.day.toString().padLeft(2, '0')}';
 
-  int get _countIn => _movements
-      .where((m) => (m as Map)['status']?.toString().toUpperCase() == 'IN')
-      .length;
-
-  int get _countOut => _movements
-      .where((m) => (m as Map)['status']?.toString().toUpperCase() == 'OUT')
-      .length;
-
   @override
   void initState() {
     super.initState();
@@ -1493,6 +1485,86 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
     ]);
   }
 
+  /// The offices the folder went through, in order, so "where is it?" is answered before the day-by-day trail.
+  Widget _routeLine() {
+    final stops = <({String office, String state})>[];
+    void add(String? office, String state) {
+      final name = (office ?? '').trim();
+      if (name.isEmpty) return;
+      if (stops.isNotEmpty && stops.last.office == name && state != 'way') {
+        return;
+      }
+      stops.add((office: name, state: state));
+    }
+
+    add(
+      (_document?['registered_by'] as Map?)?['office_name']?.toString(),
+      'past',
+    );
+    Map? last;
+    for (final raw in _movements) {
+      if (raw is! Map) continue;
+      final status = '${raw['status'] ?? ''}'.toUpperCase();
+      if (status == 'IN') add(raw['office_name']?.toString(), 'past');
+      if (status == 'IN' || status == 'OUT') last = raw;
+    }
+    if (stops.length < 2 && last == null) return const SizedBox.shrink();
+    final sentTo =
+        last != null && '${last['status'] ?? ''}'.toUpperCase() == 'OUT'
+        ? '${last['destination_office_name'] ?? ''}'.trim()
+        : '';
+    if (sentTo.isNotEmpty) {
+      add(sentTo, 'way');
+    } else if (stops.isNotEmpty) {
+      stops[stops.length - 1] = (office: stops.last.office, state: 'here');
+    }
+    if (stops.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (var i = 0; i < stops.length; i++) ...[
+            if (i > 0) const Text('→', style: TextStyle(color: SfColors.muted)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: stops[i].state == 'past'
+                    ? Colors.white
+                    : stops[i].state == 'here'
+                    ? const Color(0xFFE4ECFB)
+                    : const Color(0xFFFFF6E3),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: stops[i].state == 'past'
+                      ? SfColors.border
+                      : stops[i].state == 'here'
+                      ? const Color(0xFFB9CCF2)
+                      : const Color(0xFFF1D9A4),
+                ),
+              ),
+              child: Text(
+                '${stops[i].office}${stops[i].state == 'here'
+                    ? ' · Here now'
+                    : stops[i].state == 'way'
+                    ? ' · On the way'
+                    : ''}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: stops[i].state == 'past'
+                      ? FontWeight.w500
+                      : FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   List<Widget> _custodyTrail(List<dynamic> scans) {
     final events = <_TrailEvent>[];
     if (_movementFilter == _MovementFilter.all) {
@@ -1620,6 +1692,10 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
     _joinRegistration(events);
 
     final widgets = <Widget>[];
+    // Only the step that says where the physical folder is now is tagged.
+    final nowAt = events.lastIndexWhere(
+      (e) => e.kind == 'registered' || e.kind == 'in' || e.kind == 'out',
+    );
     String? lastDay;
     for (var i = 0; i < events.length; i++) {
       final event = events[i];
@@ -1628,6 +1704,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
         final day = formatTrailDay(at);
         if (day != lastDay) {
           lastDay = day;
+          final label = DateFormat('EEEE, MMMM d, y').format(at);
           widgets.add(
             Padding(
               padding: EdgeInsets.only(
@@ -1636,11 +1713,11 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
                 top: widgets.isEmpty ? 0 : 4,
               ),
               child: Text(
-                day,
+                label,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: SfColors.muted,
+                  color: SfColors.ink,
                 ),
               ),
             ),
@@ -1658,6 +1735,9 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               avatarUrl: event.avatarUrl,
               when: at == null ? '—' : formatTrailClock(at),
               note: event.note,
+              badge: i == nowAt
+                  ? (event.kind == 'out' ? 'On the way' : 'Here now')
+                  : null,
               dotColor: event.dotColor,
               isLast: i == events.length - 1,
               index: i,
@@ -1870,11 +1950,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
         children: [
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 4),
-          const SfPageTitle(
-            title: 'History',
-            subtitle:
-                'See one folder’s history or your office’s daily activity.',
-          ),
+          const SfPageTitle(title: 'History'),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -1945,64 +2021,21 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
             SfHistoryDocumentSummary(
               doc: _document!,
               movementCount: _movements.length,
-              onCopyId: () {
-                Clipboard.setData(ClipboardData(text: _loadedId!));
-                sfShowSuccessSnack(
-                  context,
-                  message: 'Tracking ID copied',
-                  backgroundColor: SfColors.navy,
-                );
-              },
-              onOpenScan: widget.monitorOnly
-                  ? null
-                  : () => context.go('/staff/scan'),
             ),
+            FolderReminderSection(
+              document: _document!,
+              disabled: _loading,
+              onChanged: () => _loadDocument(_loadedId!),
+            ),
+            _routeLine(),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Folder history',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (_movements.isNotEmpty)
-                  Text(
-                    '${scans.length} of ${_movements.length}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: SfColors.muted,
-                    ),
-                  ),
-              ],
+            const Text(
+              'Folder history',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
             ),
-            if (_movements.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              _MovementFilterChips(
-                total: _movements.length,
-                countIn: _countIn,
-                countOut: _countOut,
-                selected: _movementFilter,
-                onSelected: (f) => setState(() => _movementFilter = f),
-              ),
-            ],
             const SizedBox(height: 12),
             if (_loading)
               const SfLoadingCard()
-            else if (scans.isEmpty &&
-                _movements.isNotEmpty &&
-                _movementFilter != _MovementFilter.all)
-              SfEmptyState(
-                icon: Icons.filter_list_off_outlined,
-                title: 'No matching scans',
-                subtitle:
-                    'No ${_movementFilter == _MovementFilter.inOnly ? 'received' : 'sent'} events — try All.',
-                actionLabel: 'Show all',
-                onAction: () =>
-                    setState(() => _movementFilter = _MovementFilter.all),
-              )
             else if (trail.isEmpty)
               SfEmptyState(
                 icon: SfIcons.timeline,
@@ -2140,7 +2173,7 @@ class _HistoryLookupCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           SfPrimaryButton(
-            label: loading ? 'Looking up…' : 'Look up document',
+            label: loading ? 'Looking up…' : 'View folder history',
             loading: loading,
             onPressed: loading ? null : onLookup,
           ),
@@ -2200,53 +2233,6 @@ class _TodayScanFilterChips extends StatelessWidget {
   }
 
   Widget _chip(String label, StaffTodayScanFilter value, int count) {
-    final isSelected = selected == value;
-    return FilterChip(
-      label: Text('$label${count > 0 ? ' ($count)' : ''}'),
-      selected: isSelected,
-      onSelected: (_) => onSelected(value),
-      selectedColor: SfColors.blue.withValues(alpha: 0.15),
-      checkmarkColor: SfColors.blue,
-      labelStyle: TextStyle(
-        fontSize: 13,
-        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-      ),
-    );
-  }
-}
-
-class _MovementFilterChips extends StatelessWidget {
-  const _MovementFilterChips({
-    required this.total,
-    required this.countIn,
-    required this.countOut,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final int total;
-  final int countIn;
-  final int countOut;
-  final _MovementFilter selected;
-  final ValueChanged<_MovementFilter> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _chip('All', _MovementFilter.all, total),
-          const SizedBox(width: 8),
-          _chip('Received', _MovementFilter.inOnly, countIn),
-          const SizedBox(width: 8),
-          _chip('Sent', _MovementFilter.outOnly, countOut),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(String label, _MovementFilter value, int count) {
     final isSelected = selected == value;
     return FilterChip(
       label: Text('$label${count > 0 ? ' ($count)' : ''}'),

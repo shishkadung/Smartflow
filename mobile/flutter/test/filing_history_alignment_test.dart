@@ -270,8 +270,6 @@ void main() {
       expect(stops.last.when, '11:30 AM');
       expect(stops.last.note, 'Folder filed. The route is finished.');
       expect(stops.last.isLast, isTrue);
-      expect(find.text('2 scans'), findsOneWidget);
-      expect(find.text('2 of 2'), findsOneWidget);
       expect(find.byType(FolderReceiptSummary), findsOneWidget);
       expect(find.text(_receipt['reason'] as String), findsOneWidget);
       expect(
@@ -321,7 +319,6 @@ void main() {
       expect(filed.when, '11:30 AM');
       expect(filed.avatarUrl, isNull);
       expect(filed.personDetail, isNull);
-      expect(find.text('2 scans'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -339,7 +336,6 @@ void main() {
         expect(find.textContaining('Filed'), findsNothing);
         expect(find.text('Folder filed. The route is finished.'), findsNothing);
         expect(find.byType(SfTrailStop), findsNWidgets(5));
-        expect(find.text('2 scans'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -364,37 +360,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'movement filters still select scans alone and All restores filing',
-    (tester) async {
-      await _mountHistory(tester, _document(filed: _filing));
-      await tester.tap(find.widgetWithText(FilterChip, 'Received (1)'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Filed'), findsNothing);
-      expect(find.byType(SfTrailStop), findsOneWidget);
-      expect(find.text('Received at Records Office'), findsOneWidget);
-      expect(find.byType(FolderReceiptSummary), findsOneWidget);
-      expect(find.text('1 of 2'), findsOneWidget);
-      await tester.ensureVisible(find.widgetWithText(FilterChip, 'Sent (1)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilterChip, 'Sent (1)'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Filed'), findsNothing);
-      expect(find.byType(FolderReceiptSummary), findsNothing);
-      expect(find.text('Sent from Engineering Office to Records Office'), findsOneWidget);
-      expect(
-        find.text('Corrected the receiving office recording.'),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(find.widgetWithText(FilterChip, 'All (2)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilterChip, 'All (2)'));
-      await tester.pumpAndSettle();
-      expect(find.text('Filed at Records Office'), findsOneWidget);
-      expect(find.text('2 scans'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   for (final sample in [(390.0, 1.0), (320.0, 2.0)]) {
     testWidgets(

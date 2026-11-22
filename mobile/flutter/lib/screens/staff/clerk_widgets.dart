@@ -1,3 +1,4 @@
+import '../../widgets/document_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -2716,107 +2717,23 @@ class SfHistoryDocumentSummary extends StatelessWidget {
     super.key,
     required this.doc,
     required this.movementCount,
-    this.onCopyId,
-    this.onOpenScan,
   });
 
   final Map<String, dynamic> doc;
   final int movementCount;
-  final VoidCallback? onCopyId;
-  final VoidCallback? onOpenScan;
 
+  /// The same summary as the Documents details, without the folder's counted contents (each receipt shows its own).
   @override
-  Widget build(BuildContext context) {
-    final id = doc['id']?.toString() ?? '';
-    final isOverdue = doc['is_overdue'] == true;
-    final status = doc['current_status']?.toString() ?? '—';
-    final office = doc['current_office_name']?.toString() ?? '—';
-    final isIn = status.toUpperCase() == 'IN';
-
-    return SfFormCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      id,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      doc['title']?.toString() ?? '',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: SfColors.muted,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              // Completed / Overdue joins the other pills so large text wraps instead of overflowing the header.
-              if (doc['trail_complete'] == true)
-                const SfStatusPill(label: 'Completed', tone: SfPillTone.success)
-              else if (isOverdue)
-                const SfStatusPill(label: 'Overdue', tone: SfPillTone.danger),
-              SfStatusPill(
-                label: isIn
-                    ? 'Received'
-                    : status.toUpperCase() == 'OUT'
-                    ? 'Sent'
-                    : status,
-                tone: isIn ? SfPillTone.success : SfPillTone.neutral,
-              ),
-              SfStatusPill(label: office, tone: SfPillTone.neutral),
-              SfStatusPill(
-                label: '$movementCount scan${movementCount == 1 ? '' : 's'}',
-                tone: SfPillTone.neutral,
-              ),
-            ],
-          ),
-          if (onCopyId != null || onOpenScan != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (onCopyId != null)
-                  Expanded(
-                    child: SfSecondaryOutlineButton(
-                      label: 'Copy ID',
-                      onPressed: onCopyId,
-                    ),
-                  ),
-                if (onCopyId != null && onOpenScan != null)
-                  const SizedBox(width: 8),
-                if (onOpenScan != null)
-                  Expanded(
-                    child: SfPrimaryButton(
-                      label: 'Scanner',
-                      onPressed: onOpenScan,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SfFormCard(
+    child: DocumentSummary(
+      document: {
+        ...doc,
+        'tray': doc['trail_complete'] == true ? 'completed' : 'elsewhere',
+      },
+      calm: true,
+      showContents: false,
+    ),
+  );
 }
 
 /// One stop on a folder trail: office action, the person, and the time.
@@ -2884,8 +2801,11 @@ class SfTrailStop extends StatelessWidget {
     this.avatarUrl,
     this.personDetail,
     this.note,
+    this.badge,
   });
 
+  /// "Here now" or "On the way" on the step that says where the physical folder is.
+  final String? badge;
   final String title;
   final String personName;
   final String when;
@@ -2945,8 +2865,37 @@ class SfTrailStop extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Text(
-                            title,
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: title),
+                                if (badge != null)
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Container(
+                                      margin: const EdgeInsets.only(left: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE4ECFB),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        badge!,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: SfColors.blue,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
@@ -2986,13 +2935,20 @@ class SfTrailStop extends StatelessWidget {
                       ],
                     ),
                     if (remark.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        remark,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.35,
-                          color: SfColors.muted,
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: SfColors.bg2,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          remark,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.4,
+                            color: SfColors.ink,
+                          ),
                         ),
                       ),
                     ],
