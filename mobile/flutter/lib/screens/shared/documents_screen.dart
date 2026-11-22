@@ -388,7 +388,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                 child: SfPageTitle(
                   title: _selected == null ? 'Documents' : 'Document details',
                   subtitle: _selected != null
-                      ? 'Where the folder is, what is inside, and its history.'
+                      ? null
                       : widget.municipal
                       ? 'Browse folders across all offices.'
                       : 'Find and follow your office’s folders.',
@@ -713,36 +713,32 @@ class _DocumentsScreenState extends State<DocumentsScreen>
             SfFormCard(
               child: DocumentSummary(
                 document: doc,
+                calm: true,
                 action: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      readOnly
-                          ? doc['tray'] == 'completed'
-                                ? 'Completed at ${doc['current_office_name']}.'
-                                : doc['current_status'] == 'OUT'
-                                ? 'Awaiting receipt at ${doc['destination_office_name'] ?? 'the receiving office'}.'
-                                : 'Currently held by ${doc['current_office_name']}.'
-                          : doc['tray'] == 'completed' &&
+                    if (!readOnly)
+                      Text(
+                        doc['tray'] == 'completed' &&
                                 doc['can_return_to_accounting'] != true
-                          ? 'Route complete.'
-                          : doc['can_return_to_accounting'] == true
-                          ? 'Route complete at Treasury. Return to Accounting only if it goes back.'
-                          : doc['tray'] == 'incoming'
-                          ? 'Next: receive this folder'
-                          : doc['can_file'] == true
-                          ? 'No fixed route. File it here when the work is done.'
-                          : doc['suggested_forward'] is Map
-                          ? 'Send to ${(doc['suggested_forward'] as Map)['office_name']}'
-                          : doc['tray'] == 'in_office'
-                          ? 'Next: send this folder'
-                          : 'Waiting on the next office',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: SfColors.ink,
+                            ? 'Route complete.'
+                            : doc['can_return_to_accounting'] == true
+                            ? 'Route complete at Treasury. Return to Accounting only if it goes back.'
+                            : doc['tray'] == 'incoming'
+                            ? 'Next: receive this folder'
+                            : doc['can_file'] == true
+                            ? 'No fixed route. File it here when the work is done.'
+                            : doc['suggested_forward'] is Map
+                            ? 'Send to ${(doc['suggested_forward'] as Map)['office_name']}'
+                            : doc['tray'] == 'in_office'
+                            ? 'Next: send this folder'
+                            : 'Waiting on the next office',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: SfColors.ink,
+                        ),
                       ),
-                    ),
                     if (!_docFresh)
                       Text(
                         readOnly
@@ -754,8 +750,8 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                     if (readOnly)
                       Text(
                         doc['tray'] == 'elsewhere'
-                            ? 'View only · this folder is not at your office. The office holding it records receiving and sending.'
-                            : 'See the folder’s history below. Office staff at the holding or receiving office record receiving and sending.',
+                            ? 'View only. The office holding this folder records receiving and sending.'
+                            : 'View only. Office staff at the holding or receiving office record receiving and sending.',
                       )
                     else if (doc['tray'] == 'completed' &&
                         doc['can_return_to_accounting'] != true) ...[

@@ -27,15 +27,7 @@ class DocumentJourney extends StatelessWidget {
             'Document journey',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 8),
-          Text(
-            doc['tray'] == 'completed'
-                ? 'Completed at ${doc['current_office_name']}.'
-                : doc['current_status'] == 'OUT'
-                ? 'Awaiting receipt at ${doc['destination_office_name'] ?? 'the receiving office'}. Last sent by ${doc['current_office_name']}.'
-                : 'Currently held by ${doc['current_office_name']}.',
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           if (steps.isEmpty) const Text('Nothing recorded yet.'),
           for (var i = 0; i < steps.length; i++)
             _JourneyStep(
@@ -152,7 +144,7 @@ class _JourneyStep extends StatelessWidget {
                       ),
                     if (step['status'] == 'IN') ...[
                       const SizedBox(height: 6),
-                      FolderReceiptSummary(
+                      FolderReceiptFold(
                         receipt:
                             step['contents_receipt'] as Map<String, dynamic>?,
                       ),

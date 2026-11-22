@@ -482,7 +482,7 @@ void main() {
         find.text('Contents not recorded for this receipt.'),
         findsOneWidget,
       );
-      expect(find.byType(FolderReceiptSummary), findsNWidgets(3));
+      expect(find.byType(FolderReceiptFold), findsNWidgets(3));
       expect(tester.takeException(), isNull);
     },
   );

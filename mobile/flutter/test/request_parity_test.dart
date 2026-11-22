@@ -744,7 +744,8 @@ void main() {
       expect(find.text('Send this folder'), findsNothing);
       expect(find.text('Receive this folder'), findsNothing);
       expect(find.text('Next: send this folder'), findsNothing);
-      expect(find.text('Currently held by Budget Office.'), findsOneWidget);
+      expect(find.textContaining('Budget Office'), findsWidgets);
+      expect(find.textContaining('Currently held by'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
