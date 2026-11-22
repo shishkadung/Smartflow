@@ -369,6 +369,9 @@ class SmartflowApi {
   Future<Map<String, dynamic>> recordDelayReason(Map<String, dynamic> body) =>
       _client.post('delay-reasons-save.php', body: body);
 
+  Future<Map<String, dynamic>> sendFolderReminder(Map<String, dynamic> body) =>
+      _client.post('folder-reminders-send.php', body: body);
+
   Future<Map<String, dynamic>> fileDocument(
     String documentId, {
     required int expectedMovementId,

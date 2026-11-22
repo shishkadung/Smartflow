@@ -15,6 +15,7 @@ import '../../utils/tracking_id.dart';
 import '../../widgets/document_journey.dart';
 import '../../widgets/destination_correction.dart';
 import '../../widgets/delay_reason.dart';
+import '../../widgets/folder_reminder.dart';
 import '../../widgets/sf_pdf_chrome.dart';
 import 'package:intl/intl.dart';
 
@@ -819,6 +820,11 @@ class _DocumentsScreenState extends State<DocumentsScreen>
               onChanged: () => _load(),
             ),
             DelayReasonSection(
+              document: doc,
+              disabled: _busy || !_docFresh,
+              onChanged: () => _load(),
+            ),
+            FolderReminderSection(
               document: doc,
               disabled: _busy || !_docFresh,
               onChanged: () => _load(),

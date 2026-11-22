@@ -20,6 +20,7 @@ import '../../utils/format_time.dart';
 import '../../utils/recent_docs.dart';
 import '../../utils/tracking_id.dart';
 import '../../widgets/folder_contents.dart';
+import '../../widgets/folder_reminder.dart';
 import '../../widgets/profile_snapshot_feedback.dart';
 import '../../widgets/sf_help.dart';
 import '../../widgets/sf_page.dart';
@@ -705,6 +706,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
   Future<void> refreshLiveData() => _load(silent: true);
 
   List<dynamic> _alerts = [];
+  List<Map<String, dynamic>> _reminders = const [];
   Map<String, AlertActionState> _actions = const {};
   String? _error;
   bool _loading = true;
@@ -849,6 +851,10 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
       if (!mounted) return;
       setState(() {
         _alerts = list;
+        _reminders = (data['reminders'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
         _loading = false;
         _lastLoaded = DateTime.now();
       });
@@ -996,6 +1002,8 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
             TextButton(onPressed: _load, child: const Text('Retry')),
             const SizedBox(height: 12),
           ],
+          if (!_loading && _reminders.isNotEmpty)
+            FolderRemindersInbox(reminders: _reminders, onOpen: _openHistory),
           if (_loading)
             const SfLoadingCard()
           else ...[

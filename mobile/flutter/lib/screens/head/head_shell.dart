@@ -15,6 +15,7 @@ import '../../theme/smartflow_theme.dart';
 import '../../utils/format_time.dart';
 import '../../utils/head_queue.dart';
 import '../../widgets/sf_help.dart';
+import '../../widgets/folder_reminder.dart';
 import '../../widgets/sf_page.dart';
 import '../../widgets/sf_pdf_chrome.dart';
 import '../../widgets/sf_widgets.dart';
@@ -807,6 +808,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
   Future<void> refreshLiveData() => _load(silent: true);
 
   List<dynamic> _alerts = [];
+  List<Map<String, dynamic>> _reminders = const [];
   Map<String, AlertActionState> _actions = const {};
   String? _error;
   bool _loading = true;
@@ -921,6 +923,10 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
       );
       setState(() {
         _alerts = list;
+        _reminders = (data['reminders'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
         _loading = false;
         _lastLoaded = DateTime.now();
       });
@@ -1090,6 +1096,8 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
             ),
             TextButton(onPressed: _load, child: const Text('Retry')),
           ],
+          if (!_loading && _reminders.isNotEmpty)
+            FolderRemindersInbox(reminders: _reminders, onOpen: _openHistory),
           if (_loading)
             const SfLoadingCard()
           else ...[
