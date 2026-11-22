@@ -1,10 +1,10 @@
 import ConnectionBanner from './ConnectionBanner.jsx'
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { useLiveRefresh } from '../live-refresh.js'
 import { useAuth } from '../auth.jsx'
-import { homePath, parseTrackingId } from '../tracking.js'
+import { homePath } from '../tracking.js'
 import { SfIcon } from '../icons.jsx'
 import { RoleTipHost, PageHelp } from './Help.jsx'
 import { ProfileMenu } from './ProfileMenu.jsx'
@@ -12,10 +12,10 @@ import { MunicipalSeal, Wordmark } from './ui.jsx'
 import '../clarity-pages.css'
 import { accountingOfficeRoutes, isAccountingAdmin } from '../accounting-workspace.js'
 
+// The Accounting office's own folders are not a link here: Documents has an All offices / Accounting Office switch for this account (22 November 2026).
 const ACCOUNTING_OFFICE_NAV = [
-  { key: 'officeQueue', to: accountingOfficeRoutes.queue, icon: 'custodyLog', label: 'Office queue' },
-  { key: 'officeDocuments', to: '/documents?scope=office', icon: 'history', label: 'Office documents' },
-  { key: 'officeAnalytics', to: accountingOfficeRoutes.analytics, icon: 'coa', label: 'Office analytics' },
+  // Queue and Analytics share this one link; the page has a Queue / Analytics switch under its title (23 November 2026).
+  { key: 'officeQueue', to: accountingOfficeRoutes.queue, icon: 'custodyLog', label: 'Office queue', also: [accountingOfficeRoutes.analytics] },
   { key: 'officeLookup', to: accountingOfficeRoutes.lookup, icon: 'scan', label: 'Folder lookup' },
   { key: 'requests', to: '/requests', icon: 'requests', label: 'Requests' },
   { key: 'checklists', to: '/checklists', icon: 'checklist', label: 'Office checklists' },
@@ -59,12 +59,21 @@ const SHARED_NAV = [
   { to: '/admin/qr-monitor', icon: 'qrMonitor', desktop: 'QR monitor', adminOnly: true },
 ]
 
+// Offices lists every office's time limits and opens the Thresholds page (Manage thresholds, Edit limits), so Thresholds has no
+// sidebar link of its own (20 November 2026). `also` keeps Offices current on the page it opens.
 const ADMIN_NAV = [
   { to: '/admin/users', icon: 'users', label: 'Users' },
-  { to: '/admin/offices', icon: 'offices', label: 'Offices' },
-  { to: '/admin/thresholds', icon: 'thresholds', label: 'Thresholds' },
+  { to: '/admin/offices', icon: 'offices', label: 'Offices', also: ['/admin/thresholds'] },
   { to: '/admin/system', icon: 'system', label: 'System' },
 ]
+
+/** `page` on a link's own page, `true` on a page it opens that has no link of its own (`also`), otherwise undefined. */
+function currentState(pathname, item) {
+  const here = pathname.toLowerCase()
+  const within = base => here === base || here.startsWith(`${base}/`)
+  if (within(item.to)) return 'page'
+  return (item.also || []).some(within) ? 'true' : undefined
+}
 
 /** Phone destinations (mirrors the Flutter shells: a few tabs + Menu sheet). */
 const PHONE_ITEMS = {
@@ -77,8 +86,7 @@ const PHONE_ITEMS = {
   alerts: { to: '/alerts', icon: 'alerts', label: 'Alerts' },
   analytics: { to: '/head/analytics', icon: 'coa', label: 'Analytics', short: 'Stats' },
   users: { to: '/admin/users', icon: 'users', label: 'Users' },
-  offices: { to: '/admin/offices', icon: 'offices', label: 'Offices' },
-  thresholds: { to: '/admin/thresholds', icon: 'thresholds', label: 'Thresholds' },
+  offices: { to: '/admin/offices', icon: 'offices', label: 'Offices', also: ['/admin/thresholds'] },
   coa: { to: '/admin/reports', icon: 'coa', label: 'Custody reports', short: 'Reports' },
   qrMonitor: { to: '/admin/qr-monitor', icon: 'qrMonitor', label: 'QR monitor' },
   system: { to: '/admin/system', icon: 'system', label: 'System' },
@@ -110,12 +118,11 @@ const PHONE_TABS = {
 const PHONE_MENU = {
   staff: ['register', 'history', 'requests'],
   head: ['analytics', 'history', 'documents', 'requests', 'checklists'],
-  admin: ['documents', 'requests', 'checklists', 'users', 'offices', 'thresholds', 'qrMonitor', 'system'],
+  admin: ['documents', 'requests', 'checklists', 'users', 'offices', 'qrMonitor', 'system'],
 }
 
 export function PhoneNav({ home, role, accounting = false, pendingSignups, pendingRequests, menuOpen, setMenuOpen }) {
-  const { pathname, hash, search } = useLocation()
-  const officeDocuments = accounting && pathname === '/documents' && new URLSearchParams(search).get('scope') === 'office'
+  const { pathname, hash } = useLocation()
   const tabs = (PHONE_TABS[role] || PHONE_TABS.staff).map((tab) => ({
     ...tab,
     to: tab.to || home,
@@ -123,10 +130,10 @@ export function PhoneNav({ home, role, accounting = false, pendingSignups, pendi
   const menuGroups = accounting ? [
     { title: 'Accounting office', items: ACCOUNTING_OFFICE_NAV },
     { title: 'Municipal records', items: [{ key: 'documents', ...PHONE_ITEMS.documents }] },
-    { title: 'Settings', items: ['users', 'offices', 'thresholds', 'qrMonitor', 'system'].map(key => ({ key, ...PHONE_ITEMS[key] })) },
+    { title: 'Settings', items: ['users', 'offices', 'qrMonitor', 'system'].map(key => ({ key, ...PHONE_ITEMS[key] })) },
   ] : [{ title: '', items: (PHONE_MENU[role] || PHONE_MENU.staff).map((key) => ({ key, ...PHONE_ITEMS[key] })) }]
   const menu = menuGroups.flatMap(group => group.items)
-  const menuActive = menuOpen || menu.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
+  const menuActive = menuOpen || menu.some((item) => currentState(pathname, item))
   const pendingItems = (pendingRequests || 0) + (role === 'admin' ? pendingSignups : 0)
 
   useEffect(() => { setMenuOpen(false) }, [pathname, hash, setMenuOpen])
@@ -192,12 +199,7 @@ export function PhoneNav({ home, role, accounting = false, pendingSignups, pendi
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  className={({ isActive }) => {
-                    const active = accounting && pathname === '/documents' && ['documents', 'officeDocuments'].includes(item.key)
-                      ? item.key === 'officeDocuments' ? officeDocuments : !officeDocuments
-                      : isActive
-                    return `menu-sheet__item${active ? ' active' : ''}`
-                  }}
+                  className={({ isActive }) => `menu-sheet__item${isActive || Boolean(currentState(pathname, item)) ? ' active' : ''}`}
                 >
                   <span className="nav-icon-wrap">
                     <SfIcon name={item.icon} size={22} />
@@ -220,15 +222,12 @@ export default function Layout() {
   const shell = useRef(null)
   const revision = useLiveRefresh()
   const { user, smartflow } = useAuth()
-  const navigate = useNavigate()
-  const { pathname, search } = useLocation()
+  const { pathname } = useLocation()
   const home = homePath(user?.role)
   const isAdmin = user?.role === 'admin'
   const isHead = user?.role === 'head'
   const accounting = isAccountingAdmin(user)
-  const officeDocuments = accounting && pathname === '/documents' && new URLSearchParams(search).get('scope') === 'office'
   const shellTitle = accounting ? 'Accounting Head / Admin' : isAdmin ? 'Municipal Admin' : (user?.office_name || 'SmartFlow')
-  const [q, setQ] = useState('')
   const [pendingSignups, setPendingSignups] = useState(0)
   const [pendingRequests, setPendingRequests] = useState(null)
   const [overdueRequests, setOverdueRequests] = useState(0)
@@ -307,22 +306,6 @@ export default function Layout() {
         </div>
         <div className="topbar__actions">
           <PageHelp key={pathname} />
-          <form
-            className="desktop-only"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (q.trim()) navigate(`/documents?id=${encodeURIComponent(parseTrackingId(q) || q.trim().toUpperCase())}`)
-              else navigate('/documents')
-            }}
-          >
-            <input
-              className="top-search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search tracking ID"
-              aria-label="Search tracking ID"
-            />
-          </form>
           <div className="desktop-only">
             <ProfileMenu />
           </div>
@@ -339,7 +322,7 @@ export default function Layout() {
         {SHARED_NAV.filter((item) => (!item.adminOnly || isAdmin) && (!item.managerOnly || isAdmin || isHead) && (item.to === '/scan' ? !isAdmin : !item.clerkOnly || user?.role === 'staff') && !(accounting && ['/requests', '/checklists'].includes(item.to))).map((item) => {
           const to = item.to ?? home
           return (
-            <NavLink key={item.icon + to} to={to} end={item.end} className={({ isActive }) => (isActive && !(officeDocuments && item.to === '/documents') ? 'active' : '')}>
+            <NavLink key={item.icon + to} to={to} end={item.end} className={({ isActive }) => (isActive ? 'active' : '')}>
               <SfIcon name={item.icon} />
               {item.desktop}
               {item.to === '/requests' && pendingRequests > 0 ? <span className="nav-count">{pendingRequests}</span> : null}
@@ -354,26 +337,28 @@ export default function Layout() {
         ) : null}
         {accounting ? <div className="nav-accounting-office" role="group" aria-label="Accounting office">
           <p className="nav-section">Accounting office</p>
-          {ACCOUNTING_OFFICE_NAV.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => (item.key === 'officeDocuments' ? officeDocuments : isActive) ? 'active' : ''}>
-            <SfIcon name={item.icon} />{item.label}
-            {item.key === 'requests' && pendingRequests > 0 ? <span className="nav-count">{pendingRequests}</span> : null}
-          </NavLink>)}
+          {ACCOUNTING_OFFICE_NAV.map(item => {
+            const current = currentState(pathname, item)
+            return <Link key={item.to} to={item.to} className={current ? 'active' : ''} aria-current={current}>
+              <SfIcon name={item.icon} />{item.label}
+              {item.key === 'requests' && pendingRequests > 0 ? <span className="nav-count">{pendingRequests}</span> : null}
+            </Link>
+          })}
         </div> : null}
         {isAdmin ? (
           <div className="nav-administration">
-            {ADMIN_NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => (isActive ? 'active' : '')}
-              >
-                <SfIcon name={item.icon} />
-                {item.label}
-                {item.to === '/admin/users' && pendingSignups > 0 ? (
-                  <span className="nav-count">{pendingSignups}</span>
-                ) : null}
-              </NavLink>
-            ))}
+            {ADMIN_NAV.map((item) => {
+              const current = currentState(pathname, item)
+              return (
+                <Link key={item.to} to={item.to} className={current ? 'active' : ''} aria-current={current}>
+                  <SfIcon name={item.icon} />
+                  {item.label}
+                  {item.to === '/admin/users' && pendingSignups > 0 ? (
+                    <span className="nav-count">{pendingSignups}</span>
+                  ) : null}
+                </Link>
+              )
+            })}
           </div>
         ) : null}
       </nav>

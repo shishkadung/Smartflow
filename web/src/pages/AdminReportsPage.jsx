@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { CoaSummaryHero, ExceptionCard, LifeEmpty, LifeSkeleton, Overview, Segmented, statTone } from '../components/ui.jsx'
-import { reportPeriodBounds } from '../tracking.js'
+import { CoaSummaryHero, EXCEPTION_KINDS, ExceptionCard, LifeEmpty, LifeSkeleton, Overview, ReportPeriodPicker, Segmented, StatusPill, statTone } from '../components/ui.jsx'
+import { formatWhen, reportPeriodBounds } from '../tracking.js'
 import { reportPeriodQuery, reportViewFromSearch, reportViewParams } from '../report-navigation.js'
 import ReportRegister from '../components/ReportRegister.jsx'
-import DepartmentPerformance from '../components/DepartmentPerformance.jsx'
-import WorkflowMonitoring from '../components/WorkflowMonitoring.jsx'
 import { formatHours } from '../report-metrics.js'
 import { scrollBehavior } from '../motion.js'
 
@@ -27,14 +25,52 @@ function monthDisplay(ym) {
   }
 }
 
+const EXPORT_TYPES = {
+  csv: 'text/csv;charset=utf-8',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  print: 'text/html;charset=utf-8',
+}
+
+// An Excel workbook is a zip file, and every zip file starts with the two letters "PK". Anything else (a server notice, a sign-in page) is not a workbook.
+async function isWorkbook(blob) {
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer())
+  return head[0] === 0x50 && head[1] === 0x4b
+}
+
 function focusRegisterHeading() {
   const heading = document.getElementById('custody-register-heading')
   heading?.focus({ preventScroll: true })
   heading?.scrollIntoView({ block: 'start', behavior: scrollBehavior() })
 }
 
+/** What needs a look first: the folders with a problem, then the two receipt counts that open the register. */
+export function ReportAttention({ compliance, exceptions, exceptionError, isAccounting, periodNoun, onShowClassification, onOpenExceptions }) {
+  const awaiting = Number(compliance?.unforwarded?.count) || 0
+  const late = Number(compliance?.delayed?.count) || 0
+  const rows = Array.isArray(exceptions) ? exceptions : []
+  const total = rows.length + 0
+  const quiet = awaiting === 0 && late === 0 && total === 0 && !exceptionError
+  return <section className={`report-attention${quiet ? ' is-quiet' : ''}`} aria-label="Needs a look">
+    <h3 className="section-title">{quiet ? `Nothing needs a look this ${periodNoun}` : 'Needs a look first'}</h3>
+    {exceptionError ? <p className="muted report-attention__note">Audit exceptions could not be verified. {exceptionError}</p> : null}
+    {rows.slice(0, 3).map((ex, i) => {
+      const kind = EXCEPTION_KINDS[ex.exception_type] || { label: ex.exception_type || 'Exception', tone: 'neutral' }
+      return <Link key={`${ex.document_id}-${ex.exception_type}-${i}`} className="report-attention__row" to={`/history?id=${encodeURIComponent(ex.document_id)}`} title="Open the folder history">
+        <strong>{ex.document_id}</strong><StatusPill tone={kind.tone}>{kind.label}</StatusPill>
+        <span className="muted">{ex.detail}{ex.last_scanned_at ? ` · ${formatWhen(ex.last_scanned_at)}` : ''}</span>
+      </Link>
+    })}
+    <div className="report-attention__actions">
+      {isAccounting && total > 3 ? <button type="button" className="report-attention__link" onClick={onOpenExceptions}>See all {total} exceptions</button> : null}
+      {isAccounting && total > 0 && total <= 3 ? <button type="button" className="report-attention__link" onClick={onOpenExceptions}>Open Exceptions</button> : null}
+      {awaiting > 0 ? <button type="button" className="report-attention__link" onClick={() => onShowClassification('unforwarded')}>{awaiting} awaiting receipt</button> : null}
+      {late > 0 ? <button type="button" className="report-attention__link" onClick={() => onShowClassification('delayed')}>{late} received late</button> : null}
+    </div>
+  </section>
+}
+
 export default function AdminReportsPage() {
-  const { user, smartflow, apiText } = useAuth()
+  const { user, smartflow, apiText, apiBlob } = useAuth()
   const [params, setParams] = useSearchParams()
   const view = reportViewFromSearch(params)
   const { period, month, year, quarter } = view
@@ -64,13 +100,18 @@ export default function AdminReportsPage() {
   const [revision, setRevision] = useState(0)
   const request = useRef(0)
   const isAccounting = String(user.office_code || '').toUpperCase() === 'ACC'
+  // Two parts: the Summary, and the Folders (the register, with a "Needs a look" view for Accounting). Older links to
+  // Departments open the Summary; an older link to Exceptions opens the Folders on that view.
   const sectionOptions = [
-    { value: 'overview', label: 'Overview' },
-    { value: 'departments', label: 'Departments' },
-    { value: 'register', label: 'Register' },
-    ...(isAccounting ? [{ value: 'exceptions', label: 'Exceptions', badge: exceptions?.length }] : []),
+    { value: 'overview', label: 'Summary' },
+    { value: 'register', label: 'Folders', badge: data?.totals?.documents_in_period ?? data?.summary?.documents_in_period ?? undefined },
   ]
-  const section = sectionOptions.some(option => option.value === view.section) ? view.section : 'overview'
+  const section = view.section === 'register' ? 'register' : view.section === 'exceptions' && isAccounting ? 'exceptions' : 'overview'
+  const inFolders = section === 'register' || section === 'exceptions'
+  const folderViews = [
+    { value: 'register', label: 'All folders' },
+    { value: 'exceptions', label: 'Needs a look', badge: exceptions?.length },
+  ]
   useEffect(() => {
     // A summary tile opened the register from another part; focus its heading once the part is visible.
     if (!registerFocus.current || section !== 'register') return
@@ -146,16 +187,19 @@ export default function AdminReportsPage() {
     const exportVersion = request.current
     const preview = format === 'print' ? window.open('', '_blank') : null
     if (format === 'print' && !preview) { setExportError('Allow pop-ups to open the print preview.'); return }
-    setExporting(true)
+    setExporting(format)
     try {
-      const text = await apiText('reports-summary.php', { office_id: data.office_id, period: data.period, month: data.month, year: data.year, quarter: data.quarter, as_of: data.as_of || data.period_end, movement_watermark: data.movement_watermark, correction_watermark: data.correction_watermark, format })
+      const query = { office_id: data.office_id, period: data.period, month: data.month, year: data.year, quarter: data.quarter, as_of: data.as_of || data.period_end, movement_watermark: data.movement_watermark, correction_watermark: data.correction_watermark, format }
+      // The Excel workbook is binary, so it is read as bytes; the CSV and the printout are text.
+      const body = format === 'xlsx' ? await apiBlob('reports-summary.php', query) : await apiText('reports-summary.php', query)
       if (exportVersion !== request.current) { preview?.close(); return }
-      const content = format === 'csv' && !text.startsWith('\uFEFF') ? `\uFEFF${text}` : text
-      const url = URL.createObjectURL(new Blob([content], { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'text/html;charset=utf-8' }))
+      if (format === 'xlsx' && !(await isWorkbook(body))) throw new Error('The server did not send an Excel file.')
+      const content = format === 'csv' && !body.startsWith('\uFEFF') ? `\uFEFF${body}` : body
+      const url = URL.createObjectURL(new Blob([content], { type: EXPORT_TYPES[format] }))
       if (preview) preview.location.replace(url)
       else {
         const link = document.createElement('a')
-        link.href = url; link.download = `SmartFlow-custody-${data.period}-${String(data.period_start).slice(0, 10)}.csv`
+        link.href = url; link.download = `SmartFlow-custody-${data.period}-${String(data.period_start).slice(0, 10)}.${format === 'xlsx' ? 'xlsx' : 'csv'}`
         link.click()
       }
       setTimeout(() => URL.revokeObjectURL(url), 60000)
@@ -174,23 +218,25 @@ export default function AdminReportsPage() {
         actions={!error ? <button type="button" className="btn-secondary" disabled={loading} onClick={() => setRevision(r => r + 1)}>Refresh report</button> : null}
       />
       {error ? <div className="error" role="alert"><strong>{data ? 'Report action failed' : 'Custody report unavailable'}</strong><p>{error}</p><button type="button" className="btn-secondary" disabled={loading} onClick={() => setRevision(value => value + 1)}>Retry report</button></div> : null}
-      <div className="toolbar">
-        <Segmented
-          value={period}
-          onChange={setPeriod}
-          options={[
-            { value: 'month', label: 'Monthly' },
-            { value: 'quarter', label: 'Quarterly' },
-            { value: 'year', label: 'Annual' },
-          ]}
-        />
-      </div>
+      <div className="report-layout">
+        <aside className="report-rail" aria-label="Report parts and period">
+        <div className="toolbar report-period">
+          <Segmented
+            value={period}
+            onChange={setPeriod}
+            options={[
+              { value: 'month', label: 'Monthly' },
+              { value: 'quarter', label: 'Quarterly' },
+              { value: 'year', label: 'Annual' },
+            ]}
+          />
+          <ReportPeriodPicker period={period} value={pickerValue} onChange={onPickerChange} />
+        </div>
+        </aside>
+        <div className="report-main">
       <CoaSummaryHero
         monthLabel={periodLabel}
         docsInPeriod={docsInPeriod}
-        period={period}
-        monthValue={pickerValue}
-        onChangeMonth={onPickerChange}
       >
         {data ? <div className="stats sf-life__stats" style={{ margin: 0 }}>
           {[
@@ -201,74 +247,70 @@ export default function AdminReportsPage() {
             <b>{compliance[key]?.count ?? '—'} <small>{compliance[key]?.count === 1 ? 'folder' : 'folders'} · {pct(compliance[key])}</small></b><span>{label}</span>
           </button>)}
         </div> : loading ? <LifeSkeleton rows={2} label="Loading custody summary" /> : <p className="muted">Load the report to verify activity and rates for this period.</p>}
-        {data?.submission_note ? (
-          <p className="hint" style={{ margin: '12px 0 0' }}>{data.submission_note}</p>
-        ) : null}
-        <details className="report-basis"><summary>How these numbers are counted</summary><p>Each folder with activity in the period is counted once. A receipt more than 72 calendar hours after sending takes priority as Late receipt; otherwise a folder that was sent and is waiting to be received is counted as Awaiting receipt. Remaining received folders are On time / in process, including folders still at an office. This does not establish that processing met its deadline or that a folder is complete. Alerts use the configured office limits.</p><p>Audit exceptions separately flag missing receipts after 24 hours and route evidence for review. A flagged route is not proof of an unauthorized handoff. Outstanding transfers also includes earlier sends without a receipt at the cutoff.</p></details>
+        <div className="report-hero__foot">
         {exportAllowed ? (
-          <div className="report-actions"><button type="button" className="btn" disabled={loading || exporting} onClick={() => exportReport('csv')}>{exporting ? 'Preparing…' : 'Download CSV'}</button><button type="button" className="btn-ghost" disabled={loading || exporting} onClick={() => exportReport('print')}>Print / Save PDF</button></div>
+          <div className="report-actions"><button type="button" className="btn" disabled={loading || exporting} onClick={() => exportReport('xlsx')}>{exporting === 'xlsx' ? 'Preparing…' : 'Download Excel'}</button><button type="button" className="btn-secondary" disabled={loading || exporting} onClick={() => exportReport('csv')}>{exporting === 'csv' ? 'Preparing…' : 'Download CSV'}</button><button type="button" className="btn-secondary" disabled={loading || exporting} onClick={() => exportReport('print')}>Print / Save PDF</button></div>
         ) : data ? (
-          <p className="muted" style={{ margin: '14px 0 0' }}>
+          <p className="muted report-hero__note">
             Only Accounting administrators can export municipal COA summaries.
           </p>
         ) : null}
-      </CoaSummaryHero>
-      {exportError ? <div className="error" role="alert">Export could not be prepared. {exportError} The loaded report remains available.</div> : null}
-      {data ? <p className="muted">Generated {data.generated_at} ({data.timezone}) · {data.scope} · Prepared by {data.prepared_by}</p> : null}
-      {data?.outstanding_transfers != null ? <p className="muted">{data.outstanding_transfers} outstanding transfers at cutoff · {data.carried_forward_transfers ?? '—'} sent before this period</p> : null}
-      <div className="toolbar report-sections"><Segmented value={section} onChange={changeSection} options={sectionOptions} /></div>
-      <div className="report-section" role="tabpanel" aria-label="Overview" hidden={section !== 'overview'}>
-        <ReportFlowMetrics data={data} />
-        <ReportOfficeTotals data={data} loading={loading} periodNoun={periodNoun} />
-      </div>
-      <div className="report-section" role="tabpanel" aria-label="Departments" hidden={section !== 'departments'}>
-        <WorkflowMonitoring />
-        <DepartmentPerformance />
-      </div>
-      <div className="report-section" role="tabpanel" aria-label="Register" hidden={section !== 'register'}>
-        <ReportRegister view={view} onChange={changeView} offices={data?.office_totals || []} revision={revision} enabled={!error && !!data} asOf={data?.as_of || data?.period_end} movementWatermark={data?.movement_watermark} correctionWatermark={data?.correction_watermark} />
-      </div>
-      {isAccounting ? (
-        <div className="report-section" role="tabpanel" aria-label="Exceptions" hidden={section !== 'exceptions'}>
-          <div className="card sf-life__panel">
-            <h3 className="section-title">Audit exceptions · {periodLabel}</h3>
-            <p className="muted" style={{ marginTop: 0 }}>
-              Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents. Review the full history; permitted route exceptions may need context.
-            </p>
-            {loading ? (
-              <LifeSkeleton rows={2} label="Loading exceptions" />
-            ) : exceptionError ? <div className="error" role="alert">Audit exceptions could not be verified. {exceptionError}<button type="button" className="btn-secondary" onClick={() => setRevision(value => value + 1)}>Retry exceptions</button></div>
-              : exceptions === null ? <p className="muted">Audit exceptions have not been verified for this period.</p>
-              : exceptions.length === 0 ? (
-              <LifeEmpty icon="coaSupport" tone="ok">{`No exceptions this ${periodNoun}.`}</LifeEmpty>
-            ) : (
-              exceptions.map((ex, i) => (
-                <ExceptionCard key={`${ex.document_id}-${ex.exception_type}-${i}`} exception={ex} />
-              ))
-            )}
-          </div>
         </div>
-      ) : null}
+      </CoaSummaryHero>
+      <ReportOfficeTotals data={data} loading={loading} periodNoun={periodNoun} />
+      {exportError ? <div className="error" role="alert">Export could not be prepared. {exportError} The loaded report remains available.</div> : null}
+        </div>
+      </div>
     </div>
   )
 }
 
-/** Completion rate and average time at an office; hidden for an older API that does not send them. */
-export function ReportFlowMetrics({ data }) {
+/** A plain sentence first, then two plain rows; hidden for an older API that does not send the figures. */
+function flowLead(completion, noun) {
+  if (!completion) return ''
+  if (!completion.of) return `No folders were handled this ${noun}.`
+  const handled = `${completion.of} ${completion.of === 1 ? 'folder was' : 'folders were'} handled this ${noun}.`
+  if (completion.completed === 0) return `${handled} ${completion.of === 1 ? 'It has' : 'None has'} not finished its route yet.`
+  if (completion.completed === completion.of) return `${handled} ${completion.of === 1 ? 'It has' : 'All have'} finished ${completion.of === 1 ? 'its' : 'their'} route.`
+  return `${handled} ${completion.completed} ${completion.completed === 1 ? 'has' : 'have'} finished ${completion.completed === 1 ? 'its' : 'their'} route.`
+}
+
+export function ReportFlowMetrics({ data, periodNoun = 'period' }) {
   const completion = data?.completion
   const time = data?.processing_time
   if (!completion && !time) return null
+  const lead = flowLead(completion, periodNoun)
   return <div className="card sf-life__panel report-flow-metrics">
-    <h3 className="section-title">Completion and time at offices</h3>
-    {completion ? <div className="list-item list-item--static"><strong>Trail completion</strong><span className="muted">{completion.percent == null ? 'No folders with activity in this period' : `${completion.completed} of ${completion.of} folders · ${completion.percent}%`}</span></div> : null}
-    {time ? <div className="list-item list-item--static"><strong>Average time at an office</strong><span className="muted">{time.average_hours == null ? 'No folders were sent in this period' : `${formatHours(time.average_hours)} before sending · ${time.forwarded_stays} sent, ${time.open_stays} still at the office`}</span></div> : null}
+    <h3 className={lead ? 'sr-only' : 'section-title'}>Completion and time at offices</h3>
+    {lead ? <p className="report-flow-metrics__lead">{lead}</p> : null}
+    <dl className="report-facts">
+      {completion ? <div><dt>Folders that finished their route</dt><dd>{completion.percent == null ? 'No folders with activity in this period' : `${completion.completed} of ${completion.of} ${completion.of === 1 ? 'folder' : 'folders'} · ${completion.percent}%`}</dd></div> : null}
+      {time ? <div><dt>Time a folder stays at an office</dt><dd>{time.average_hours == null ? `Not available yet: no folder has been sent this ${periodNoun}` : `${formatHours(time.average_hours)} before sending · ${time.forwarded_stays} sent, ${time.open_stays} still at the office`}</dd></div> : null}
+    </dl>
     <details className="report-basis"><summary>How these are counted</summary>{completion?.basis ? <p>{completion.basis}</p> : null}{time?.basis ? <p>{time.basis}</p> : null}</details>
   </div>
 }
 
+/** The offices that handled folders, one row each. Offices with no folders are folded into one closed row (never dropped), and a figure that was not reported is a dash, never a zero. */
 export function ReportOfficeTotals({ data, loading, periodNoun }) {
-  return <div className="card sf-life__panel">
+  const rows = data?.office_totals || []
+  const count = row => row.docs_processed ?? row.processed
+  const idle = row => count(row) === 0 && !(Number(row.forwarded_stays) > 0)
+  const busy = rows.filter(row => !idle(row))
+  const quiet = rows.filter(idle)
+  return <section className="card sf-life__panel report-offices" aria-label="By office">
     <h3 className="section-title">By office</h3>
-    {loading && !data ? <LifeSkeleton rows={3} label="Loading office totals" /> : !data ? <p className="muted">Office totals are unavailable until the report loads.</p> : (data.office_totals || []).length === 0 ? <LifeEmpty icon="coa">{`No office totals for this ${periodNoun}.`}</LifeEmpty> : <><p className="muted">Distinct folders with activity at each office. A folder can appear under several offices; these counts do not mean completed work.</p>{data.office_totals.map(row => <div key={row.office_id || row.office_code} className="list-item list-item--static"><strong>{row.office_name || row.office_code}</strong><span className="muted">{row.docs_processed ?? row.processed ?? '—'} folders with activity{row.forwarded_stays == null ? '' : row.avg_hours_at_office == null ? ' · none sent' : ` · avg ${formatHours(row.avg_hours_at_office)} before sending`}</span></div>)}</>}
-  </div>
+    {loading && !data ? <LifeSkeleton rows={3} label="Loading office totals" /> : !data ? <p className="muted">Office totals are unavailable until the report loads.</p> : rows.length === 0 ? <LifeEmpty icon="coa">{`No office totals for this ${periodNoun}.`}</LifeEmpty> : <>
+      {busy.length ? <table className="report-office-table">
+        <caption className="sr-only">Folders with activity and average time before sending, by office</caption>
+        <thead><tr><th scope="col">Office</th><th scope="col">Folders with activity</th><th scope="col">Average time before sending</th></tr></thead>
+        <tbody>{busy.map(row => <tr key={row.office_id || row.office_code}>
+          <th scope="row">{row.office_name || row.office_code}{row.office_name && row.office_code ? <span className="report-office-code">{row.office_code}</span> : null}</th>
+          <td>{count(row) ?? '—'}</td>
+          <td>{row.forwarded_stays == null ? '—' : row.avg_hours_at_office == null ? 'None sent' : formatHours(row.avg_hours_at_office)}</td>
+        </tr>)}</tbody>
+      </table> : <p>{`No office had folders this ${periodNoun}.`}</p>}
+      <p className="report-offices__note">A folder can appear under several offices. These counts do not mean completed work.</p>
+    </>}
+  </section>
 }

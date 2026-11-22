@@ -39,10 +39,16 @@ function monthSummary(month) {
   return `${monthLabel(month.month)}: ${month.avg_hours == null ? 'no folders sent' : formatHours(month.avg_hours)}${month.slow ? ', slow' : ''}`
 }
 
-/** Average hours per month with the number on each bar; the dashed line marks the default desk limit when the report provides it. */
+/** One short explanation of the bars, shown right above them when an office's "Month by month" row is open. */
+function BarsLegend({ rules, limit }) {
+  return <p className="muted department-performance__legend">Each bar is a month's average hours before sending, with the number on it; orange marks a slow month, meaning at least {rules?.slow_month_late_percent ?? 25}% of its visits ran past their limit.{limit ? ` The dashed line is the ${limit} h default desk limit; some folder types have their own limit.` : ''}</p>
+}
+
+/** Average hours per month with the number on each bar; the dashed line marks the default desk limit when the report provides it. A 12 month window is "dense": on a phone its labels stay small so they do not touch, and on the narrowest phones every second month name (counting back from the latest month) is left blank, since the bars and numbers stay. */
 function MonthBars({ office, scale, limit }) {
   const description = `Average hours per month. ${office.months.map(monthSummary).join('; ')}.${limit ? ` The dashed line is the ${limit} h default desk limit.` : ''}`
-  return <div className={`department-performance__bars${limit ? ' has-limit' : ''}`} role="img" aria-label={description} style={limit ? { '--limit': limit / scale } : undefined}>
+  const dense = office.months.length > 6
+  return <div className={`department-performance__bars${limit ? ' has-limit' : ''}${dense ? ' is-dense' : ''}`} role="img" aria-label={description} style={limit ? { '--limit': limit / scale } : undefined}>
     {limit ? <span className="department-performance__limit"><em>{limit} h</em></span> : null}
     {office.months.map((month, index) => {
       const fraction = barFraction(month.avg_hours, scale)
@@ -52,7 +58,7 @@ function MonthBars({ office, scale, limit }) {
           <i className={slow} style={{ '--v': fraction }} />
           {month.avg_hours == null ? null : <b className={slow} style={{ '--v': fraction }}>{barValueLabel(month.avg_hours)}</b>}
         </span>
-        <small>{monthLabel(month.month, 'short')}</small>
+        <small className={dense && (office.months.length - 1 - index) % 2 ? 'is-minor' : undefined}>{monthLabel(month.month, 'short')}</small>
       </span>
     })}
   </div>
@@ -77,8 +83,12 @@ export function DepartmentPerformanceContent({ data, error, loading, months, onM
           <strong>{data.bottlenecks.length === 1 ? 'Recurring bottleneck' : 'Recurring bottlenecks'}</strong>
           <ul>{data.bottlenecks.map(item => <li key={item.office_id}><strong>{item.office_name} ({item.office_code})</strong>: slow in {item.slow_months} of {item.active_months} months · {item.late_percent}% of visits late</li>)}</ul>
         </div> : <p className="muted">No office was slow in {data.rules.recurring_slow_months} or more months in this window.</p>}
-        <p className="muted department-performance__legend">Each bar is a month's average hours before sending, with the number on it; orange marks a slow month, meaning at least {data.rules?.slow_month_late_percent ?? 25}% of its visits ran past their limit.{limit ? ` The dashed line is the ${limit} h default desk limit; some folder types have their own limit.` : ''}</p>
-        <div className="list-item list-item--static"><strong>All offices</strong><span className="muted">{visitsLine(data.municipal.totals)}</span></div>
+        <div className="department-performance__row department-performance__row--all">
+          <div className="department-performance__summary">
+            <div className="department-performance__title"><strong>All offices</strong></div>
+            <p className="department-performance__visits">{visitsLine(data.municipal.totals)}</p>
+          </div>
+        </div>
         <ol className="department-performance__list">
           {offices.map(office => <li key={office.office_id} className="department-performance__row">
             <div className="department-performance__summary">
@@ -86,12 +96,13 @@ export function DepartmentPerformanceContent({ data, error, loading, months, onM
                 <strong>{office.office_name}</strong><span className="department-performance__code">{office.office_code}</span>
                 {office.bottleneck.recurring ? <StatusPill tone="warn">Recurring bottleneck</StatusPill> : null}
               </div>
-              <p className="muted">{visitsLine(office.totals)}</p>
-              <p className="muted">{trendLabel(office.trend)}</p>
+              <p className="department-performance__visits">{visitsLine(office.totals)}</p>
+              <p className="muted department-performance__trend">{trendLabel(office.trend)}</p>
             </div>
-            <MonthBars office={office} scale={scale} limit={limit} />
             <details>
               <summary>Month by month</summary>
+              <BarsLegend rules={data.rules} limit={limit} />
+              <MonthBars office={office} scale={scale} limit={limit} />
               <div className="department-performance__scroll"><table>
                 <caption className="visually-hidden">{office.office_name} month by month</caption>
                 <thead><tr><th scope="col">Month</th><th scope="col">Visits</th><th scope="col">Sent</th><th scope="col">Average hours</th><th scope="col">Late</th><th scope="col">Late share</th></tr></thead>
@@ -99,7 +110,7 @@ export function DepartmentPerformanceContent({ data, error, loading, months, onM
                   <th scope="row">{monthLabel(month.month)}{month.slow ? ' · slow' : ''}</th><td>{month.visits}</td><td>{month.forwarded}</td><td>{month.avg_hours == null ? '—' : month.avg_hours}</td><td>{month.late}</td><td>{month.late_percent == null ? '—' : `${month.late_percent}%`}</td>
                 </tr>)}</tbody>
               </table></div>
-              {office.types.length ? <p className="muted">Folder types with the most late visits: {office.types.filter(type => type.late > 0).slice(0, 3).map(type => `${type.type} (${type.late} late of ${type.visits})`).join('; ') || 'none late'}.</p> : null}
+              {office.types.length ? <p className="muted department-performance__types">Folder types with the most late visits: {office.types.filter(type => type.late > 0).slice(0, 3).map(type => `${type.type} (${type.late} late of ${type.visits})`).join('; ') || 'none late'}.</p> : null}
             </details>
           </li>)}
         </ol>

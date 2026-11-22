@@ -27,7 +27,8 @@ test('completion rate and average time at an office are shown with their counts 
 test('an empty period shows no invented completion rate or average', () => {
   const html = render(ReportFlowMetrics, { data: { completion: { completed: 0, of: 0, percent: null, basis: '' }, processing_time: { average_hours: null, forwarded_stays: 0, open_stays: 0, basis: '' } } })
   assert.match(html, /No folders with activity in this period/)
-  assert.match(html, /No folders were sent in this period/)
+  assert.match(html, /Not available yet: no folder has been sent this period/)
+  assert.match(html, /No folders were handled this period\./)
   assert.doesNotMatch(html, /NaN|0%|0 h/)
 })
 
@@ -50,7 +51,8 @@ test('office totals add the average time per office and keep the existing counts
     { office_id: 3, office_code: 'BUD', office_name: 'Budget Office', docs_processed: 2 },
   ] }
   const html = render(ReportOfficeTotals, { data, loading: false, periodNoun: 'month' })
-  assert.match(html, /Engineering Office<\/strong><span class="muted">7 folders with activity · avg 5 h before sending/)
-  assert.match(html, /3 folders with activity · none sent/)
-  assert.match(html, /2 folders with activity<\/span>/, 'an older response keeps the original wording')
+  assert.match(html, /<th scope="row">Engineering Office<span class="report-office-code">ENG<\/span><\/th><td>7<\/td><td>5 h<\/td>/, 'folders with activity and the average time before sending, side by side in one row')
+  assert.match(html, /<th scope="row">Human Resources<span class="report-office-code">HR<\/span><\/th><td>3<\/td><td>None sent<\/td>/, 'an office that sent nothing says so')
+  assert.match(html, /<th scope="row">Budget Office<span class="report-office-code">BUD<\/span><\/th><td>2<\/td><td>—<\/td>/, 'an older response keeps its count and shows a dash, never an invented zero')
+  assert.match(html, /<th scope="col">Office<\/th><th scope="col">Folders with activity<\/th><th scope="col">Average time before sending<\/th>/, 'the three columns are named')
 })

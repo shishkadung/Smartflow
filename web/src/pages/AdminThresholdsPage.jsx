@@ -1,8 +1,8 @@
 import { useAuth } from '../auth.jsx'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api.js'
-import { LifeEmpty, LifeSkeleton, Overview } from '../components/ui.jsx'
+import { LifeEmpty, LifeSkeleton, Modal, Overview } from '../components/ui.jsx'
 
 export default function AdminThresholdsPage() {
   const { smartflow } = useAuth()
@@ -19,15 +19,7 @@ export default function AdminThresholdsPage() {
   const [ok, setOk] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const editorHeading = useRef(null)
-
-  function revealPhoneEditor() {
-    if (!window.matchMedia('(max-width: 767px)').matches) return
-    requestAnimationFrame(() => {
-      editorHeading.current?.focus({ preventScroll: true })
-      editorHeading.current?.scrollIntoView({ block: 'start', behavior: 'auto' })
-    })
-  }
+  const [formOpen, setFormOpen] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -61,13 +53,25 @@ export default function AdminThresholdsPage() {
     setReceiptHours(String(rule.out_unconfirmed_hours ?? 24))
     setOk('')
     setError('')
+    setFormOpen(true)
   }
 
-  function newRule() {
+  function resetRule() {
     setDocType('')
     setHours('48')
     setReceiptHours('24')
     setOk('')
+    setError('')
+  }
+
+  function newRule() {
+    resetRule()
+    setFormOpen(true)
+  }
+
+  function closeForm() {
+    if (saving) return
+    setFormOpen(false)
     setError('')
   }
 
@@ -85,6 +89,7 @@ export default function AdminThresholdsPage() {
         out_unconfirmed_hours: Number(receiptHours),
       })
       setOk('Thresholds saved.')
+      setFormOpen(false)
       await load()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not save thresholds')
@@ -99,31 +104,29 @@ export default function AdminThresholdsPage() {
         title="Thresholds"
       />
       {loadError ? <div className="error" role="alert"><strong>{offices ? 'Refresh failed' : 'Thresholds unavailable'}</strong><p>{loadError}</p>{offices ? <p>Previously loaded rules may be out of date. Reload them before saving.</p> : null}<button type="button" className="btn-secondary" disabled={loading || saving} onClick={load}>Retry thresholds</button></div> : null}
-      {error ? <div className="error" role="alert">{error}</div> : null}
+      {error && !formOpen ? <div className="error" role="alert">{error}</div> : null}
       {ok ? <div className="ok" role="status">{ok}</div> : null}
       {loading && !offices ? <LifeSkeleton rows={3} label="Loading thresholds" /> : null}
       {offices ? <>
       <label className="field threshold-office">
         <span>Office</span>
-        <select value={officeId} onChange={e => { setOfficeId(e.target.value); newRule() }} disabled={saving || loading} required>
+        <select value={officeId} onChange={e => { setOfficeId(e.target.value); resetRule() }} disabled={saving || loading} required>
           {offices.map(o => <option key={o.office_id} value={o.office_id}>{o.office_name} ({o.office_code})</option>)}
         </select>
       </label>
-      <div className="admin-grid">
+      <div className="threshold-single">
       <div className="card sf-life__panel threshold-panel threshold-rules">
-        <div className="clarity-panel-heading threshold-panel-heading"><div><h3 className="section-title">Current rules</h3><p className="muted finishing-section-lead">{selected?.office_name} · {thresholds.length} custom {thresholds.length === 1 ? 'rule' : 'rules'}</p></div><button type="button" className="btn-secondary" disabled={saving || loading} onClick={() => { newRule(); revealPhoneEditor() }}>Add a rule</button></div>
+        <div className="clarity-panel-heading threshold-panel-heading"><div><h3 className="section-title">Current rules</h3><p className="muted finishing-section-lead">{selected?.office_name} · {thresholds.length} custom {thresholds.length === 1 ? 'rule' : 'rules'}</p></div><button type="button" className="btn-secondary" disabled={saving || loading} onClick={newRule}>Add a rule</button></div>
         {thresholds.length === 0 ? <LifeEmpty icon="thresholds">No custom rules for this office. The starting limits apply: 48 processing hours and 24 hours to record receipt.</LifeEmpty> : <ul className="admin-threshold-list">
           {thresholds.map(rule => <li key={rule.document_type} className={editing === rule ? 'is-editing' : ''}>
-            <div className="threshold-rule-copy"><strong>{rule.document_type}</strong><span>{rule.max_hours} hours at the office</span><span>{rule.out_unconfirmed_hours ?? 24} hours to record receipt after sending</span></div>
-            <button type="button" className="btn-secondary" disabled={saving || loading} onClick={() => { editRule(rule); revealPhoneEditor() }}>Edit<span className="visually-hidden"> {rule.document_type}</span></button>
+            <strong className="threshold-rule-name">{rule.document_type}</strong><span className="threshold-stat"><b>{rule.max_hours}</b><span>hours at the office</span></span><span className="threshold-stat"><b>{rule.out_unconfirmed_hours ?? 24}</b><span>hours to record receipt after sending</span></span>
+            <button type="button" className="btn-secondary" disabled={saving || loading} onClick={() => editRule(rule)}>Edit<span className="visually-hidden"> {rule.document_type}</span></button>
           </li>)}
         </ul>}
       </div>
-      <form className="card sf-life__panel form-card threshold-panel" onSubmit={onSave}>
-        <div className="clarity-panel-heading threshold-panel-heading"><div>
-          <h3 className="section-title" ref={editorHeading} tabIndex={-1}>{editing ? `Edit ${editing.document_type}` : 'Add a time-limit rule'}</h3>
-          <p className="muted finishing-section-lead">Set processing and receipt limits separately for {selected?.office_name || 'the selected office'}.</p>
-        </div></div>
+      <Modal open={formOpen} title={editing ? `Edit ${editing.document_type}` : 'Add a time-limit rule'} onClose={closeForm}>
+      <form className="threshold-form" onSubmit={onSave}>
+        {error ? <div className="error" role="alert">{error}</div> : null}
         <fieldset disabled={saving || loading || Boolean(loadError)} className="threshold-fields">
         <label className="field">
           <span>Document type</span>
@@ -164,6 +167,7 @@ export default function AdminThresholdsPage() {
           {saving ? 'Saving…' : editing ? 'Save changes' : 'Save thresholds'}
         </button>
       </form>
+      </Modal>
       </div>
       </> : null}
     </div>

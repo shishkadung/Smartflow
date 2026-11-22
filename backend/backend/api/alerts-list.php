@@ -9,6 +9,7 @@
 require __DIR__ . '/config.php';
 require_once __DIR__ . '/thresholds-helper.php';
 require_once __DIR__ . '/routing-helper.php';
+require_once __DIR__ . '/folder-reminders-helper.php';
 smartflow_ensure_documents_filed_columns($pdo);
 
 smartflow_ensure_documents_due_column($pdo);
@@ -101,4 +102,6 @@ json_response([
     'office_code' => $office['code'],
     'office_name' => $office['name'],
     'alerts'      => $alerts,
+    // Reminders sent to this office by a head or the administrator, for folders still in the wait they were sent for.
+    'reminders'   => smartflow_active_reminders_for_office($pdo, $officeId),
 ]);

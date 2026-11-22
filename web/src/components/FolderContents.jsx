@@ -18,7 +18,7 @@ export function readInventory(value) {
 /** `checklistOnly` edits an office checklist: attachment names and required flags, with no page counts or physical confirmation. */
 export function FolderInventoryEditor({ value, onChange, disabled, checklistOnly = false }) {
   function change(index, field, next) { onChange({ ...value, items: value.items.map((item, i) => i === index ? { ...item, [field]: next } : item) }) }
-  return <fieldset disabled={disabled} className="folder-contents"><legend>{checklistOnly ? 'Checklist attachments' : 'Folder contents'}</legend>
+  return <fieldset disabled={disabled} className={`folder-contents${checklistOnly ? ' folder-contents--checklist' : ''}`}><legend>{checklistOnly ? 'Checklist attachments' : 'Folder contents'}</legend>
     <p className="muted">{checklistOnly ? 'Define attachment names and which are required. Staff enter actual page counts when registering a physical folder.' : 'Count physical pages. Include required items even when missing; enter 0. Your office decides which attachments are required.'}</p>
     {value.items.map((item, i) => (i === 0 && checklistOnly) ? null : <div key={i} className="folder-item">
       {i > 0 ? <label className="field">Attachment name<input maxLength={100} placeholder="Name from your office checklist" value={item.name} onChange={e => change(i, 'name', e.target.value)} /></label> : null}
@@ -29,6 +29,19 @@ export function FolderInventoryEditor({ value, onChange, disabled, checklistOnly
     {checklistOnly ? null : <label className="document-confirm"><input type="checkbox" checked={value.count_confirmed} onChange={e => onChange({ ...value, count_confirmed: e.target.checked })} />I physically hold this folder and counted its contents.</label>}
   </fieldset>
 }
+// A line for each counted item. When something is wrong the items that need attention come first and the ones that checked out fold into one row, so a problem is never hidden in a long list.
+function ContentsList({ items, receipt }) {
+  const wrong = item => receipt && item.pages !== item.registered_pages || (item.required && item.pages === 0)
+  const line = item => <li key={item.id} className={wrong(item) ? 'is-problem' : undefined}>{wrong(item) ? <strong>{itemText(item, receipt)}</strong> : itemText(item, receipt)}</li>
+  const problems = items.filter(wrong)
+  const fine = items.filter(item => !wrong(item))
+  if (!problems.length || !fine.length) return <ul>{items.map(line)}</ul>
+  return <>
+    <ul>{problems.map(line)}</ul>
+    <details className="folder-contents-fine"><summary>Show the {fine.length} {fine.length === 1 ? 'item' : 'items'} that {fine.length === 1 ? 'is' : 'are'} complete</summary><ul>{fine.map(line)}</ul></details>
+  </>
+}
+const itemText = (item, receipt) => `${item.name}: ${receipt ? `${item.registered_pages} registered → ${item.pages} received` : `${item.pages} pages`}${receipt && item.pages !== item.registered_pages ? ` · ${Math.abs(item.pages - item.registered_pages)} ${item.pages < item.registered_pages ? 'pages missing' : 'extra pages'}` : ''}${item.required && item.pages === 0 ? ' · required item missing' : ''}`
 export function FolderContentsSummary({ document: doc }) {
   const inventory = doc.folder_inventory
   if (!inventory) return <p className="muted">Contents not recorded for this folder.</p>
@@ -39,7 +52,7 @@ export function FolderContentsSummary({ document: doc }) {
     <strong className={`folder-contents-status${status === 'complete' ? ' is-complete' : ''}`}>{status === 'incomplete' ? (noun === 'Contents' ? 'Incomplete contents' : 'Supporting documents incomplete') : status === 'discrepancy' ? `${noun} discrepancy recorded` : receipt ? `${noun} checked complete` : `${noun} declared complete`}</strong>
     {noun === 'Contents' ? null : <p className="muted">Counted against the office checklist. SmartFlow does not review the voucher's legality or approve it.</p>}
     <p>{inventory.total_pages} registered pages{receipt ? ` · ${receipt.total_pages} last received` : ''}</p>
-    <ul>{(receipt || inventory).items.map(item => <li key={item.id}>{item.name}: {receipt ? `${item.registered_pages} registered → ${item.pages} received` : `${item.pages} pages`}{receipt && item.pages !== item.registered_pages ? ` · ${Math.abs(item.pages - item.registered_pages)} ${item.pages < item.registered_pages ? 'pages missing' : 'extra pages'}` : ''}{item.required && item.pages === 0 ? ' · required item missing' : ''}</li>)}</ul>
+    <ContentsList items={(receipt || inventory).items} receipt={Boolean(receipt)} />
     {receipt?.reason ? <p>{receipt.reason}</p> : null}
     {receipt?.checked_at ? <p className="muted">Checked by {receipt.checked_by} · {receipt.office_name}<br />{receipt.checked_at}</p> : null}
   </div>

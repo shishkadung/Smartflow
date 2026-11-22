@@ -3,15 +3,20 @@
 .app-shell .department-performance__head .section-title { margin: 0; }
 .app-shell .department-performance__flag { margin: 14px 0; padding: 12px 14px; border: 1px solid #e0b36a; border-radius: var(--sf-radius-md, 10px); background: #fff7e6; }
 .app-shell .department-performance__flag ul { margin: 8px 0 0; padding-left: 20px; }
-.app-shell .department-performance__list { list-style: none; margin: 14px 0 0; padding: 0; }
-.app-shell .department-performance__row { padding: 14px 0; border-top: 1px solid var(--sf-border, #dce3ec); min-width: 0; }
-.app-shell .department-performance__row p { margin: 4px 0; overflow-wrap: anywhere; }
+/* One flat row for each office: its name, its average time and its trend. The bars and the month table wait one click away under "Month by month". */
+.app-shell .department-performance__list { list-style: none; margin: 0; padding: 0; }
+.app-shell .department-performance__row { padding: 12px 0; min-width: 0; }
+.app-shell .department-performance__list > .department-performance__row { border-top: 1px solid var(--sf-border, #dce3ec); }
+.app-shell .department-performance__row--all { margin-top: 6px; }
+.app-shell .department-performance__row p { margin: 4px 0 0; overflow-wrap: anywhere; }
 .app-shell .department-performance__summary { min-width: 0; }
-.app-shell .department-performance__title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.app-shell .department-performance__code { color: var(--sf-navy, #0b1f3a); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+.app-shell .department-performance__title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 28px; }
+.app-shell .department-performance__code { color: var(--sf-navy, #0b1f3a); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
+.app-shell .department-performance__visits { color: var(--sf-ink, #0b1f3a); font-size: 16px; line-height: 1.5; }
+.app-shell .department-performance__trend { font-size: 14px; }
 /* Plot: label row at the bottom, headroom at the top for the number above the tallest bar. */
-.app-shell .department-performance__bars { --label-h: 18px; --top-pad: 16px; position: relative; display: flex; align-items: stretch; gap: 6px; height: 112px; margin: 10px 0 4px; min-width: 0; max-width: 560px; }
-.app-shell .department-performance__bars.has-limit { padding-right: 38px; }
+.app-shell .department-performance__bars { --label-h: 22px; --top-pad: 22px; position: relative; display: flex; align-items: stretch; gap: 6px; height: 132px; margin: 12px 0 8px; min-width: 0; max-width: 560px; }
+.app-shell .department-performance__bars.has-limit { padding-right: 48px; }
 .app-shell .department-performance__bar { flex: 1 1 0; min-width: 0; max-width: 64px; display: flex; flex-direction: column; }
 .app-shell .department-performance__track { position: relative; flex: 1 1 auto; }
 .app-shell .department-performance__track i { position: absolute; left: 0; right: 0; bottom: 0; display: block; height: calc((100% - var(--top-pad)) * var(--v, 0)); background: #8aa0bd; border-radius: 3px 3px 0 0; }
@@ -21,27 +26,56 @@
 .app-shell .department-performance__track b { animation: sf-bar-label 240ms ease-out both; animation-delay: calc(var(--n, 0) * 40ms + 300ms); }
 @keyframes sf-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes sf-bar-label { from { opacity: 0; } to { opacity: 1; } }
-.app-shell .department-performance__track b { position: absolute; left: -4px; right: -4px; bottom: calc((100% - var(--top-pad)) * var(--v, 0) + 2px); text-align: center; font-size: 11px; line-height: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sf-muted, #526176); text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+.app-shell .department-performance__track b { position: absolute; left: -4px; right: -4px; bottom: calc((100% - var(--top-pad)) * var(--v, 0) + 2px); text-align: center; font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sf-muted, #526176); text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
 .app-shell .department-performance__track b.is-slow { color: #92400e; }
-.app-shell .department-performance__bar small { flex: 0 0 var(--label-h); line-height: var(--label-h); text-align: center; font-size: 11px; color: var(--sf-muted, #526176); }
+.app-shell .department-performance__bar small { flex: 0 0 var(--label-h); line-height: var(--label-h); text-align: center; font-size: 13px; color: var(--sf-muted, #526176); }
 .app-shell .department-performance__limit { position: absolute; left: 0; right: 0; bottom: calc(var(--label-h) + (100% - var(--label-h) - var(--top-pad)) * var(--limit, 0)); border-top: 1px dashed var(--sf-muted, #526176); pointer-events: none; }
-.app-shell .department-performance__limit em { position: absolute; right: 0; bottom: 2px; width: 34px; text-align: right; font-size: 10px; font-style: normal; font-weight: 600; color: var(--sf-muted, #526176); }
-.app-shell .department-performance details { margin-top: 8px; font-size: 14px; }
+.app-shell .department-performance__limit em { position: absolute; right: 0; bottom: 2px; width: 42px; text-align: right; font-size: 13px; font-style: normal; font-weight: 600; color: var(--sf-muted, #526176); }
+.app-shell .department-performance__row details { margin-top: 2px; }
 .app-shell .department-performance summary { cursor: pointer; color: var(--sf-muted, #526176); min-height: 32px; }
-.app-shell .department-performance__scroll { overflow-x: auto; margin: 8px 0; }
-.app-shell :is(.department-performance, .workflow-monitoring) table { width: 100%; border-collapse: collapse; min-width: 440px; }
-.app-shell :is(.department-performance, .workflow-monitoring) :is(th, td) { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--sf-border, #dce3ec); font-size: 13px; }
-.app-shell :is(.department-performance, .workflow-monitoring) thead th { color: var(--sf-muted, #526176); font-weight: 600; }
+.app-shell .department-performance__legend { max-width: 70ch; font-size: 14px; }
+.app-shell .department-performance__types { font-size: 14px; }
+.app-shell .department-performance__scroll { overflow-x: auto; margin: 8px 0 0; }
+.app-shell :is(.department-performance, .workflow-monitoring) table { width: 100%; max-width: 60rem; border-collapse: collapse; min-width: 440px; }
+.app-shell .department-performance table { max-width: 52rem; }
+.app-shell :is(.department-performance, .workflow-monitoring) :is(th, td) { padding: 10px 14px 10px 0; text-align: left; border-bottom: 1px solid var(--sf-border, #dce3ec); font-size: 16px; font-variant-numeric: tabular-nums; }
+.app-shell :is(.department-performance, .workflow-monitoring) thead th { color: var(--sf-muted, #526176); font-size: 14px; font-weight: 600; }
+.app-shell :is(.department-performance, .workflow-monitoring) tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .app-shell :is(.department-performance, .workflow-monitoring) .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.app-shell .department-performance__legend { margin: 10px 0 6px; font-size: 13px; }
-/* Wide desktop: figures on the left, bars on the right, the month table across the full row. */
-@media (min-width: 1100px) {
-  .app-shell .department-performance__row { display: grid; grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); column-gap: 28px; align-items: start; }
-  .app-shell .department-performance__row > .department-performance__bars { grid-column: 2; grid-row: 1; margin-top: 0; }
-  .app-shell .department-performance__row > details { grid-column: 1 / -1; }
+
+/* Workflow monitoring: sections are set apart by space, the two rejection figures are plain label-and-value rows (the same rows as Trail completion) and the lists are flat rows with a hairline between them. */
+.app-shell .workflow-monitoring section { display: grid; gap: 8px; margin-top: 24px; }
+.app-shell .workflow-monitoring section > p { margin: 0; }
+.app-shell .workflow-monitoring h4 { margin: 0; font-size: 16px; font-weight: 700; }
+.app-shell .workflow-monitoring :is(.report-facts, .workflow-monitoring__reasons) { max-width: 60rem; }
+.app-shell .workflow-monitoring__reasons { margin: 0; padding: 0; list-style: none; }
+.app-shell .workflow-monitoring__reasons li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--sf-border, #dce3ec); }
+.app-shell .workflow-monitoring__reasons li:first-child { padding-top: 4px; border-top: 0; }
+.app-shell .workflow-monitoring__reasons li > span { min-width: 0; overflow-wrap: anywhere; }
+.app-shell .workflow-monitoring__reasons li > strong { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+
+/* Wide desktop: an office's name, its average time and its trend share one line. */
+@media (min-width: 1280px) {
+  .app-shell .department-performance__summary { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 440px) minmax(200px, 1fr); column-gap: 24px; align-items: baseline; }
+  .app-shell .department-performance__summary p { margin: 0; }
 }
-/* Workflow monitoring on a phone: its two short tables fit the screen (headings wrap) instead of hiding the last column behind a sideways scroll. */
 @media (max-width: 767px) {
+  /* A 12 month chart on a phone: the bars are about 18 px apart, so its numbers and month names stay at 11 px (the other charts use 13 px). */
+  .app-shell .department-performance__bars.is-dense { gap: 4px; }
+  .app-shell .department-performance__bars.is-dense :is(b, small) { font-size: 11px; }
+  /* Workflow monitoring on a phone: its two short tables fit the screen (headings wrap) instead of hiding the last column behind a sideways scroll. */
   .app-shell .workflow-monitoring table { min-width: 0; }
-  .app-shell .workflow-monitoring :is(th, td) { padding: 8px 6px; }
+  .app-shell .workflow-monitoring :is(th, td) { padding: 8px 8px 8px 0; }
+  /* The six column month table is the widest: 14 px text and no minimum width let most of it fit a phone, and what does not fit scrolls inside its own box. */
+  .app-shell .department-performance table { min-width: 0; }
+  .app-shell .department-performance :is(th, td) { padding: 8px 6px 8px 0; font-size: 14px; }
+}
+/* The narrowest phones (320 px): the Workflow monitoring tables need a little less to fit, and a 12 month chart names every second month only, in larger letters. */
+@media (max-width: 359px) {
+  .app-shell .workflow-monitoring :is(th, td) { padding: 8px 4px 8px 0; font-size: 15px; }
+  .app-shell .workflow-monitoring thead th { font-size: 13px; }
+}
+@media (max-width: 399px) {
+  .app-shell .department-performance__bars.is-dense small { font-size: 13px; }
+  .app-shell .department-performance__bars.is-dense small.is-minor { visibility: hidden; }
 }

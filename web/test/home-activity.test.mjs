@@ -66,10 +66,10 @@ const head = (overrides = {}) => ({
   ...overrides,
 })
 
-test('the head home shows staff activity and, when nothing is late or unconfirmed, says the office is on track', () => {
+test('the head home shows staff activity and, and no longer prints an on-track sentence', () => {
   const html = render(HeadDashboardContent, { data: head(), error: '', loading: false, onRetry() {} })
   assert.match(html, /Staff activity today/)
-  assert.match(html, /Office on track — no overdue folders and no sent folders waiting to be received right now\./)
+  assert.doesNotMatch(html, /Office on track/, 'the on-track sentence was removed')
 })
 
 test('the on-track note is never claimed over an overdue folder, a failed refresh or a read in progress', () => {

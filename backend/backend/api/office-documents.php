@@ -10,6 +10,7 @@ require_once __DIR__ . '/journey-helper.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 require_once __DIR__ . '/office-queue-helper.php';
 require_once __DIR__ . '/delay-reasons-helper.php';
+require_once __DIR__ . '/folder-reminders-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response(['success' => false, 'message' => 'Method not allowed'], 405);
@@ -125,6 +126,10 @@ if ($id !== '') {
     $doc['can_record_delay_reason'] = !$doc['trail_complete'] && empty($doc['filed_at']) && smartflow_can_record_delay_reason($user, [
         'office_id' => $doc['current_office_id'], 'status' => $doc['current_status'], 'destination_office_id' => $doc['destination_office_id'],
     ]);
+    $doc['reminders'] = smartflow_reminders_for_document($pdo, (string)$doc['id'], (int)$doc['last_movement_id']);
+    $doc['can_send_reminder'] = smartflow_can_send_reminder($user, [
+        'office_id' => $doc['current_office_id'], 'status' => $doc['current_status'], 'destination_office_id' => $doc['destination_office_id'],
+    ], (bool)$doc['trail_complete'], !empty($doc['filed_at']));
     $doc['visited_office_codes'] = array_values(array_unique(array_column(
         array_filter($doc['journey'], static fn(array $step): bool => $step['status'] === 'IN'), 'office_code'
     )));

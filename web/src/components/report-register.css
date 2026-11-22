@@ -27,10 +27,51 @@
 .app-shell .report-classification { cursor: pointer; text-align: left; font: inherit; min-width: 0; }
 .app-shell .report-classification[aria-pressed="true"] { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 .app-shell .report-classification:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
-.app-shell .report-classification small { display: block; font-size: 13px; font-weight: 400; margin-top: 3px; }
+.app-shell .report-classification small { display: block; margin-top: 4px; color: var(--sf-muted, #526176); font-size: 14px; font-weight: 400; }
 .app-shell .report-basis { margin: 14px 0 0; }
 .app-shell .report-basis summary { cursor: pointer; color: var(--sf-muted, #526176); }
 .app-shell .report-basis p { max-width: 85ch; }
+
+/* Summary card: its actions and report details close the card instead of floating below it. */
+.app-shell .report-hero__foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; margin-top: 14px; }
+.app-shell .report-hero__foot .report-basis { flex: 1 1 320px; min-width: 0; margin: 0; }
+.app-shell .report-hero__foot .report-actions { flex: 0 1 auto; max-width: 100%; margin: 0; }
+.app-shell .report-hero__note { flex: 1 1 100%; margin: 0; }
+.app-shell .report-hero__meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--sf-border, #dce3ec); color: var(--sf-muted, #526176); font-size: 14px; line-height: 1.5; }
+.app-shell .report-hero__meta p { margin: 0; }
+.app-shell .report-hero__meta p + p { margin-top: 2px; }
+
+/* The three summary figures: a big number, its folder count and share in grey, then the name of the group. They are already written out, so they carry no bars. The longer selectors beat the generic `.stat` rules. */
+.app-shell .sf-life .coa-hero .stats > .stat b { font-size: 36px; line-height: 1.1; }
+.app-shell .sf-life .coa-hero .stats > .stat span { margin-top: 8px; color: var(--sf-ink, #0b1f3a); font-size: 16px; font-weight: 600; line-height: 1.35; }
+.app-shell .report-submission-note { margin: 16px 0 0; color: var(--sf-muted, #526176); font-size: 15px; line-height: 1.5; }
+
+/* One row chooses the period: the Monthly / Quarterly / Annual switch and its Month, Quarter or Year field. */
+.app-shell .report-period { justify-content: space-between; gap: 12px 20px; }
+.app-shell .report-period__picker { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--sf-ink, #0b1f3a); font-size: 16px; font-weight: 600; }
+.app-shell .report-period__picker :is(input, select) { min-width: 11rem; min-height: 44px; padding: 8px 12px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 10px; background: #fff; color: var(--sf-ink, #0b1f3a); font: inherit; font-weight: 400; }
+
+/* Overview: two plain rows and one table, instead of boxed rows with bars. */
+.app-shell .report-facts { margin: 0; }
+.app-shell .report-facts > div { display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr); gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--sf-border, #dce3ec); }
+.app-shell .report-facts > div:first-child { border-top: 0; padding-top: 4px; }
+.app-shell .report-facts dt { margin: 0; color: var(--sf-ink, #0b1f3a); font-weight: 600; }
+.app-shell .report-facts dd { margin: 0; color: var(--sf-ink, #0b1f3a); overflow-wrap: anywhere; }
+.app-shell .report-office-table { width: 100%; max-width: 60rem; margin-top: 8px; border-collapse: collapse; }
+.app-shell .report-office-table :is(th, td) { padding: 12px 16px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--sf-border, #dce3ec); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.app-shell .report-office-table thead th { color: var(--sf-muted, #526176); font-size: 14px; font-weight: 600; }
+.app-shell .report-office-table tbody th { color: var(--sf-ink, #0b1f3a); font-weight: 600; }
+.app-shell .report-office-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.app-shell .report-office-table :is(th, td):nth-child(2) { width: 24%; }
+.app-shell .report-office-table :is(th, td):nth-child(3) { width: 34%; }
+
+/* The four parts read as page tabs, so they do not look like the Monthly / Quarterly / Annual switch above them. */
+.app-shell .report-sections { margin: 0 0 -6px; border-bottom: 1px solid var(--sf-border, #dce3ec); }
+.app-shell .report-sections .segmented { gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.app-shell .report-sections .segmented button { min-height: 48px; padding: 8px 16px; margin-bottom: -1px; border-radius: 0; border-bottom: 3px solid transparent; background: transparent; box-shadow: none; color: var(--sf-muted, #526176); font-size: 16px; }
+.app-shell .report-sections .segmented button:hover { background: #eef2f7; color: var(--sf-navy, #0b1f3a); }
+.app-shell .report-sections .segmented button.is-active { border-bottom-color: var(--sf-blue, #1d4ed8); background: transparent; box-shadow: none; color: var(--sf-navy, #0b1f3a); }
+.app-shell .report-register .status-pill { margin: 0; }
 @media (max-width: 1000px) {
   .app-shell .report-register__table :is(thead, tbody, tr, th, td) { display: block; }
   .app-shell .report-register__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -48,4 +89,60 @@
   /* Four short tabs stay on one row on a phone; the exception count is never pushed out of sight. */
   .app-shell .report-sections .segmented { width: 100%; flex-wrap: nowrap; gap: 2px; }
   .app-shell .report-sections .segmented button { flex: 1 1 auto; min-width: 0; padding: 8px 6px; font-size: 13px; white-space: nowrap; }
+  .app-shell .report-period { flex-direction: column; align-items: stretch; }
+  .app-shell .report-period .segmented { width: 100%; }
+  .app-shell .report-period .segmented button { flex: 1 1 auto; justify-content: center; }
+  .app-shell .report-period__picker { width: 100%; }
+  .app-shell .report-period__picker :is(input, select) { flex: 1 1 auto; width: 100%; min-width: 0; }
+  .app-shell .sf-life .coa-hero .stats > .stat b { font-size: 28px; }
+  .app-shell .sf-life .coa-hero .stats > .stat span { font-size: 14px; }
+  .app-shell .report-facts > div { grid-template-columns: minmax(0, 1fr); }
+}
+/* The narrowest phones (320 px): the four tabs and the exception count need a little less padding to stay on one row without sideways scrolling. */
+@media (max-width: 359px) {
+  .app-shell .report-sections .segmented button { padding: 8px 2px; }
+}
+
+/* Layout 3 (22 November 2026): what needs a look comes first; the parts and the period share one row above it. */
+.app-shell .report-rail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 14px; }
+.app-shell .report-rail .report-sections { margin: 0; flex: 1 1 auto; }
+.app-shell .report-rail .report-period { margin: 0; flex: 1 1 100%; justify-content: space-between; }
+.app-shell .report-rail .report-period__picker { margin-left: auto; }
+.app-shell .report-main { min-width: 0; }
+.app-shell .report-attention { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 12px; background: #fff; }
+.app-shell .report-attention:not(.is-quiet) { border-color: #f1b8b8; }
+.app-shell .report-attention .section-title { margin: 0 0 6px; font-size: 18px; }
+.app-shell .report-attention__note { margin: 4px 0 8px; font-size: 15px; }
+.app-shell .report-attention__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--sf-border, #dce3ec); color: inherit; text-decoration: none; font-size: 15px; }
+.app-shell .report-attention__row strong { font-size: 16px; }
+.app-shell .report-attention__row:hover { background: #f8fafc; }
+.app-shell .report-attention__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.app-shell .report-attention__link { min-height: 44px; padding: 0 14px; border: 1px solid #1d4ed8; border-radius: 8px; background: #fff; color: #1d4ed8; font-size: 15px; font-weight: 600; cursor: pointer; }
+.app-shell .report-attention__link:hover { background: #eff6ff; }
+.app-shell .report-fold { margin-bottom: 14px; padding: 4px 16px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 12px; background: #fff; }
+.app-shell .report-fold > summary { display: list-item; list-style-position: inside; min-height: 48px; padding: 12px 0; font-size: 16px; font-weight: 600; cursor: pointer; }
+@media (max-width: 1099px) {
+  .app-shell .report-rail { display: grid; gap: 12px; }
+}
+
+/* Two parts (22 November 2026): the Folders part switches between all folders and the ones that need a look. */
+.app-shell .report-folder-views { margin: 0 0 12px; }
+
+/* By office (22 November 2026): one calm table under the summary card, numbers in their own aligned columns. */
+.app-shell .report-offices { margin-top: 16px; padding: 18px 22px 14px; }
+.app-shell .report-offices .section-title { margin: 0 0 4px; font-size: 18px; }
+.app-shell .report-offices .report-office-table { max-width: none; margin-top: 4px; table-layout: fixed; }
+.app-shell .report-offices .report-office-table thead th { padding-bottom: 8px; border-bottom: 1px solid var(--sf-border, #dce3ec); font-weight: 500; }
+.app-shell .report-offices .report-office-table :is(th, td) { vertical-align: middle; font-size: 16px; }
+.app-shell .report-offices .report-office-table :is(th, td):nth-child(1) { width: auto; }
+.app-shell .report-offices .report-office-table :is(th, td):nth-child(2) { width: 22%; text-align: right; font-variant-numeric: tabular-nums; }
+.app-shell .report-offices .report-office-table :is(th, td):nth-child(3) { width: 28%; text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; }
+.app-shell .report-offices .report-office-table tbody tr:hover { background: #f8fafc; }
+.app-shell .report-office-code { margin-left: 10px; color: var(--sf-muted, #526176); font-size: 14px; font-weight: 500; letter-spacing: 0.02em; }
+.app-shell .report-offices__note { margin: 10px 0 0; color: var(--sf-muted, #526176); font-size: 15px; }
+@media (max-width: 640px) {
+  .app-shell .report-offices { padding: 14px 14px 12px; }
+  .app-shell .report-offices .report-office-table :is(th, td):nth-child(2) { width: 26%; }
+  .app-shell .report-offices .report-office-table :is(th, td):nth-child(3) { width: 30%; }
+  .app-shell .report-office-code { display: block; margin: 2px 0 0; }
 }

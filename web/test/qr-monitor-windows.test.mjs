@@ -51,8 +51,7 @@ test('the scan panel names the chosen window', () => {
 
 test('accepted and rejected counts, staff to review and top reject reasons are shown', () => {
   const html = render(props)
-  assert.match(html, /<b>3<\/b><span>Accepted<\/span>/)
-  assert.match(html, /<b>2<\/b><span>Rejected<\/span>/)
+  assert.match(html, /3 accepted · 2 refused/)
   assert.match(html, /Needs review/)
   assert.match(html, /Staff whose scans were rejected 3 or more times in this period/)
   assert.match(html, /Ana Reyes/)
@@ -71,5 +70,5 @@ test('a window with no scans points to a longer one, and shows no review list', 
   const html = render({ ...props, data: { ...data, rows: [], suspicious: [], topReasons: [], summary: { accepted: 0, rejected: 0, total: 0 } } })
   assert.match(html, /No scan events\. Try a longer time window/)
   assert.doesNotMatch(html, /Needs review|Why scans were refused/)
-  assert.match(html, /<b>0<\/b><span>Accepted<\/span>/)
+  assert.match(html, /0 accepted · 0 refused/)
 })

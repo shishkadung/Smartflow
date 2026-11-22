@@ -70,7 +70,7 @@ test('request purpose and next step precede metadata without losing notes or req
   const handlerHtml = render(RequestDetails, { req: request, user: handler })
   assert.ok(handlerHtml.indexOf('END OF FULL PURPOSE.') < handlerHtml.indexOf('Next step'))
   assert.ok(handlerHtml.indexOf('Next step') < handlerHtml.indexOf('Requested by'))
-  assert.match(handlerHtml, /Linking does not close the request or record a handoff/)
+  assert.match(handlerHtml, /Linking does not close the request or move the folder/)
   assert.match(handlerHtml, /END OF DECISION REASON/)
   const requesterHtml = render(RequestDetails, { req: request, user: requester })
   assert.match(requesterHtml, /handling office accepted your request/)

@@ -63,6 +63,27 @@ function requestNextStepCue(req, user) {
   return ''
 }
 
+/** Whole days a date-only deadline has passed (the due day itself still counts as on time); null when the date cannot be read. */
+export function daysLate(requiredBy, now = new Date()) {
+  const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})/.exec(String(requiredBy || ""))
+  if (!m) return null
+  const due = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.round((today - due) / 86400000)
+  return days > 0 ? days : null
+}
+
+/** The overdue request in the loaded list that has waited longest. */
+export function longestLateRequest(rows, now = new Date()) {
+  let best = null
+  for (const req of rows || []) {
+    if (!req?.is_overdue) continue
+    const days = daysLate(req.required_by, now)
+    if (days !== null && (!best || days > best.days)) best = { req, days }
+  }
+  return best
+}
+
 export function RequestActions({ req, user, saving, verifying = false, onAction }) {
   const actions = requestActionsFor(req, user)
   if (!actions.length) return null
@@ -93,7 +114,7 @@ export function RequestDetails({ req, user, saving = false, onLink, onNew, retur
   const advice = req.status === 'pending'
     ? (handler ? 'Read the full purpose before accepting or declining this request.' : 'Waiting for the receiving office to review your request.')
     : req.status === 'approved'
-      ? (isDisbursement(req) ? 'Accounting has accepted the request. Treasury marks payment released after the payment is actually released.' : handler ? 'Complete the requested work, then close this ticket. Record any physical folder handoff separately in Documents.' : 'The handling office accepted your request. It remains active until the requested work is complete.')
+      ? (isDisbursement(req) ? 'Accounting has accepted the request. Treasury marks payment released after the payment is actually released.' : handler ? 'Complete the requested work, then close this ticket. Receiving or sending the physical folder is recorded separately in Scan.' : 'The handling office accepted your request. It remains active until the requested work is complete.')
       : req.status === 'rejected'
         ? 'Read the decision notes below. Submit a new request if the purpose or supporting information needs correction.'
         : req.status === 'fulfilled'
@@ -104,12 +125,12 @@ export function RequestDetails({ req, user, saving = false, onLink, onNew, retur
       <strong>{req.request_code}</strong>
       <StatusPill tone={toneForStatus(req.status)}>{statusLabel(req.status, req.document_category)}</StatusPill>
     </div>
-    {req.is_overdue ? <p className="error">Overdue — required by {req.required_by_display || req.required_by}. This request is still awaiting completion.</p> : null}
+    {req.is_overdue ? <p className="error">Overdue — due {req.required_by_display || req.required_by}. This request is still awaiting completion.</p> : null}
     <section className="request-purpose" aria-label="Full request purpose"><h4>Purpose</h4><p>{req.purpose}</p></section>
     <div className="request-next-step">
       <h4>{['pending', 'approved'].includes(req.status) ? 'Next step' : 'Outcome'}</h4><p>{advice}</p>
       {req.status === 'approved' && handler && !linked ? <>
-        <p className="hint">If this request involves a physical folder, select an existing folder{user.role === 'staff' ? ' or register the folder already at your office' : ''}. Linking does not close the request or record a handoff.</p>
+        <p className="hint">If this request involves a physical folder, select an existing folder{user.role === 'staff' ? ' or register the folder already at your office' : ''}. Linking does not close the request or move the folder.</p>
         <div className="row-btns">
           <button type="button" className="btn-secondary" disabled={saving} onClick={() => onLink?.(req)}>Select existing folder</button>
           {user.role === 'staff' && types.length && Number(req.handler_office?.office_id) === Number(user.office_id) ? <Link className="btn-ghost" aria-disabled={saving} onClick={(event) => { if (saving) event.preventDefault() }} to={`/register?request_id=${req.id}`}>Register folder</Link> : null}
@@ -121,7 +142,7 @@ export function RequestDetails({ req, user, saving = false, onLink, onNew, retur
       <div><dt>Requested by</dt><dd>{req.requester?.name || req.requester?.username || '—'}<br />{req.requester?.office_name || req.requester?.office_code || '—'}</dd></div>
       <div><dt>Handled by</dt><dd>{req.handler_office?.office_name || req.handler_office?.office_code || '—'}</dd></div>
       <div><dt>Request type</dt><dd>{requestTypeLabel(req)}</dd></div>
-      <div><dt>Required by</dt><dd>{req.required_by_display || req.required_by || '—'}</dd></div>
+      <div><dt>Due</dt><dd>{req.required_by_display || req.required_by || '—'}</dd></div>
       <div><dt>Submitted</dt><dd>{formatWhen(req.created_at) || '—'}</dd></div>
       <RequestDecisionHistory request={req} />
       {linked ? <div className="request-details__wide"><dt>Linked folder</dt><dd><Link to={folderPath} state={folderState} aria-disabled={saving} onClick={(event) => { if (saving) event.preventDefault() }}>{linked} · Open in Documents</Link><br /><Link className="linkish" to={historyPath} aria-disabled={saving} onClick={(event) => { if (saving) event.preventDefault() }}>View folder history</Link></dd></div> : null}
@@ -227,7 +248,7 @@ function FolderSelector({ req, user, value, onChange, disabled }) {
   }
 
   return <div className="field request-link-field">
-    <label className="field">Tracking ID, including past handoffs
+    <label className="field">Tracking ID, including folders already sent on
       <input value={lookupId} disabled={disabled || lookupBusy} onChange={event => setLookupId(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); lookup() } }} placeholder="DOC-2026-000001" autoComplete="off" />
     </label>
     <button type="button" className="btn-secondary" disabled={disabled || lookupBusy || !lookupId.trim()} onClick={lookup}>{lookupBusy ? 'Looking up…' : 'Find folder'}</button>
@@ -238,7 +259,7 @@ function FolderSelector({ req, user, value, onChange, disabled }) {
         <option value="">{documents.length ? 'Select a folder' : loading ? 'Loading matching folders…' : 'No matching folders loaded'}</option>
         {documents.map((doc) => <option key={doc.id} value={doc.id}>{doc.id} · {doc.title}{doc.reference_no ? ` · ${doc.reference_no}` : ''}</option>)}
       </select>
-      <p className="hint">Type the exact ID of a folder that already moved on if it is not in the suggestions. Linking verifies that the handling office registered or handled the folder. It does not record a handoff or close this ticket.</p>
+      <p className="hint">Type the exact ID of a folder that already moved on if it is not in the suggestions. Linking verifies that the handling office registered or handled the folder. It does not move the folder or close this request.</p>
       {!loading && !documents.length ? <p className="hint">Register a folder only if it is already on your desk. Requests without a physical folder can be closed with notes.</p> : null}
   </div>
 }
@@ -272,6 +293,7 @@ export default function RequestsPage() {
   // Offered right after Accept so the handler's staff can go straight to registering the folder they hold.
   const [registerOfferId, setRegisterOfferId] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [createBusy, setCreateBusy] = useState(false)
   const creationView = useRef(null)
   const [dialog, setDialog] = useState(null)
   const [notes, setNotes] = useState('')
@@ -443,7 +465,7 @@ export default function RequestsPage() {
   const filterLabel = { active: 'Active requests', past: 'Past requests', overdue: 'Overdue active requests', pending: 'Pending review', all: 'All requests' }[inboxFilter]
 
   return (
-    <div className={`sf-life requests-page requests-page--clear${showCreate ? ' requests-page--creating' : ''}`}>
+    <div className={`sf-life requests-page requests-page--clear`}>
       <Overview
         title="Requests"
         actions={updated ? <span className="requests-updated">{error ? 'Last successful update' : 'Updated'} <time dateTime={updated.toISOString()}>{updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time></span> : undefined}
@@ -455,38 +477,32 @@ export default function RequestsPage() {
       </div> : null}
       {creationReturnTo ? <Link className="linkish" to={creationReturnTo} aria-disabled={detailsBusy} onClick={event => { if (detailsBusy) event.preventDefault() }}>← Back to previous request view</Link> : null}
 
+      
       <div className="toolbar request-toolbar" role="group" aria-label="Request controls">
-        <button type="button" className="btn sf-life__cta request-toolbar__create" aria-expanded={showCreate} aria-controls={showCreate ? 'request-create-form' : undefined} disabled={saving || Boolean(dialog) || noticeOpen} onClick={() => { if (!showCreate) creationView.current = view; setShowCreate((v) => !v) }}>
-          {showCreate ? 'Close form' : 'New request'}
+        <button type="button" className="btn sf-life__cta request-toolbar__create" aria-expanded={showCreate} aria-controls={showCreate ? 'request-create-form' : undefined} disabled={saving || Boolean(dialog) || noticeOpen} onClick={() => { if (!showCreate) creationView.current = view; setShowCreate(true) }}>
+          New request
         </button>
         <div className="segmented" role="group" aria-label="Request views">
           <button type="button" className={tab === 'inbox' ? 'is-active' : ''} aria-pressed={tab === 'inbox'} disabled={detailsBusy} onClick={() => changeTab('inbox')}>Inbox</button>
           <button type="button" className={tab === 'outbox' ? 'is-active' : ''} aria-pressed={tab === 'outbox'} disabled={detailsBusy} onClick={() => changeTab('outbox')}>My requests</button>
         </div>
-        <label className="field request-toolbar__filters request-status-filter"><span className="request-status-filter__label">Show</span>
-          <select aria-label="Request status" value={inboxFilter} disabled={detailsBusy} onChange={(event) => changeInboxFilter(event.target.value)}>
-            <option value="active">Active requests</option>
-            <option value="past">Past requests</option>
-            <option value="overdue">Overdue active requests</option>
-            <option value="all">All requests</option>
-            <option value="pending">Pending review</option>
-          </select>
-        </label>
+        <div className="segmented request-status-chips" role="group" aria-label="Request status">
+          {[['active', 'Active'], ['overdue', 'Overdue'], ['pending', 'Pending'], ['past', 'Past'], ['all', 'All']].map(([value, label]) => <button key={value} type="button" className={inboxFilter === value ? 'is-active' : ''} aria-pressed={inboxFilter === value} disabled={detailsBusy} onClick={() => changeInboxFilter(value)}>{label}</button>)}
+        </div>
       </div>
       <p className="request-view-explanation">{tab === 'inbox' ? `Inbox: requests for ${user.office_name || 'your office'}${user.office_code === 'TRE' ? ', including accepted DV requests for payment-release recording' : ''}.` : 'My requests: tickets you created and sent to another office.'} {inboxFilter === 'active' ? 'Active includes pending and accepted work.' : inboxFilter === 'past' ? 'Past includes closed, declined and cancelled tickets.' : inboxFilter === 'overdue' ? 'Pending and accepted requests past their required-by date.' : ''}</p>
-      <form className="toolbar request-search" role="search" onSubmit={(event) => { event.preventDefault(); if (!detailsBusy) updateView({ q: new FormData(event.currentTarget).get('q'), page: 1 }) }}>
-        <div className="field"><label htmlFor="request-search">Search requests</label><input key={search} id="request-search" name="q" type="search" defaultValue={search} maxLength={200} placeholder="Request ID, purpose, or linked folder" disabled={detailsBusy} /></div>
-        <button type="submit" className="btn-secondary" disabled={detailsBusy}>Search</button>
-        {search ? <button type="button" className="btn-ghost" disabled={detailsBusy} onClick={() => updateView({ q: '', page: 1 })}>Clear search</button> : null}
-      </form>
+      {search ? <p className="request-view-explanation">Showing requests that match "{search}". <button type="button" className="linkish" disabled={detailsBusy} onClick={() => updateView({ q: '', page: 1 })}>Clear search</button></p> : null}
 
-      {showCreate ? (
+      <Modal open={showCreate} title="New request" onClose={() => { if (!createBusy) setShowCreate(false) }}>
+        {actionError ? <div className="error" role="alert">{actionError}</div> : null}
         <CreateRequestForm
           categories={categories}
           onDone={openCreatedRequest}
           onError={setActionError}
+          onBusyChange={setCreateBusy}
+          onCancel={() => { if (!createBusy) setShowCreate(false) }}
         />
-      ) : null}
+      </Modal>
 
       <div className="request-workspace">
       <section className="card sf-life__panel request-workspace__list" aria-label={tab === 'inbox' ? 'Inbox requests' : 'My requests'}>
@@ -503,7 +519,7 @@ export default function RequestsPage() {
             <button type="button" className="request-card__open" disabled={saving || Boolean(dialog) || noticeOpen} aria-pressed={String(req.id) === selectedId} aria-controls={desktop ? 'request-workspace-detail' : undefined} onClick={() => openDetails(req)}>
             <span className="request-card__top">
               <span className="request-card__code">{req.request_code}</span>
-              <StatusPill tone={toneForStatus(req.status)}>{statusLabel(req.status, req.document_category)}</StatusPill>
+              <span className="request-card__end">{req.is_overdue && daysLate(req.required_by) ? <span className="request-card__late">{daysLate(req.required_by)}d late</span> : null}<StatusPill tone={toneForStatus(req.status)}>{statusLabel(req.status, req.document_category)}</StatusPill></span>
             </span>
             <span className="request-card__summary">{req.purpose}</span>
             <span className="request-card__meta">
@@ -512,7 +528,7 @@ export default function RequestsPage() {
               <span>{requestTypeLabel(req)}</span>
             </span>
             {requestNextStepCue(req, user) ? <span className="request-card__next">{requestNextStepCue(req, user)}</span> : null}
-            {req.required_by ? <span className={`request-card__deadline${req.is_overdue ? ' is-overdue' : ''}`}>Required by {req.required_by_display || req.required_by}{req.is_overdue ? ` · awaiting ${req.status === 'approved' ? 'completion' : 'review'}` : ''}</span> : null}
+            {req.required_by ? <span className={`request-card__deadline${req.is_overdue ? ' is-overdue' : ''}`}>Due {req.required_by_display || req.required_by}{req.is_overdue ? ` · awaiting ${req.status === 'approved' ? 'completion' : 'review'}` : ''}</span> : null}
             {req.related_document_id ? <span className="request-card__linked">Linked: {req.related_document_id}</span> : null}
             </button>
           </article>
@@ -569,7 +585,7 @@ export default function RequestsPage() {
         {dialog?.action === 'cancel' ? <p>Cancelling closes this request for both offices and cannot be undone. It does not receive or send any folder.</p> : null}
         {dialog?.action === 'fulfill' ? <>
           <p>{isDisbursement(dialog.req) ? 'Confirm only after Treasury has actually released the payment.' : 'Confirm that the requested work is complete. Closing this request does not receive or send a folder.'}</p>
-          {dialog.req.related_document_id ? <p className="hint">Linked folder: {dialog.req.related_document_id}</p> : <p className="hint">No folder linked. If a folder is involved, cancel and select or register it from Request details first.</p>}
+          {dialog.req.related_document_id ? <p className="hint">Linked folder: {dialog.req.related_document_id}</p> : <p className="hint">No folder linked. You can close it anyway. If a folder is involved, cancel and link or register it from Request details first.</p>}
         </> : null}
         {dialog?.action !== 'link' ? <div className="field">
           <label htmlFor="request-decision-notes">{dialog?.action === 'reject' ? 'Decline notes (required)' : dialog?.action === 'approve' ? 'Review notes (optional)' : dialog?.action === 'cancel' ? 'Cancellation notes (optional)' : 'Closing notes (optional)'}</label>
@@ -599,7 +615,7 @@ export default function RequestsPage() {
   )
 }
 
-function CreateRequestForm({ categories, onDone, onError }) {
+function CreateRequestForm({ categories, onDone, onError, onBusyChange, onCancel }) {
   const { user, smartflow } = useAuth()
   const [kind, setKind] = useState('access')
   const [category, setCategory] = useState(categories[0]?.value || 'budget')
@@ -627,6 +643,7 @@ function CreateRequestForm({ categories, onDone, onError }) {
     if (submitting.current) return
     submitting.current = true
     setLoading(true)
+    onBusyChange?.(true)
     onError('')
     try {
       const result = await smartflow.documentRequestCreate({
@@ -644,19 +661,19 @@ function CreateRequestForm({ categories, onDone, onError }) {
       onError(err.message || 'Could not create request')
     } finally {
       setLoading(false)
+      onBusyChange?.(false)
       submitting.current = false
     }
   }
 
   return (
     <form className="form-card" id="request-create-form" onSubmit={submit}>
-      <h3 className="section-title">New document request</h3>
       <CreationRecovery kind="request" onRecovered={onDone} />
       <div className="form-grid">
         <div className="field">
           <label htmlFor="request-kind">Kind</label>
           <select id="request-kind" value={kind} disabled={loading} onChange={(e) => setKind(e.target.value)}>
-            <option value="access">By type (Budget / DV / Others)</option>
+            <option value="access">By document type</option>
             <option value="pull">From office (pull)</option>
           </select>
         </div>
@@ -689,8 +706,14 @@ function CreateRequestForm({ categories, onDone, onError }) {
         <textarea id="request-purpose" value={purpose} disabled={loading} onChange={(e) => setPurpose(e.target.value)} required rows={3} />
       </div>
       <div className="field">
-        <label htmlFor="request-required-by">Required by</label>
-        <input id="request-required-by" type="date" value={requiredBy} min={todayPlus(0)} disabled={loading} onChange={(e) => setRequiredBy(e.target.value)} required />
+        <label htmlFor="request-required-by">Due date</label>
+        <div className="request-date-row">
+          <input id="request-required-by" type="date" value={requiredBy} min={todayPlus(0)} disabled={loading} onChange={(e) => setRequiredBy(e.target.value)} required />
+          <div className="request-quick-dates" role="group" aria-label="Quick dates">
+            <button type="button" className="btn-secondary" disabled={loading} onClick={() => setRequiredBy(todayPlus(1))}>Tomorrow</button>
+            <button type="button" className="btn-secondary" disabled={loading} onClick={() => setRequiredBy(todayPlus(7))}>In 1 week</button>
+          </div>
+        </div>
       </div>
       <button className="btn" type="submit" disabled={loading || (kind === 'access' && categories.length === 0) || ((kind === 'pull' || category === 'other') && (!targetOfficeId || officesLoading || Boolean(officesError)))}>
         {loading ? 'Sending…' : 'Send request'}

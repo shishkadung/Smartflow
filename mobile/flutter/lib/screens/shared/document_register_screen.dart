@@ -1003,7 +1003,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                       labelText: _isDv
                           ? 'Fund source (required)'
                           : 'Fund source',
-                      hintText: 'e.g. MOOE, PS',
+                      hintText: 'e.g. General Fund',
                       border: const OutlineInputBorder(),
                     ),
                     textCapitalization: TextCapitalization.characters,

@@ -1,11 +1,21 @@
 import { useLiveRefresh } from '../live-refresh.js'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { LifeSkeleton, Overview, WorkCard } from '../components/ui.jsx'
-import { HomeActions, HomeActivity, HomeMetrics, HomeTaskLinks, HomeUpdated } from '../components/HomeWorkspace.jsx'
+import { LifeSkeleton, Overview, StatusPill } from '../components/ui.jsx'
+import { HomeUpdated } from '../components/HomeWorkspace.jsx'
 import { SfIcon } from '../icons.jsx'
+
+/** One folder as a flat row: its name and tracking ID on the left, its state on the right. The whole row opens the folder. */
+function FolderRow({ doc, meta, pill, tone, verb, onOpen }) {
+  return <li>
+    <button type="button" className="office-queue__row" aria-label={`${verb} ${doc.title || doc.type || 'folder'}, ${doc.document_id}`} onClick={onOpen}>
+      <span className="office-queue__what"><strong>{doc.title || doc.type || 'Folder'}</strong><span className="office-queue__meta">{doc.document_id}{meta ? ` · ${meta}` : ''}</span></span>
+      <span className="office-queue__state"><StatusPill tone={tone}>{pill}</StatusPill></span>
+    </button>
+  </li>
+}
 
 export default function StaffHomePage() {
   const revision = useLiveRefresh()
@@ -29,14 +39,18 @@ export default function StaffHomePage() {
   }, [user.office_id, revision, retry, smartflow])
 
   const stale = Boolean(data) && (loading || Boolean(error))
-  const stats = data?.stats || {}
   const onDesk = data?.active_documents || []
   const incoming = data?.in_transit || []
   // Folders waiting to be received come first: they are the next thing the staff member has to do.
   const arriving = Boolean(data) && incoming.length > 0
-  const received = stats.in_flow ?? '—'
-  const sent = stats.out_flow ?? '—'
-  const active = stats.active_tags ?? '—'
+  const scanTo = (id) => (id ? `/scan?id=${encodeURIComponent(id)}` : '/scan')
+  const receiveTo = scanTo(!stale && incoming.length === 1 ? incoming[0].document_id : null)
+  const sendTo = scanTo(!stale && onDesk.length === 1 ? onDesk[0].document_id : null)
+  // The one thing to do next: receive what is arriving, else send what is on the desk.
+  const nextCount = arriving ? incoming.length : onDesk.length
+  const nextWords = arriving ? (nextCount === 1 ? 'folder to receive' : 'folders to receive')
+    : nextCount > 0 ? (nextCount === 1 ? 'folder on your desk to send' : 'folders on your desk to send')
+    : stale ? 'folders on your desk (may be out of date)' : 'Your desk is clear'
 
   const incomingPanel = (
     <section className={`workspace-panel${arriving ? " workspace-panel--arriving" : ""}`}>
@@ -48,20 +62,19 @@ export default function StaffHomePage() {
       ) : incoming.length === 0 ? (
         <div className="workspace-empty"><span className="workspace-empty__icon"><SfIcon name="incoming" size={24} /></span><div><strong>{stale ? 'Previously loaded incoming list is empty' : 'No folders on the way'}</strong><p>{stale ? 'Current incoming folders have not been verified.' : 'Folders sent to this office will appear here.'}</p></div></div>
       ) : (
-        <div className="work-list">
+        <ul className="office-queue__list" aria-label="Incoming folders">
           {incoming.map((doc) => (
-            <WorkCard
+            <FolderRow
               key={doc.document_id}
-              kicker={doc.document_id}
-              title={doc.title || doc.type || 'Folder'}
+              doc={doc}
               meta={doc.last_office_name ? `From ${doc.last_office_name}` : 'On the way'}
-              pill="Arriving"
+              pill="To receive"
               tone="warn"
               verb="Receive"
-              onOpen={() => navigate(`/documents?id=${encodeURIComponent(doc.document_id)}`)}
+              onOpen={() => navigate(scanTo(doc.document_id))}
             />
           ))}
-        </div>
+        </ul>
       )}
     </section>
   )
@@ -75,20 +88,19 @@ export default function StaffHomePage() {
       ) : onDesk.length === 0 ? (
         <div className="workspace-empty"><span className="workspace-empty__icon"><SfIcon name="archive" size={24} /></span><div><strong>{stale ? 'Previously loaded desk is empty' : 'Your desk is clear'}</strong><p>{stale ? 'Current folders have not been verified.' : 'Registered folders at your office will appear here.'}</p></div></div>
       ) : (
-        <div className="work-list">
+        <ul className="office-queue__list" aria-label="Folders at your office">
           {onDesk.map((doc) => (
-            <WorkCard
+            <FolderRow
               key={doc.document_id}
-              kicker={doc.document_id}
-              title={doc.title || doc.type || 'Folder'}
+              doc={doc}
               meta={doc.type}
-              pill="On desk"
+              pill="In office"
               tone="info"
               verb="Send"
-              onOpen={() => navigate(`/documents?id=${encodeURIComponent(doc.document_id)}`)}
+              onOpen={() => navigate(scanTo(doc.document_id))}
             />
           ))}
-        </div>
+        </ul>
       )}
     </section>
   )
@@ -104,24 +116,23 @@ export default function StaffHomePage() {
       </div> : null}
       {loading && data && !error ? <p className="hint" role="status">Refreshing dashboard. Showing previously loaded data; counts and folders may be out of date.</p> : null}
 
-      {data ? <HomeMetrics items={[
-        { label: 'Received', value: received, detail: 'Today' },
-        { label: 'Sent', value: sent, detail: 'Today' },
-        { label: 'On desk', value: active, detail: 'Right now' },
-      ]} /> : null}
-      <HomeActions
-        incoming={data ? incoming.length : null}
-        onDesk={data ? onDesk.length : null}
-        incomingId={!stale && incoming.length === 1 ? incoming[0].document_id : null}
-        onDeskId={!stale && onDesk.length === 1 ? onDesk[0].document_id : null}
-      />
-      <HomeTaskLinks />
+      {data ? <section className="staff-hero" aria-label="Next for you">
+        <div className="staff-hero__main">
+          <span className="staff-hero__cap">Next for you</span>
+          <span className={`staff-hero__big${arriving ? ' is-arriving' : ''}`}>{nextCount}</span>
+          <span className="staff-hero__what">{nextWords}</span>
+        </div>
+        <div className="staff-hero__actions" aria-label="What do you want to do?">
+          <Link className="btn" to={arriving ? receiveTo : sendTo}>{arriving ? 'Receive a folder' : 'Send a folder'}</Link>
+          <Link className="btn-secondary" to={arriving ? sendTo : receiveTo}>{arriving ? 'Send a folder' : 'Receive a folder'}</Link>
+          <Link className="btn-secondary" to="/register">Register a folder</Link>
+        </div>
+      </section> : null}
 
       <div className={`workspace-queues${arriving ? " workspace-queues--arriving" : ""}`}>
         {arriving ? incomingPanel : deskPanel}
         {arriving ? deskPanel : incomingPanel}
       </div>
-      {data ? <HomeActivity title="Today's activity" caption="Latest activity at your office, newest first" rows={data.recent_movements} named onOpen={(id) => navigate(`/documents?id=${encodeURIComponent(id)}`)} /> : null}
       {data ? <HomeUpdated at={updated} failed={Boolean(error)} /> : null}
     </div>
   )

@@ -17,3 +17,17 @@
   .app-shell .requests-page.requests-page--clear .request-search > .field { flex: 1 1 100%; min-width: 0; }
   .app-shell .requests-page.requests-page--clear .request-search > button { width: auto; flex: 0 0 auto; }
 }
+
+/* Requests (23 November 2026): status chips replace the dropdown; a late request shows how late. */
+.app-shell .request-status-chips { margin-left: auto; }
+.app-shell .request-card__end { display: inline-flex; align-items: center; gap: 10px; }
+.app-shell .request-card__late { color: #b42318; font-size: 16px; font-weight: 700; }
+
+/* New request opens as a dialog (23 November 2026). */
+.app-shell .request-quick-dates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.app-shell .modal-panel #request-create-form { display: grid; gap: 16px; padding: 0; border: 0; box-shadow: none; background: transparent; }
+.app-shell .request-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.app-shell .request-date-row input { flex: 1 1 11rem; min-width: 0; }
+.app-shell .request-date-row .request-quick-dates { margin-top: 0; }
+.app-shell .request-quick-dates .btn-secondary { width: auto; min-width: 0; padding-inline: 14px; }
+.app-shell .modal-panel #request-create-form > .btn { width: 100%; }

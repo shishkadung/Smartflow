@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../scoped-read.js'
 import { ApiError } from '../api.js'
 import { formatWhen } from '../tracking.js'
-import { DocTable, ExceptionCard, LifeEmpty, LifeSkeleton, Overview, Segmented, StatusPill, statTone } from '../components/ui.jsx'
+import FolderPeek from '../components/FolderPeek.jsx'
+import { DocTable, EXCEPTION_KINDS, statTone, LifeEmpty, LifeSkeleton, Modal, Overview, Segmented, StatusPill } from '../components/ui.jsx'
 
 const ACTIVITY_LABELS = {
   'signup.approve': 'Sign-up approved',
@@ -47,6 +48,63 @@ const OUTCOMES = {
 
 function who(r) {
   return [r.username, r.office_code].filter(Boolean).join(' · ') || '—'
+}
+
+function labelsLine(labels) {
+  const expired = Number(labels.expired) || 0
+  const soon = Number(labels.expiring_30d) || 0
+  const active = Number(labels.active_folders) || 0
+  const a = expired === 0 ? 'none expired' : `${expired} expired, reprint`
+  const b = soon === 0 ? 'none expiring within 30 days' : `${soon} expiring within 30 days`
+  return `${a}, ${b} · ${active} ${active === 1 ? 'folder' : 'folders'} still moving`
+}
+
+const kindOf = type => EXCEPTION_KINDS[type] || { label: type || 'Exception', tone: 'neutral' }
+
+/** Folders that need a look: filter chips with counts, then one table. A row opens the folder history. */
+function ExceptionTable({ exceptions }) {
+  const [kind, setKind] = useState('all')
+  const [picked, setPicked] = useState(null)
+  const counts = useMemo(() => {
+    const map = new Map()
+    for (const ex of exceptions) map.set(ex.exception_type, (map.get(ex.exception_type) || 0) + 1)
+    return [...map.entries()]
+  }, [exceptions])
+  const active = kind === 'all' || counts.some(([type]) => type === kind) ? kind : 'all'
+  const shown = active === 'all' ? exceptions : exceptions.filter(ex => ex.exception_type === active)
+  return (
+    <>
+      <div className="qr-chips" role="group" aria-label="Show folders by what is wrong">
+        <button type="button" className={active === 'all' ? 'is-active' : undefined} aria-pressed={active === 'all'} onClick={() => setKind('all')}>All {exceptions.length}</button>
+        {counts.map(([type, count]) => <button key={type} type="button" className={active === type ? 'is-active' : undefined} aria-pressed={active === type} onClick={() => setKind(type)}>{kindOf(type).label} {count}</button>)}
+      </div>
+      <div className="table-wrap">
+        <table className="data-table qr-exceptions">
+          <caption className="sr-only">Folders that need a look</caption>
+          <thead><tr>{['Tracking ID', 'What is wrong', 'Detail', 'Since', ''].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          <tbody>{shown.map((ex, i) => {
+            const k = kindOf(ex.exception_type)
+            return <tr key={`${ex.document_id}-${ex.exception_type}-${i}`}>
+              <td data-label="Tracking ID"><strong className="nowrap">{ex.document_id}</strong></td>
+              <td data-label="What is wrong"><StatusPill tone={k.tone}>{k.label}</StatusPill></td>
+              <td data-label="Detail">{ex.detail || '—'}</td>
+              <td data-label="Since">{ex.last_scanned_at ? formatWhen(ex.last_scanned_at) : '—'}</td>
+              <td data-label=""><button type="button" className="btn-secondary qr-exceptions__details" aria-label={`Show details of ${ex.document_id}`} onClick={() => setPicked(ex)}>Details</button></td>
+            </tr>
+          })}</tbody>
+        </table>
+      </div>
+      <Modal open={Boolean(picked)} title={picked ? picked.document_id : 'Folder that needs a look'} onClose={() => setPicked(null)} footer={picked ? <>
+        <button type="button" className="btn-secondary" onClick={() => setPicked(null)}>Close</button>
+        <Link className="btn" to={`/history?id=${encodeURIComponent(picked.document_id)}`}>Open folder history</Link>
+      </> : null}>
+        {picked ? <>
+          <p className="qr-peek-why"><StatusPill tone={kindOf(picked.exception_type).tone}>{kindOf(picked.exception_type).label}</StatusPill> {picked.detail || ''}</p>
+          <FolderPeek key={picked.document_id} documentId={picked.document_id} />
+        </> : null}
+      </Modal>
+    </>
+  )
 }
 
 export default function AdminQrMonitorPage() {
@@ -121,7 +179,6 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
       {error ? <div className="error" role="alert"><strong>{data ? 'Monitor refresh failed' : 'QR monitor unavailable'}</strong><p>{error}</p>{data ? <p>Showing previously loaded records; they may be out of date.</p> : null}<button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>Retry monitor</button></div> : null}
       {exportError ? <div className="error" role="alert">{exportError}</div> : null}
       <div className="toolbar">
-        <button type="button" className="btn-ghost" disabled={exporting || !verified} onClick={onExport}>{exporting ? 'Preparing…' : 'Download scan CSV'}</button>
         <Segmented
           value={hours}
           onChange={onHours}
@@ -136,44 +193,36 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
             { value: 'rejected', label: 'Rejected' },
           ]}
         />
+        <button type="button" className="btn-secondary qr-toolbar__csv" disabled={exporting || !verified} onClick={onExport}>{exporting ? 'Preparing…' : 'Download scan CSV'}</button>
       </div>
-      {summary ? (
-        <div className="stats sf-life__stats">
-          <div className={statTone(summary.accepted, 'stat--in')}><b>{Number(summary.accepted) || 0}</b><span>Accepted</span></div>
-          <div className={statTone(summary.rejected, 'stat--overdue')}><b>{Number(summary.rejected) || 0}</b><span>Rejected</span></div>
-        </div>
-      ) : null}
       <div className="admin-grid admin-grid--stack">
         <div className="card sf-life__panel">
-          <h3 className="section-title">Custody exceptions</h3>
+          <h3 className="section-title">Folders that need a look</h3>
           {!canReadExceptions ? <p className="muted">Custody exceptions are available to Accounting administrators.</p> : <>
-          <p className="muted">Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents across recorded folder history.</p>
           {loading && exceptions.length === 0 ? <LifeSkeleton rows={2} label="Loading exceptions" /> : null}
           {exceptionError ? <div className="error" role="alert">Custody exceptions unavailable. {exceptionError}<button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>Retry exceptions</button></div> : null}
           {verified && !exceptionError && exceptions.length === 0 ? (
             <LifeEmpty icon="coaSupport" tone="ok">No custody exceptions found.</LifeEmpty>
           ) : null}
           {!loading && !verified && !exceptionError && exceptions.length === 0 ? <p className="muted">Custody exceptions have not been verified.</p> : null}
-          {exceptions.length > 0 ? (
-            <div className="exception-grid">
-              {exceptions.map((ex, i) => (
-                <ExceptionCard key={`${ex.document_id}-${ex.exception_type}-${i}`} exception={ex} />
-              ))}
-            </div>
-          ) : null}
+          {exceptions.length > 0 ? <ExceptionTable exceptions={exceptions} /> : null}
+          <details className="qr-about">
+            <summary>What counts as a folder that needs a look</summary>
+            <p className="muted">Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents across recorded folder history.</p>
+          </details>
           </>}
         </div>
-        {labels ? <div className="card sf-life__panel qr-labels" aria-label="QR label status">
+        {labels && (Number(labels.expired) > 0 || Number(labels.expiring_30d) > 0) ? <div className="card sf-life__panel qr-labels" aria-label="QR label status">
           <h3 className="section-title">QR labels on folders still moving</h3>
-          <div className="stats sf-life__stats">
+          {(Number(labels.expired) > 0 || Number(labels.expiring_30d) > 0) ? <div className="stats sf-life__stats">
             <div className={statTone(labels.expired, 'stat--overdue')}><b>{labels.expired}</b><span>Expired, reprint</span></div>
             <div className={statTone(labels.expiring_30d, 'stat--overdue')}><b>{labels.expiring_30d}</b><span>Expire within 30 days</span></div>
-            <div className="stat"><b>{labels.active_folders}</b><span>Folders still moving</span></div>
-          </div>
-          <p className="muted">{labels.basis}</p>
+          </div> : null}
+          {labels.basis ? <details className="qr-about"><summary>How long a QR label is valid</summary><p className="muted">{labels.basis}</p></details> : null}
         </div> : null}
         <div className="card sf-life__panel">
           <h3 className="section-title">Scan events · last {windowLabel}</h3>
+          {summary ? <p className="muted qr-scan-counts">{Number(summary.accepted) || 0} accepted · {Number(summary.rejected) || 0} refused</p> : null}
           {suspicious.length > 0 ? (
             <>
               <h4 className="section-title section-title--sub">Needs review</h4>
@@ -189,12 +238,11 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
             </>
           ) : null}
           {topReasons.length > 0 ? (
-            <>
-              <h4 className="section-title section-title--sub">Why scans were refused</h4>
+            <details className="qr-fold"><summary>Why scans were refused</summary>
               <ul className="qr-reasons">
                 {topReasons.map((reason, i) => <li key={`${reason.code}-${i}`}><strong>{reason.label || reason.code}</strong> <StatusPill tone="warn">{reason.count}</StatusPill>{reason.advice ? <span className="muted"> {reason.advice}</span> : null}</li>)}
               </ul>
-            </>
+            </details>
           ) : null}
           {repeatFolders.length > 0 ? (
             <>
@@ -211,8 +259,7 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
             </>
           ) : null}
           {byOffice.length > 0 ? (
-            <>
-              <h4 className="section-title section-title--sub">Scans by office</h4>
+            <details className="qr-fold"><summary>Scans by office</summary>
               <DocTable
                 columns={[
                   { key: 'office_name', label: 'Office', render: (r) => `${r.office_name} (${r.office_code})` },
@@ -222,11 +269,10 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
                 ]}
                 rows={byOffice}
               />
-            </>
+            </details>
           ) : null}
           {daily.length > 0 ? (
-            <>
-              <h4 className="section-title section-title--sub">Scans per day</h4>
+            <details className="qr-fold"><summary>Scans per day</summary>
               <DocTable
                 columns={[
                   { key: 'day', label: 'Day', render: (r) => formatDay(r.day) },
@@ -235,13 +281,13 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
                 ]}
                 rows={daily}
               />
-            </>
+            </details>
           ) : null}
           {rows.length > 0 ? <h4 className="section-title section-title--sub">Latest scans</h4> : null}
           {loading && rows.length === 0 ? (
             <LifeSkeleton rows={4} label="Loading scan events" />
           ) : rows.length === 0 && !verified ? <p className="muted">Scan events have not been verified.</p> : rows.length === 0 ? (
-            <LifeEmpty icon="qrMonitor">No scan events. Try a longer time window to see earlier scans.</LifeEmpty>
+            <p className="muted qr-empty">No scan events. Try a longer time window to see earlier scans.</p>
           ) : (
             <DocTable
               scroll
@@ -270,7 +316,7 @@ export function QrMonitorContent({ data, error, loading, canReadExceptions = tru
           {loading && activity.length === 0 ? (
             <LifeSkeleton rows={3} label="Loading activity" />
           ) : activity.length === 0 && !verified ? <p className="muted">Admin and account activity has not been verified.</p> : activity.length === 0 ? (
-            <LifeEmpty icon="coaSupport" tone="ok">No admin or account actions in the last 7 days.</LifeEmpty>
+            <p className="muted qr-empty">No admin or account actions in the last 7 days.</p>
           ) : (
             <DocTable
               scroll

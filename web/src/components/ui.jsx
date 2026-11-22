@@ -4,7 +4,7 @@ import sealImg from '../assets/brand/urbiztondo_seal.png'
 import { SfIcon } from '../icons.jsx'
 import { formatWhen, reportPeriodBounds } from '../tracking.js'
 
-const EXCEPTION_KINDS = {
+export const EXCEPTION_KINDS = {
   unforwarded: { label: 'Not received yet', tone: 'warn' },
   wrong_receiver: { label: 'Wrong receiver', tone: 'bad' },
   skipped_office: { label: 'Skipped office', tone: 'bad' },
@@ -85,14 +85,8 @@ export function Overview({ strap, title, body, chips, hint, actions, children })
 export function CoaSummaryHero({
   monthLabel,
   docsInPeriod = 0,
-  onChangeMonth,
-  monthValue,
-  period = 'month',
   children,
 }) {
-  const isYear = period === 'year'
-  const isQuarter = period === 'quarter'
-  const { minYear, maxYear, minMonth, maxMonth, quarters: quarterOptions } = reportPeriodBounds()
   return (
     <section className="coa-hero">
       <div className="coa-hero__band">
@@ -101,42 +95,49 @@ export function CoaSummaryHero({
           <h3 className="coa-hero__title">{monthLabel}</h3>
           <span className="coa-hero__rule" aria-hidden />
           <p className="coa-hero__meta">
-            {docsInPeriod == null ? 'Activity count not verified' : `${docsInPeriod} documents with activity · municipal system`}
+            {docsInPeriod == null ? 'Activity count not verified' : `${docsInPeriod} ${docsInPeriod === 1 ? 'document' : 'documents'} with activity · municipal system`}
           </p>
         </div>
-        {onChangeMonth ? (
-          <label className="coa-hero__month">
-            <span>{isYear ? 'Year' : isQuarter ? 'Quarter' : 'Month'}</span>
-            {isYear ? (
-              <input
-                type="number"
-                min={minYear}
-                max={maxYear}
-                step={1}
-                value={monthValue}
-                onChange={(e) => onChangeMonth(e.target.value)}
-              />
-            ) : isQuarter ? (
-              <select value={monthValue} onChange={(e) => onChangeMonth(e.target.value)}>
-                {quarterOptions.map((value) => {
-                  const [y, q] = value.split('-')
-                  return <option key={value} value={value}>{`${q} ${y}`}</option>
-                })}
-              </select>
-            ) : (
-              <input
-                type="month"
-                min={minMonth}
-                max={maxMonth}
-                value={monthValue}
-                onChange={(e) => onChangeMonth(e.target.value)}
-              />
-            )}
-          </label>
-        ) : null}
       </div>
       {children ? <div className="coa-hero__body">{children}</div> : null}
     </section>
+  )
+}
+
+/** The Month, Quarter or Year field that chooses which period the Custody reports page shows. It sits beside the Monthly / Quarterly / Annual switch, not inside the summary card. */
+export function ReportPeriodPicker({ period = 'month', value, onChange }) {
+  const isYear = period === 'year'
+  const isQuarter = period === 'quarter'
+  const { minYear, maxYear, minMonth, maxMonth, quarters: quarterOptions } = reportPeriodBounds()
+  return (
+    <label className="report-period__picker">
+      <span>{isYear ? 'Year' : isQuarter ? 'Quarter' : 'Month'}</span>
+      {isYear ? (
+        <input
+          type="number"
+          min={minYear}
+          max={maxYear}
+          step={1}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : isQuarter ? (
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          {quarterOptions.map((option) => {
+            const [y, q] = option.split('-')
+            return <option key={option} value={option}>{`${q} ${y}`}</option>
+          })}
+        </select>
+      ) : (
+        <input
+          type="month"
+          min={minMonth}
+          max={maxMonth}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </label>
   )
 }
 
@@ -211,9 +212,9 @@ export function WorkCard({ kicker, title, meta, pill, tone = 'info', verb, onOpe
   )
 }
 
-export function Segmented({ value, onChange, options }) {
+export function Segmented({ value, onChange, options, label }) {
   return (
-    <div className="segmented" role="tablist">
+    <div className="segmented" role="tablist" aria-label={label}>
       {options.map((opt) => (
         <button
           key={opt.value}

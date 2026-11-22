@@ -4,7 +4,7 @@ import { FolderContentsSummary } from './FolderContents.jsx'
 
 export function DocumentStatus({ document: doc }) {
   const completed = doc.tray === 'completed'
-  const label = completed ? 'Completed' : doc.tray === 'incoming' ? 'Awaiting receipt' : doc.current_status === 'OUT' ? 'Sent' : doc.current_status === 'IN' ? 'In office' : 'Registered'
+  const label = completed ? 'Completed' : doc.tray === 'incoming' ? 'To receive' : doc.current_status === 'OUT' ? 'On the way' : doc.current_status === 'IN' ? (doc.tray === 'elsewhere' && doc.current_office_name ? `At ${doc.current_office_name}` : 'In office') : 'Registered'
   return <StatusPill tone={completed || doc.current_status === 'IN' ? 'ok' : doc.current_status === 'OUT' ? 'warn' : 'neutral'}>{label}</StatusPill>
 }
 
@@ -14,7 +14,8 @@ export function PapersFlag({ document: doc }) {
   return <StatusPill tone="warn">{doc.type === 'Disbursement Voucher' ? 'Supporting documents incomplete' : 'Contents incomplete'}</StatusPill>
 }
 
-export default function DocumentSummary({ document: doc }) {
+/** `showContents` is on for Documents and Scan. History turns it off: each receipt in its trail already shows its own counts. */
+export default function DocumentSummary({ document: doc, showContents = true }) {
   return (
     <div className="document-summary">
       <h3 className="document-title">{doc.title}</h3>
@@ -23,18 +24,18 @@ export default function DocumentSummary({ document: doc }) {
         {doc.current_office_name ? <div><dt>{doc.current_status === 'OUT' ? 'Sent from' : 'Current office'}</dt><dd>{doc.current_office_name}</dd></div> : null}
         {doc.current_status === 'OUT' ? <div><dt>Destination</dt><dd>{doc.destination_office_name || 'Unspecified office'}</dd></div> : null}
         {doc.current_status === 'OUT' ? <div><dt>Receipt</dt><dd>Not recorded by the receiving office yet</dd></div> : null}
-        {doc.tray !== 'completed' && doc.due_at_display && doc.due_at_display !== '—' ? <div className={doc.is_overdue ? 'document-summary__deadline is-overdue' : 'document-summary__deadline'}><dt>Deadline</dt><dd>{doc.due_at_display}{doc.is_overdue ? <span>Past deadline</span> : null}</dd></div> : null}
+        {doc.tray !== 'completed' && doc.due_at_display && doc.due_at_display !== '—' ? <div className={doc.is_overdue ? 'document-summary__deadline is-overdue' : 'document-summary__deadline'}><dt>Due</dt><dd>{doc.due_at_display}</dd></div> : null}
       </dl>
-      {['incomplete', 'discrepancy'].includes(doc.contents_status || doc.folder_inventory?.status) ? <p className="document-content-warning">{(doc.contents_status || doc.folder_inventory?.status) === 'incomplete' ? 'Folder contents incomplete.' : 'Folder contents discrepancy recorded.'} Review the counts and notes below.</p> : null}
+      {showContents && ['incomplete', 'discrepancy'].includes(doc.contents_status || doc.folder_inventory?.status) ? <p className="document-content-warning" role="status"><span className="document-content-warning__mark" aria-hidden="true">!</span><span>{(doc.contents_status || doc.folder_inventory?.status) === 'incomplete' ? 'Folder contents incomplete.' : 'Folder contents discrepancy recorded.'} Open Folder details and contents to see the counts and notes.</span></p> : null}
       <details className="document-secondary">
-        <summary>Folder details and contents</summary>
+        <summary>{showContents ? 'Folder details and contents' : 'Folder details'}</summary>
         <dl className="document-meta">
         {doc.last_scanned_at ? <div><dt>Last movement</dt><dd>{formatWhen(doc.last_scanned_at)}</dd></div> : null}
         <div><dt>Reference</dt><dd>{doc.reference_no || '—'}</dd></div>
         <div><dt>Type</dt><dd>{doc.type}</dd></div>
         <div><dt>Origin</dt><dd>{doc.origin_office_name}</dd></div>
         </dl>
-        <FolderContentsSummary document={doc} />
+        {showContents ? <FolderContentsSummary document={doc} /> : null}
       </details>
     </div>
   )

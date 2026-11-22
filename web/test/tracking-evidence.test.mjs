@@ -29,10 +29,9 @@ const movements = [
   { id: 3, status: 'IN', office_name: 'Accounting Office', user_name: 'Second receiving clerk', scanned_at: '2026-10-03 08:00:00', contents_receipt: { ...firstReceipt, total_pages: 8, status: 'complete', reason: '', items: firstReceipt.items.map(item => ({ ...item, pages: item.registered_pages })) }, is_current: true },
 ]
 
-test('full History and the custody journey retain every receipt with its own counts and full notes', () => {
+test('full History and the full History trail retains every receipt with its own counts and full notes', () => {
   for (const html of [
     render(HistoryTimeline, { document: { id: 'DOC-2026-000001' }, movements }),
-    render(DocumentJourney, { document: { tray: 'in_office', current_status: 'IN', current_office_name: 'Accounting Office', journey: movements } }),
   ]) {
     for (const copy of ['8 registered pages · 5 received pages', '8 registered pages · 8 received pages', 'Receipt contents incomplete', 'Receipt contents checked complete', 'Signed supporting schedule: 3 registered → 2 received · 1 page missing', 'Signed authority: 2 registered → 0 received · 2 pages missing · required item missing', 'END OF CLERK NOTE.']) assert.ok(html.includes(copy), copy)
     assert.ok(html.includes(firstReceipt.reason), 'the full earlier discrepancy explanation survives a later complete receipt')
@@ -52,9 +51,6 @@ test('legacy receipts keep unknown counts distinct from recorded zero and retain
 test('computed route completion does not fabricate filing evidence, while an explicit filing keeps its recorded event', () => {
   const doc = { id: 'DOC-2026-000001', title: 'Completed DV', tray: 'completed', trail_complete: true, current_office_name: 'Treasury Office', current_status: 'IN', journey: movements }
   assert.doesNotMatch(render(HistoryTimeline, { document: doc, movements }), /Filed/)
-  const journey = render(DocumentJourney, { document: doc })
-  assert.match(journey, /Journey complete/)
-  assert.doesNotMatch(journey, /Filed|ongoing/)
   assert.doesNotMatch(render(DocumentList, { documents: [doc], onSelect() {} }), /Filed/)
   const explicit = render(HistoryTimeline, { document: { ...doc, filed_by: { filed_at: '2026-10-04 09:00:00', name: 'Filing clerk', office_name: 'Accounting Office' } }, movements })
   assert.match(explicit, /Filed at Accounting Office/)
@@ -84,4 +80,13 @@ test('History and exact Documents links return only to a sanitized local custody
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
     else delete globalThis.localStorage
   }
+})
+
+test('the Documents panel has no Document journey list; full History (linked from the panel) holds every receipt, note and correction', async () => {
+  const { readFileSync } = await import('node:fs')
+  const html = render(DocumentJourney, { document: { id: 'DOC-2026-000001', tray: 'in_office', current_status: 'IN', current_office_name: 'Accounting Office', journey: movements } })
+  assert.ok(!html.includes('Document journey'))
+  assert.ok(html.includes('Download audit trail (CSV)'))
+  const page = readFileSync(new URL('../src/pages/DocumentsPage.jsx', import.meta.url), 'utf8')
+  assert.ok(page.includes('Open full activity history →'))
 })

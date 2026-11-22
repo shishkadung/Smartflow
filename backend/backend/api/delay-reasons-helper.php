@@ -47,11 +47,12 @@ function smartflow_delay_reasons_for_document(PDO $pdo, string $documentId): arr
     }, $stmt->fetchAll());
 }
 
-/** Whether this staff member's office is responsible for the folder's current wait: the holder, or the sender or receiver while it is in transit. */
+/**
+ * Whether this staff member's office is responsible for the folder's current wait: the office holding it, or, once it has
+ * been sent and not yet received, the office that sent it. The office it was sent to has not received it, so it explains nothing yet.
+ */
 function smartflow_can_record_delay_reason(array $user, array $last): bool
 {
     if (($user['role'] ?? '') !== 'staff') return false;
-    $office = (int)$user['office_id'];
-    return (int)$last['office_id'] === $office
-        || ($last['status'] === 'OUT' && (int)($last['destination_office_id'] ?? 0) === $office);
+    return (int)$last['office_id'] === (int)$user['office_id'];
 }

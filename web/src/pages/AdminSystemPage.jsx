@@ -1,7 +1,7 @@
 import { useAuth } from '../auth.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api.js'
-import { LifeEmpty, Overview, StatusPill, statTone } from '../components/ui.jsx'
+import { LifeEmpty, Overview, StatusPill } from '../components/ui.jsx'
 
 const EMAIL_MODES = { gmail: 'Gmail (SMTP)', smtp: 'SMTP mail server', live: 'Live sending', sandbox: 'Sandbox (test inbox only)', custom: 'Custom provider address', not_configured: 'Not configured' }
 
@@ -43,25 +43,6 @@ export default function AdminSystemPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadedAt, setLoadedAt] = useState(null)
-  const [testing, setTesting] = useState(false)
-  const [testResult, setTestResult] = useState(null)
-  const [testError, setTestError] = useState('')
-
-  async function sendTestEmail() {
-    if (testing) return
-    setTesting(true)
-    setTestResult(null)
-    setTestError('')
-    try {
-      const result = await smartflow.systemEmailTest()
-      setTestResult(result)
-      if (result.email) setData((current) => (current ? { ...current, email: result.email } : current))
-    } catch (e) {
-      setTestError(e instanceof ApiError ? e.message : 'Could not send the test email. Check the connection and try again.')
-    } finally {
-      setTesting(false)
-    }
-  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -112,45 +93,23 @@ export default function AdminSystemPage() {
 
       {data ? (
         <>
-          <div className="admin-system-grid">
-            <div className="card sf-life__panel admin-system-row">
-              <div>
-                <strong>API / PHP</strong>
-                <p className="muted">{stale ? 'Last reported: ' : ''}{st.api || '—'}</p>
-                <p className="muted">{st.php_version || ''}</p>
-              </div>
-              <StatusPill tone={stale ? 'warn' : apiOk ? 'ok' : 'bad'}>{stale ? 'Unverified' : apiOk ? 'online' : 'offline'}</StatusPill>
+          <section className={`system-hero is-${stale ? 'stale' : apiOk ? 'ok' : 'bad'}`} aria-label="System health">
+            <div>
+              <p className="system-hero__caption">API and database</p>
+              <p className="system-hero__big"><span className="system-hero__dot" aria-hidden="true" />{stale ? 'Unverified' : apiOk ? 'Online' : 'Offline'}</p>
+              <p className="muted">{stale ? 'Last reported: ' : ''}{st.api || '—'}</p>
             </div>
-            <div className="card sf-life__panel">
-              <strong>MySQL</strong>
-              <p className="muted">
-                {st.mysql_version || '—'} · {st.documents ?? 0} documents in DB
-              </p>
-            </div>
-            {users ? (
-              <div className="card sf-life__panel">
-                <strong>Accounts by role</strong>
-                <p className="muted">
-                  {roles.staff ?? 0} clerks · {roles.head ?? 0} heads · {roles.admin ?? 0} admin
-                </p>
-              </div>
-            ) : null}
-            <div className="stats sf-life__stats">
-              <div className={statTone(users.active ?? ops.pending_signups ?? 0, 'stat--desk')}>
-                <b>{users.active ?? ops.pending_signups ?? 0}</b>
-                <span>Active users</span>
-              </div>
-              <div className={statTone(ops.movements_today ?? 0, 'stat--in')}>
-                <b>{ops.movements_today ?? 0}</b>
-                <span>Movements today</span>
-              </div>
-            </div>
-            <div className="card sf-life__panel">
-              <strong>Flagged documents</strong>
-              <p className="muted">{ops.flagged_total ?? 0} total in system</p>
-            </div>
+            <StatusPill tone={stale ? 'warn' : apiOk ? 'ok' : 'bad'}>{stale ? 'Unverified' : apiOk ? 'online' : 'offline'}</StatusPill>
+          </section>
+          <div className="system-tiles">
+            <div className="system-tile"><b>{st.documents ?? 0}</b><span>Folders in the system</span></div>
+            <div className="system-tile"><b>{users.active ?? ops.pending_signups ?? 0}</b><span>Active users</span><small>{roles.staff ?? 0} clerks · {roles.head ?? 0} heads · {roles.admin ?? 0} admin</small></div>
+            <div className="system-tile"><b>{ops.movements_today ?? 0}</b><span>Movements today</span></div>
+            <div className="system-tile"><b>{ops.flagged_total ?? 0}</b><span>Flagged documents</span></div>
           </div>
-          <EmailChannelCard email={data.email} testing={testing} result={testResult} testError={testError} onTest={sendTestEmail} stale={stale} />
+          <details className="system-tech"><summary>Technical details</summary>
+            <p className="muted">PHP {st.php_version || '—'} · MySQL {st.mysql_version || '—'}</p>
+          </details>
         </>
       ) : null}
     </div>

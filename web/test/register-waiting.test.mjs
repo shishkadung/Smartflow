@@ -81,7 +81,7 @@ test('Register lists accepted requests waiting for a folder with a link into the
   assert.match(out, /Accepted requests waiting for a folder/)
   assert.match(out, /REQ-2026-0001/)
   assert.match(out, /Approved Budget/)
-  assert.match(out, /does not complete the request/)
+  assert.match(out, /stays Accepted until it is closed/)
   assert.match(JSON.stringify(tree, (key, value) => (typeof value === 'function' ? undefined : value)), /\/register\?request_id=12/)
 })
 

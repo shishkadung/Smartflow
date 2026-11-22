@@ -81,10 +81,10 @@ try {
         file_put_contents($fixture->root . '/report-release', 'continue');
         [$status, $report, $raw] = $fixture->finish($pending); $pending = null;
         if ($format === 'json') $matches = $coherent($report, $count);
-        elseif ($format === 'csv') $matches = str_contains($raw, '"Documents in period",' . $count)
-            && str_contains($raw, '"On time",' . $count . ',100') && str_contains($raw, '"Accounting Office",ACC,' . $count);
+        elseif ($format === 'csv') $matches = str_contains($raw, '"Documents in period: ' . $count . '"')
+            && str_contains($raw, '"On time / in process",' . $count . ',100') && str_contains($raw, '"Accounting Office",ACC,' . $count);
         else $matches = str_contains($raw, 'Documents in period: ' . $count . '</strong>')
-            && str_contains($raw, '<td>On time</td><td>' . $count . '</td><td>100%</td>')
+            && str_contains($raw, '<td>On time / in process</td><td>' . $count . '</td><td>100%</td>')
             && str_contains($raw, '<td>ACC</td><td>' . $count . '</td>');
         $fixture->check($status === 200 && $matches, "$format response retains one coherent database snapshot during the overlapping registration");
         [$status, $latest] = $fixture->call($request('json'), $admin);

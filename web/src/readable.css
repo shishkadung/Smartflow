@@ -9,7 +9,6 @@
 .app-shell .segmented button { min-height: 44px; min-width: 44px; font-size: 15px; }
 .app-shell .input { min-height: 44px; }
 .app-shell input[type="checkbox"], .app-shell input[type="radio"] { width: 22px; height: 22px; }
-.app-shell .top-search { min-height: 44px; }
 .app-shell .office-seal { min-height: 44px; }
 .app-shell .workspace-metric { min-height: 44px; }
 .app-shell details > summary { padding-block: 12px; }
@@ -50,7 +49,7 @@
 
 /* The Documents search box and the report month and search boxes are a full 44px high */
 .app-shell .document-page .document-find-controls .document-search input { min-height: 44px; }
-.app-shell :is(.coa-hero__month, .workflow-monitoring__month, .report-register__search) input { min-height: 44px; }
+.app-shell :is(.report-period__picker, .workflow-monitoring__month, .report-register__search) input { min-height: 44px; }
 
 /* Sign-in, sign-up and password recovery: the same 44px floor as the signed-in pages */
 .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea { min-height: 44px; }

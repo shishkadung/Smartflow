@@ -23,12 +23,12 @@ test('generated or missing addresses are flagged and confirmed ones are not', ()
   assert.equal(emailNeedsCheck(users[2]), false)
 })
 
-test('each account shows its email under the name, with a Manage action for staff and head only', () => {
+test('each account shows its email under the name, with a Manage action for every account', () => {
   const html = render(base)
   assert.match(html, /@head.one · real.head@gmail.com/)
   assert.match(html, /@no.mail · email not set/)
   assert.match(html, /aria-label="Manage clerk.one"/)
-  assert.doesNotMatch(html, /Manage self.admin/)
+  assert.match(html, /aria-label="Manage self.admin"/)
   assert.equal((html.match(/>Check email</g) || []).length, 2)
 })
 

@@ -131,3 +131,19 @@ test('footer availability preserves accepted-DV release and requester cancellati
   assert.match(requesterHtml, /Cancel request/)
   assert.doesNotMatch(requesterHtml, /Accept request|Decline|Mark payment released|Close request/)
 })
+
+test('the longest late request is picked by whole days and the due day is still on time', async () => {
+  const { daysLate, longestLateRequest } = await server.ssrLoadModule('/src/pages/RequestsPage.jsx')
+  const now = new Date(2026, 10, 23)
+  assert.equal(daysLate('2026-11-23', now), null)
+  assert.equal(daysLate('2026-11-22', now), 1)
+  assert.equal(daysLate('2026-10-28', now), 26)
+  assert.equal(daysLate('', now), null)
+  const rows = [
+    { id: 1, is_overdue: true, required_by: '2026-10-28' },
+    { id: 2, is_overdue: true, required_by: '2026-10-25' },
+    { id: 3, is_overdue: false, required_by: '2026-09-01' },
+  ]
+  assert.equal(longestLateRequest(rows, now).req.id, 2)
+  assert.equal(longestLateRequest([rows[2]], now), null)
+})

@@ -8,6 +8,7 @@ require __DIR__ . '/config.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 require_once __DIR__ . '/movement-corrections-helper.php';
 require_once __DIR__ . '/delay-reasons-helper.php';
+require_once __DIR__ . '/folder-reminders-helper.php';
 require_once __DIR__ . '/report-export-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -87,6 +88,21 @@ foreach (smartflow_delay_reasons_for_document($pdo, $id) as $r) {
         'person' => $r['recorded_by_name'],
         'username' => null,
         'detail' => trim($r['reason_label'] . (($r['note'] ?? '') !== '' ? ': ' . $r['note'] : '')),
+    ];
+}
+
+foreach (smartflow_reminders_for_document($pdo, $id) as $r) {
+    $events[] = [
+        'at' => (string)$r['sent_at'],
+        'order' => 4,
+        'seq' => (int)$r['id'],
+        'kind' => 'reminder',
+        'action' => 'REMINDER',
+        'office_code' => $r['from_office_code'],
+        'destination_code' => $r['to_office_code'],
+        'person' => $r['sent_by_name'],
+        'username' => null,
+        'detail' => 'Reminder to ' . $r['to_office_name'] . (($r['message'] ?? '') !== '' ? ': ' . $r['message'] : ''),
     ];
 }
 

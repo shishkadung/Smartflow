@@ -8,7 +8,7 @@ export const HELP_PAGES = {
     steps: [
       'Incoming: folders sent to your office. Press Receive only when the paper folder is in your hands.',
       'At your office: folders you hold. Send one to the next office, or send it back with a reason if something is wrong.',
-      'Administrators can look at any office and see which folders are late.',
+      'Administrators can look at any office and see which folders are late. The Accounting Head can use the switch at the top to see all offices or only the Accounting Office.',
       'Heads and administrators can only look. Office staff receive and send folders.',
       'Completed folders keep their QR and history. Filing is separate from payment release.',
     ],
@@ -71,11 +71,11 @@ export const HELP_PAGES = {
   },
   history: {
     title: 'How to use History',
-    purpose: 'Review who registered, received or sent a folder, or open the complete daily log of your office.',
+    purpose: 'Review who registered, received or sent a folder, or see what your office received and sent on one day.',
     steps: [
       'Folder history: enter a tracking ID or open History from a folder.',
-      'Read the timeline for the full path between offices.',
-      'Office activity: choose a date and Received or Sent. Use the page controls to review the complete log.',
+      'Read the folder history, one day at a time, for the full path between offices.',
+      'Office activity: pick a day, then All, Received or Sent. Select a folder to open its history; use Previous and Next for a long day.',
       'Use this for follow-ups and COA support checks.',
     ],
   },
@@ -85,16 +85,16 @@ export const HELP_PAGES = {
       'Alerts tell you which folders are late or have not been received yet. Administrators see all offices; everyone else sees their own office.',
     steps: [
       'Open an alert to see which document needs attention.',
-      'Overdue means the folder passed its deadline. The alert tells you which time limit was used.',
+      'Overdue means the folder passed its due date. The alert tells you which time limit was used.',
       'Receipt not recorded means the folder was sent, but the receiving office has not pressed Receive yet. The folder may have arrived.',
       'Other offices’ delays appear on their Alerts (or Admin municipal view).',
     ],
   },
   profile: {
     title: 'How to use Profile',
-    purpose: 'See profile is your identity card. Account & security is where you change photo, edit details, and password.',
+    purpose: 'Your name card opens your profile. Account & security is where you change photo, edit details, and password.',
     steps: [
-      'Open See profile for name, office, and desk stats.',
+      'Tap your name card for name, office, and desk stats.',
       'Open Account & security to update your photo, name/username/email, change password, or log out.',
       'Use Show getting-started tips under Account & security for a short role guide.',
     ],
@@ -105,8 +105,8 @@ export const HELP_PAGES = {
       'Overview of all offices. You watch the folders and prepare COA support. Clerks do the receiving and sending.',
     steps: [
       'Check active documents, overdue items, and pending sign-ups.',
-      'Open office tiles to see health per department.',
-      'Open Custody reports from the main navigation for audit preparation. QR monitor, account management and Thresholds are also in the navigation.',
+      'Under By office, open an office card to see its folders.',
+      'Open Custody reports from the main navigation for audit preparation. QR monitor, Users and Offices are also in the navigation. Offices opens Thresholds, where you set the time limits.',
       'Do not use this account to receive or send folders every day. The Accounting clerk account does that.',
     ],
   },
@@ -137,8 +137,9 @@ export const HELP_PAGES = {
       'Offices start with 48 processing hours (72 for an Approved Budget) and 24 hours to record receipt. These are starting values: change any of them to fit how each office works.',
       'Processing hours start from the recorded receipt at the office. Receipt hours start from that office’s recorded send.',
       'Calendar hours run continuously, including nights, weekends and holidays. 48 hours = 2 days.',
-      'A deadline set on an individual folder takes priority over these limits.',
+      'A due date set on an individual folder takes priority over these limits.',
       'These are SmartFlow’s own alert limits, not a legal or official deadline. They only flag delays. They do not receive or send a folder, and they do not release payment.',
+      'Open Offices to see every office’s limits side by side.',
     ],
   },
   adminOffices: {
@@ -146,7 +147,7 @@ export const HELP_PAGES = {
     purpose: 'Review municipal offices and their processing and receipt limits.',
     steps: [
       'Each office lists its current document-type rules.',
-      'Open Manage thresholds to review or change those limits.',
+      'Use Manage thresholds, or Edit limits beside an office, to review or change those limits on the Thresholds page.',
       'When no custom rule exists, the starting limits apply: 48 processing hours and 24 hours to record receipt.',
     ],
   },
@@ -237,10 +238,10 @@ export function roleTipFor(user) {
       title: 'Your account: Accounting Head / Admin',
       purpose: 'One sign-in covers your Accounting office work and your view of all offices. Office staff record receiving and sending.',
       bullets: [
-        'Accounting office groups your queue, office documents, analytics, folder lookup, Requests and Office checklists.',
-        'Office documents includes Incoming, At your office, Sent and Completed. Folder lookup only finds and reviews a folder.',
+        'Accounting office groups your queue, analytics, folder lookup, Requests and Office checklists.',
+        'Documents has a switch at the top: All offices, or Accounting Office, which also shows Incoming. Folder lookup only finds and reviews a folder.',
         'You can also see every office. Use Dashboard, Documents, History, Alerts, QR monitor and Custody reports for that.',
-        'Users, Offices, Thresholds and System remain available for administration.',
+        'Users, Offices and System remain available for administration. Offices also opens Thresholds, where you set time limits.',
       ],
     }
   }
@@ -250,7 +251,7 @@ export function roleTipFor(user) {
       purpose:
         'You watch folders across all offices and review the custody reports. Office staff record receiving and sending.',
       bullets: [
-        'Use Dashboard and Custody reports from the main navigation. QR monitor, account management and Thresholds are also directly available there.',
+        'Use Dashboard and Custody reports from the main navigation. QR monitor, Users and Offices are also directly available there. Offices opens Thresholds, where you set time limits.',
         'For Accounting folders, the Accounting clerk account does the receiving and sending.',
       ],
     }

@@ -80,7 +80,7 @@ test('long waits read in days, short ones in hours, and completed folders never 
 test('a long queue starts with one page, tells the head how many more exist and hides finished folders', () => {
   const queue = Array.from({ length: 45 }, (_, index) => item(`DOC-${String(index + 1).padStart(3, '0')}`, index < 40 ? 'in_office' : 'completed', index + 1))
   const html = render({ data: { stats: { in_office: 40, overdue: 0, avg_hours: 2 }, queue } })
-  assert.equal([...html.matchAll(/class="work-card /g)].length, QUEUE_PAGE_SIZE)
+  assert.equal([...html.matchAll(/class="office-queue__row"/g)].length, QUEUE_PAGE_SIZE)
   assert.match(html, /Showing 20 of 40/)
   assert.match(html, /Show 20 more/)
   assert.match(html, /Completed<span class="segmented__badge">5</)
@@ -90,5 +90,5 @@ test('with only finished folders the default view says so and points to Complete
   const html = render({ data: { stats: {}, queue: [item('DOC-1', 'completed', 4)] } })
   assert.match(html, /No active documents/)
   assert.match(html, /Show completed/)
-  assert.doesNotMatch(html, /work-card/)
+  assert.doesNotMatch(html, /office-queue__row/)
 })

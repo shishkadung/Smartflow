@@ -19,12 +19,8 @@ function keyframes(css, name) {
 }
 const properties = (body) => [...new Set([...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]))].sort()
 
-test('the document journey appears step by step, with a capped stagger', async () => {
-  const jsx = await read('components/DocumentJourney.jsx')
-  assert.match(jsx, /steps\.map\(\(step, index\) =>[^]*style=\{\{ '--i': Math\.min\(index, 8\) \}\}/)
+test('the trail animation keyframes stay opacity/transform only (the Documents journey is now a table of stays, with no stagger)', async () => {
   const css = await read('sf-life.css')
-  assert.match(css, /\.journey-steps li \{ animation: sf-trail-in 260ms ease-out both; animation-delay: calc\(var\(--i, 0\) \* 45ms\); \}/)
-  assert.match(css, /\.journey-steps li::before \{ animation: sf-trail-dot 320ms [^;]*both; animation-delay: calc\(var\(--i, 0\) \* 45ms \+ 80ms\); \}/)
   assert.deepEqual(properties(keyframes(css, 'sf-trail-in')), ['opacity', 'transform'])
   assert.deepEqual(properties(keyframes(css, 'sf-trail-dot')), ['transform'])
 })

@@ -1,0 +1,138 @@
+/* History page: Folder history (lookup, folder summary, the day-by-day trail) and Office activity (the daily log).
+   Loaded with the page, so it comes after readable.css: the sizes below already keep that file's floors
+   (16px reading text, 14px and up for everything smaller, 44px for anything you press, the 3px focus outline).
+   The look is deliberately plain: one readable column, hairlines instead of boxes, colour only where it means something. */
+
+/* The cards fill the page frame (1100px, set in clarity-pages.css) like the other pages; the rows inside stay short */
+.app-shell .history-page > :is(.history-lookup, .history-result, .history-office) { max-width: none; }
+
+/* ---------- Find a folder ---------- */
+.app-shell .history-lookup__form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 12px; }
+.app-shell .history-lookup__field { margin: 0; }
+.app-shell .history-lookup__paste,
+.app-shell .history-lookup__submit { width: auto; min-height: 44px; white-space: nowrap; }
+.app-shell .history-lookup__paste { min-width: 0; padding-inline: 22px; }
+.app-shell .history-lookup > .error { margin-top: 12px; }
+.app-shell .history-lookup .quick-open { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--sf-border); }
+.app-shell .history-lookup .quick-open__head strong { font-size: 15px; }
+
+/* ---------- The folder summary (the same component Documents uses) ---------- */
+/* The result is focused by script after it loads, only so a screen reader announces it. It is not something you press, so it shows no frame; every control inside keeps its own 3px outline. */
+.app-shell .history-result:focus { outline: none; }
+.app-shell .history-result > .error { margin-top: 12px; }
+.app-shell .history-result .document-summary__identity { justify-content: flex-start; gap: 8px 14px; }
+.app-shell .history-result .document-summary__status { justify-content: flex-start; }
+.app-shell .history-result .document-meta--primary { gap: 12px; }
+.app-shell .history-result .document-meta--primary > div { font-size: 1rem; }
+
+/* ---------- The folder trail ---------- */
+.app-shell .history-trail { margin-top: 28px; }
+.app-shell .history-trail__label { margin: 0 0 18px; font-size: 1.125rem; font-weight: 800; line-height: 1.3; color: var(--sf-ink); }
+.app-shell .history-trail__days { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; }
+
+/* One heading a day, with a hairline after it */
+.app-shell .history-trail__date { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; font-size: 1rem; font-weight: 800; line-height: 1.4; color: var(--sf-ink); }
+.app-shell .history-trail__date::after { content: ""; flex: 1; height: 1px; background: var(--sf-border-strong); }
+
+.app-shell .history-trail__events { list-style: none; margin: 0; padding: 0; }
+.app-shell .history-trail__event { position: relative; display: grid; grid-template-columns: 5.75rem 1.5rem minmax(0, 1fr); padding-bottom: 24px; }
+.app-shell .history-trail__event:last-child { padding-bottom: 0; }
+
+/* The time sits where the eye starts each row; the dot and the thin line join the rows of one day */
+.app-shell .history-trail__time { grid-column: 1; grid-row: 1; color: var(--sf-muted); font-size: 15px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-shell .history-trail__event::before { content: ""; grid-column: 2; grid-row: 1; justify-self: center; position: relative; z-index: 1; width: 12px; height: 12px; margin-top: 6px; border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 3px #eef2f7; }
+.app-shell .history-trail__event::after { content: ""; position: absolute; left: calc(6.5rem - 1px); top: 22px; bottom: -6px; width: 2px; background: #dbe4f0; }
+.app-shell .history-trail__event:last-child::after { display: none; }
+.app-shell .history-trail__body { grid-column: 3; grid-row: 1; min-width: 0; }
+
+/* One quiet grey dot for every step; only the step that says where the physical folder is now is lit, and it says so in words too */
+.app-shell .history-trail__event.is-now::before { background: var(--sf-blue); box-shadow: 0 0 0 4px #dbeafe; }
+.app-shell .history-trail__now { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: 999px; background: #e8f0ff; color: var(--sf-navy); font-size: 14px; font-weight: 700; line-height: 1.4; vertical-align: 1px; white-space: nowrap; }
+.app-shell .history-trail__title { display: block; font-size: 1rem; font-weight: 800; line-height: 1.4; color: var(--sf-ink); overflow-wrap: anywhere; }
+.app-shell .history-trail__person { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--sf-muted); overflow-wrap: anywhere; }
+
+/* What was written down (a note, a reason, a request's full purpose), and what was counted at a receipt */
+.app-shell .history-trail .timeline__note { max-width: 44rem; margin: 10px 0 0; padding: 10px 14px; border-radius: var(--sf-radius-md); background: var(--sf-bg2); font-size: 15px; line-height: 1.5; color: var(--sf-ink); }
+.app-shell .history-trail__body > .muted { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+.app-shell .history-trail__body .folder-contents-summary { margin: 10px 0 0; font-size: 15px; line-height: 1.5; }
+.app-shell .history-trail__body .folder-contents-summary > p { margin: 2px 0 0; color: var(--sf-muted); }
+.app-shell .history-trail__body .folder-contents-summary > ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* A statement from the system (not something a person wrote) is plain text, so it is not mistaken for a note */
+.app-shell .history-trail__statement { margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--sf-muted); }
+
+/* A receipt that checked out clean is one line you can open; anything else opens by itself, so a problem is never behind a press */
+.app-shell .history-trail__body details.folder-contents-summary { margin-top: 2px; }
+.app-shell .history-trail__body details.folder-contents-summary > summary { position: relative; min-height: 44px; padding: 11px 0 11px 20px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--sf-ink); }
+.app-shell .history-trail__body details.folder-contents-summary > summary::-webkit-details-marker { display: none; }
+.app-shell .history-trail__body details.folder-contents-summary > summary::before { content: ""; position: absolute; left: 3px; top: 18px; width: 7px; height: 7px; border-right: 2px solid #8896aa; border-bottom: 2px solid #8896aa; transform: rotate(-45deg); }
+.app-shell .history-trail__body details.folder-contents-summary[open] > summary::before { transform: rotate(45deg); }
+.app-shell .history-trail__body details.folder-contents-summary > summary > span { font-weight: 600; color: var(--sf-muted); }
+.app-shell .history-trail__body .folder-contents-summary__body { padding: 0 0 4px 20px; }
+.app-shell .history-trail__body .folder-contents-summary__body > p:not(.timeline__note) { margin: 0; color: var(--sf-muted); }
+.app-shell .history-trail__body .folder-contents-summary__body > ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* ---------- Office activity ---------- */
+/* The date and the filters come first. One heading then names the day in words (the date box shows it in numbers), the way the trail names each day, with the one instruction under it */
+.app-shell .history-activity-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 0 0 20px; }
+.app-shell .history-activity-controls > .field { width: 210px; }
+.app-shell .history-office__day { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.4; color: var(--sf-ink); overflow-wrap: anywhere; }
+.app-shell .history-office__day::after { content: ""; flex: 1; height: 1px; background: var(--sf-border-strong); }
+/* Written with the card in the selector so it outweighs the shared ".sf-life .muted" (14px) whichever sheet loads first */
+.app-shell .history-office > .history-office__hint { margin: 6px 0 14px; font-size: 15px; line-height: 1.5; }
+/* A failed refresh keeps the rows, so its notice sits right above the day heading: give it the same room the controls leave above the notice */
+.app-shell .history-office > .error + .history-office__day { margin-top: 20px; }
+
+/* The day's log is one list with hairlines between rows, two lines to a row, and every row says it opens the folder */
+.app-shell .history-activity { list-style: none; margin: 0; padding: 0; border: 1px solid var(--sf-border); border-radius: var(--sf-radius-lg); background: #fff; overflow: hidden; }
+.app-shell .history-activity > li + li { border-top: 1px solid var(--sf-border); }
+.app-shell .history-activity__row { display: grid; grid-template-columns: 5.75rem minmax(0, 1fr) 8.5rem auto; align-items: start; gap: 2px 12px; width: 100%; min-height: 44px; margin: 0; padding: 12px 16px; border: 0; border-radius: 0; background: #fff; color: var(--sf-ink); font: inherit; text-align: left; cursor: pointer; }
+.app-shell .history-activity__row:hover { background: var(--sf-bg2); }
+.app-shell .history-activity__row:focus-visible { outline-offset: -3px; }
+.app-shell .history-activity__row::after { content: ""; grid-column: 4; align-self: center; width: 9px; height: 9px; margin-right: 4px; border-top: 2px solid #8896aa; border-right: 2px solid #8896aa; transform: rotate(45deg); }
+.app-shell .history-activity__row:hover::after { border-color: var(--sf-blue); }
+.app-shell .history-activity__time { padding-top: 1px; color: var(--sf-muted); font-size: 15px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-shell .history-activity__status { padding-top: 1px; justify-self: end; }
+.app-shell .history-activity__main { display: grid; gap: 3px; min-width: 0; }
+.app-shell .history-activity__title { font-size: 1rem; font-weight: 800; line-height: 1.4; color: var(--sf-ink); overflow-wrap: anywhere; }
+.app-shell .history-activity__meta { font-size: 15px; line-height: 1.4; color: var(--sf-muted); overflow-wrap: anywhere; }
+.app-shell .history-activity__id { font-weight: 700; color: var(--sf-ink); }
+.app-shell .history-activity__main > .history-note { padding-top: 4px; font-size: 15px; line-height: 1.5; }
+.app-shell .history-office__pages { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+/* ---------- Narrow windows and phones: the date box takes the full width; the time moves above the words and the lookup stacks ---------- */
+@media (max-width: 760px) {
+  .app-shell .history-activity-controls > .field { width: 100%; }
+}
+@media (max-width: 639px) {
+  .app-shell .history-lookup__form { grid-template-columns: auto minmax(0, 1fr); }
+  .app-shell .history-lookup__field { grid-column: 1 / -1; }
+
+  .app-shell .history-trail__event { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .app-shell .history-trail__time { grid-column: 2; }
+  .app-shell .history-trail__event::before { grid-column: 1; margin-top: 5px; }
+  .app-shell .history-trail__event::after { left: calc(0.75rem - 1px); }
+  .app-shell .history-trail__body { grid-column: 2; grid-row: 2; }
+
+  .app-shell .history-activity__row { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; padding: 12px 14px; }
+  .app-shell .history-activity__main { grid-column: 1 / 3; grid-row: 2; }
+  .app-shell .history-activity__row::after { grid-column: 3; grid-row: 1 / span 2; }
+}
+
+/* A receipt with a problem names it first: the line that needs attention is bold and comes before the lines that match */
+.app-shell .folder-contents-summary--compact li.is-problem { color: var(--sf-ink); }
+
+/* The route line: the offices in order, the one holding the folder (or the one it is on its way to) marked in words as well as colour */
+.app-shell .history-route { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+.app-shell .history-route__stop { display: inline-flex; align-items: center; gap: 6px; }
+.app-shell .history-route__arrow { color: var(--sf-muted); font-size: 16px; }
+.app-shell .history-route__office { padding: 6px 12px; border: 1px solid var(--sf-border-strong); border-radius: 999px; font-size: 15px; line-height: 1.4; color: var(--sf-ink); overflow-wrap: anywhere; }
+.app-shell .history-route__stop--here .history-route__office { background: var(--sf-blue-soft, #e8f0ff); border-color: var(--sf-blue); color: var(--sf-navy); font-weight: 700; }
+.app-shell .history-route__stop--way .history-route__office { border-style: dashed; font-weight: 700; }
+
+/* The Tracking ID lookup sits on the right of the Folder history / Office activity tabs, on one row; it wraps under the tabs on a narrow screen */
+.app-shell .history-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 20px; margin-bottom: 14px; }
+.app-shell .history-head .history-views { flex: none; margin: 0; }
+.app-shell .history-head .history-lookup__form { flex: 1 1 420px; max-width: 640px; margin-left: auto; }
+.app-shell .history-head .history-lookup__field label { font-size: 14px; }
+.app-shell .history-lookup__error { margin: 0 0 14px; }

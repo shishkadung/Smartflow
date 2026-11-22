@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { api, apiText, apiUpload, openPrintableLabel, smartflow } from '../src/api.js'
+import { api, apiBlob, apiText, apiUpload, openPrintableLabel, smartflow } from '../src/api.js'
 
 test('authenticated JSON, multipart, and print retrieval keep bearer credentials out of URLs and bodies', async () => {
   globalThis.localStorage = { getItem: () => 'private-session' }
@@ -15,6 +15,8 @@ test('authenticated JSON, multipart, and print retrieval keep bearer credentials
   const form = new FormData(); form.set('remove', '1')
   await apiUpload('avatar.php', form)
   await apiText('qr-label.php', { id: 'DOC-1' })
+  await apiBlob('reports-summary.php', { format: 'xlsx' })
+  assert.equal(requests.length, 5, 'the workbook download is one of the checked requests')
   for (const { url, options } of requests) {
     assert.ok(!url.includes('private-session'))
     assert.equal(options.headers.Authorization, 'Bearer private-session')

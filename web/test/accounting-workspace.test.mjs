@@ -64,12 +64,16 @@ test('Accounting desktop navigation groups office work while keeping municipal r
   assert.ok(desktop)
   const links = [...desktop.matchAll(/href="([^"]+)"/g)].map(match => match[1])
   assert.deepEqual(links.slice(0, 2), ['/admin', '/admin/reports'])
-  for (const path of [...Object.values(accountingOfficeRoutes), '/requests', '/checklists']) {
+  assert.ok(!links.includes(accountingOfficeRoutes.analytics), 'Office analytics has no sidebar link: it is the Analytics view of Office queue')
+  for (const path of [accountingOfficeRoutes.queue, accountingOfficeRoutes.lookup, '/requests', '/checklists']) {
     assert.equal(links.filter(value => value === path).length, 1, `${path} appears once`)
   }
   assert.match(desktop, /aria-label="Accounting office"/)
   assert.match(desktop, /nav-administration/)
-  for (const path of ['/documents', '/history', '/alerts', '/admin/users', '/admin/thresholds']) assert.ok(links.includes(path))
+  for (const path of ['/documents', '/history', '/alerts', '/admin/users', '/admin/offices']) assert.ok(links.includes(path))
+  assert.ok(!links.includes('/admin/thresholds'), 'Thresholds opens from Offices and has no sidebar link')
+  assert.equal(links.filter(value => value.startsWith('/documents')).length, 1, 'one Documents link: the Accounting Office list is a switch on that page')
+  assert.doesNotMatch(desktop, /scope=office|Office documents/)
   assert.doesNotMatch(desktop, /href="\/register"/)
   assert.match(html, /Accounting Head \/ Admin/)
   for (const user of excluded.slice(0, 3)) {
@@ -82,7 +86,12 @@ test('Accounting phone Menu groups office work and preserves Home History Report
   assert.match(html, /Accounting office<\/h2>/)
   assert.match(html, /Municipal records<\/h2>/)
   assert.match(html, /Settings<\/h2>/)
-  for (const path of Object.values(accountingOfficeRoutes)) assert.ok(html.includes(`href="${path}"`))
+  for (const path of [accountingOfficeRoutes.queue, accountingOfficeRoutes.lookup]) assert.ok(html.includes(`href="${path}"`))
+  assert.ok(!html.includes(`href="${accountingOfficeRoutes.analytics}"`), 'Analytics is a switch on the Office queue page')
+  assert.ok(html.includes('href="/admin/offices"'))
+  assert.ok(!html.includes('href="/admin/thresholds"'), 'the phone Menu has no separate Thresholds item')
+  assert.equal([...html.matchAll(/href="(\/documents[^"]*)"/g)].length, 1, 'one Documents item in the Menu')
+  assert.doesNotMatch(html, /scope=office|Office documents/)
   const nav = html.match(/<nav[^>]*>([\s\S]*?)<\/nav>/)?.[1]
   const labels = [...nav.matchAll(/<span>(Home|History|Reports|Alerts|Menu)<\/span>/g)].map(match => match[1])
   assert.deepEqual(labels, ['Home', 'History', 'Reports', 'Alerts', 'Menu'])
@@ -97,16 +106,13 @@ test('office folder links bind scope to the account and ignore any supplied offi
   for (const user of excluded) assert.equal(isAccountingOfficeView(user, new URLSearchParams('scope=office')), false)
 })
 
-test('reused office queue retains full filters and paging and gives overdue an office-scoped link', () => {
+test('office queue keeps paging and gives overdue an office-scoped link', () => {
   const queue = Array.from({ length: 25 }, (_, index) => ({ document_id: `DOC-${index}`, title: `Folder ${index}`, status_label: 'in_office', last_status: 'IN', hours_pending: index }))
   const html = markup(HeadDashboardContent, { accountingOffice: true, officeUser: acc, data: { stats: { in_office: 25, overdue: 2, avg_hours: 6 }, queue }, error: '', loading: false, onRetry() {} })
   assert.match(html, />Office queue<\/h2>/)
-  assert.match(html, /href="\/documents\?scope=office&amp;overdue=1"/)
-  assert.match(html, /Not received yet/)
-  assert.match(html, /Needs attention first/)
-  assert.match(html, /Longest wait/)
+  assert.ok(!html.includes('View overdue in Documents'), 'the overdue link is gone')
   assert.match(html, /Showing 20 of 25/)
-  assert.doesNotMatch(html, /Register folder/)
+  assert.doesNotMatch(html, /Register folder|Needs attention first/)
 })
 
 test('reused Accounting analytics keeps selected month and office-scoped slow-folder links', () => {
@@ -210,6 +216,91 @@ test('Accounting office Documents reads and selection retain incoming scope and 
   assert.ok(calls.some(call => call.filters.scope === 'municipal'))
 })
 
+// 22 November 2026: Documents and Office documents were one page with two sidebar links, so the Accounting Head's Documents has one switch instead.
+const folderIn = (id, extra = {}) => ({ id, title: `Folder ${id}`, tray: 'in_office', current_office_id: 1, last_movement_id: 10, last_status: 'IN', ...extra })
+async function documentsView(t, user, query) {
+  const calls = []
+  const view = await page('DocumentsPage', { user, smartflow: {
+    offices: async () => ({ offices: [] }),
+    officeDocuments: async (id, filters) => { calls.push({ id, filters }); return id ? { document: folderIn(id) } : { documents: [folderIn('DOC-2026-000001')] } },
+  } }, query)
+  t.after(() => view.dispose())
+  view.render(); await view.effects()
+  return { view, calls, tree: view.render() }
+}
+const switchesIn = tree => nodes(tree, node => node.type === 'Segmented')
+const filtersOf = calls => calls.map(call => JSON.stringify(call.filters))
+
+test('Documents has one All offices / Accounting Office switch for the Accounting Head, and it shows the current scope', async t => {
+  const all = await documentsView(t, acc, '')
+  assert.equal(switchesIn(all.tree).length, 1)
+  const [allSwitch] = switchesIn(all.tree)
+  assert.equal(allSwitch.props.label, 'Folders shown')
+  assert.equal(allSwitch.props.value, 'all')
+  assert.equal(JSON.stringify(allSwitch.props.options), JSON.stringify([{ value: 'all', label: 'All offices' }, { value: 'office', label: 'Accounting Office' }]))
+  assert.deepEqual(filtersOf(all.calls), ['{"scope":"municipal"}'])
+  assert.doesNotMatch(text(all.tree), /Accounting office view/)
+
+  const office = await documentsView(t, acc, '?scope=office')
+  assert.equal(switchesIn(office.tree).length, 1)
+  assert.equal(switchesIn(office.tree)[0].props.value, 'office')
+  assert.deepEqual(filtersOf(office.calls), ['{"scope":"office"}'])
+  assert.match(text(office.tree), /Accounting office view/)
+})
+
+test('the switch is only for the Accounting Head: other administrators, heads and staff keep the one list their role has', async t => {
+  const engineeringAdmin = { ...acc, office_id: 1, office_code: 'ENG', office_name: 'Engineering Office' }
+  for (const [label, user, query] of [
+    ['another office administrator', engineeringAdmin, ''],
+    ['another office administrator who types ?scope=office', engineeringAdmin, '?scope=office'],
+    ['Accounting staff', { ...acc, role: 'staff' }, ''],
+    ['an Accounting head', { ...acc, role: 'head' }, ''],
+  ]) {
+    const view = await documentsView(t, user, query)
+    assert.equal(switchesIn(view.tree).length, 0, label)
+    assert.doesNotMatch(text(view.tree), /Accounting office view/, label)
+  }
+  const typed = await documentsView(t, engineeringAdmin, '?scope=office')
+  assert.deepEqual(filtersOf(typed.calls), ['{"scope":"municipal"}'], 'a typed scope never gives another office the Accounting list')
+})
+
+test('using the switch changes the list and trays, drops the open folder, tray and office filter, and keeps Overdue', async t => {
+  const { view, calls } = await documentsView(t, acc, '?id=DOC-2026-000001&tray=forwarded&office_id=2&overdue=1')
+  switchesIn(view.render())[0].props.onChange('office')
+  let params = new URLSearchParams(view.currentQuery())
+  assert.equal(params.get('scope'), 'office')
+  assert.equal(params.get('overdue'), '1')
+  for (const key of ['id', 'tray', 'office_id']) assert.equal(params.has(key), false, `${key} is cleared`)
+  await view.effects(); view.render(); await view.effects()
+  const officeTree = view.render()
+  assert.equal(switchesIn(officeTree)[0].props.value, 'office')
+  assert.ok(calls.some(call => JSON.stringify(call.filters) === '{"scope":"office"}'), 'the Accounting Office list was read')
+  assert.match(text(officeTree), /Incoming/)
+  assert.match(text(officeTree), /At your office/)
+
+  view.query('?scope=office&id=DOC-2026-000001&tray=incoming&overdue=1')
+  switchesIn(view.render())[0].props.onChange('all')
+  params = new URLSearchParams(view.currentQuery())
+  for (const key of ['scope', 'id', 'tray', 'office_id']) assert.equal(params.has(key), false, `${key} is cleared`)
+  assert.equal(params.get('overdue'), '1')
+  await view.effects(); view.render(); await view.effects()
+  const allTree = view.render()
+  assert.equal(switchesIn(allTree)[0].props.value, 'all')
+  assert.ok(calls.some(call => JSON.stringify(call.filters) === '{"scope":"municipal"}'), 'the all-offices list was read')
+  assert.doesNotMatch(text(allTree), /Incoming/, 'Incoming belongs only to the Accounting Office list')
+  assert.match(text(allTree), /At offices/)
+})
+
+test('the shared Segmented switch names its group for screen readers and marks the chosen choice', async () => {
+  const { Segmented } = await server.ssrLoadModule('/src/components/ui.jsx')
+  const options = [{ value: 'all', label: 'All offices' }, { value: 'office', label: 'Accounting Office' }]
+  const html = renderToStaticMarkup(React.createElement(Segmented, { label: 'Folders shown', value: 'office', onChange() {}, options }))
+  assert.match(html, /role="tablist" aria-label="Folders shown"/)
+  assert.match(html, /<button[^>]*role="tab"[^>]*aria-selected="false"[^>]*>All offices<\/button>/)
+  assert.match(html, /<button[^>]*role="tab"[^>]*aria-selected="true"[^>]*>Accounting Office<\/button>/)
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(Segmented, { value: 'all', onChange() {}, options })), /aria-label/, 'a switch that passes no label keeps its old markup')
+})
+
 test('Accounting read-only lookup shows the loaded folder but no receive, forward or file controls', async t => {
   const writes = []
   const view = await page('ScanPage', { user: acc, smartflow: {
@@ -226,4 +317,21 @@ test('Accounting read-only lookup shows the loaded folder but no receive, forwar
   assert.equal(nodes(tree, node => node.type === 'button' && /Receive|Forward|File folder/.test(text(node))).length, 0)
   assert.ok(nodes(tree, node => node.type === 'Link' && node.props.to === '/documents?scope=office&id=DOC-2026-000001').length)
   assert.deepEqual(writes, [])
+})
+
+test('the office queue shows the longest wait large, then one list with the state named once per row', () => {
+  const queue = [
+    { document_id: 'DOC-1', title: 'Slope works', status_label: 'overdue', last_status: 'IN', hours_pending: 660 },
+    { document_id: 'DOC-2', title: 'Street lighting', status_label: 'in_office', last_status: 'OUT', meta: 'Not received yet', hours_pending: 680 },
+    { document_id: 'DOC-3', title: 'Old paving', status_label: 'completed', last_status: 'IN', hours_pending: 5 },
+  ]
+  const html = markup(HeadDashboardContent, { accountingOffice: true, officeUser: acc, data: { stats: { in_office: 0, overdue: 1 }, queue }, error: '', loading: false, onRetry() {} })
+  const lead = html.match(/aria-label="Waiting longest">(.*?)<\/section>/)?.[1] || ''
+  assert.ok(lead.includes('28d 8h') && lead.includes('Street lighting') && lead.includes('Not received yet') && lead.includes('Open folder'), 'the longest wait is the large one')
+  const list = html.match(/aria-label="Folders">(.*?)<\/ul>/)?.[1] || ''
+  assert.ok(list.indexOf('Street lighting') < list.indexOf('Slope works'), 'longest wait first')
+  assert.ok(list.includes('27d 12h') && list.includes('Overdue'), 'each row has its wait and its state')
+  assert.ok(list.includes('Old paving') && list.indexOf('Old paving') > list.indexOf('Slope works'), 'finished folders come last in All')
+  assert.ok(html.includes('Completed') && !html.includes('Show completed'), 'Completed is one of the chips')
+  assert.doesNotMatch(html, /work-card|class="card sf-life__panel office-queue/, 'flat: no card inside a card')
 })

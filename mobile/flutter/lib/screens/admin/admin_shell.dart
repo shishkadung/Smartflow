@@ -2242,7 +2242,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 'Trail completion',
                 completion['percent'] == null
                     ? 'No folders with activity in this period'
-                    : '${completion['completed']} of ${completion['of']} folders · ${completion['percent']}%',
+                    : '${completion['completed']} of ${completion['of']} ${completion['of'] == 1 ? 'folder' : 'folders'} · ${completion['percent']}%',
               ),
             if (time != null)
               row(
@@ -2322,7 +2322,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         : ' · avg ${formatHours(average)} before sending';
     return SfListTile(
       title: row['office_name']?.toString() ?? code,
-      subtitle: '${count ?? '—'} folders with activity$time',
+      subtitle: '${count ?? '—'} ${count == 1 ? 'folder' : 'folders'} with activity$time',
     );
   }
 
@@ -2524,7 +2524,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  '${_report?['outstanding_transfers']} outstanding transfers at cutoff · ${_report?['carried_forward_transfers'] ?? '—'} sent before this period',
+                  '${_report?['outstanding_transfers']} outstanding ${_report?['outstanding_transfers'] == 1 ? 'transfer' : 'transfers'} at cutoff · ${_report?['carried_forward_transfers'] ?? '—'} sent before this period',
                   style: const TextStyle(fontSize: 14, color: SfColors.muted),
                 ),
               ),

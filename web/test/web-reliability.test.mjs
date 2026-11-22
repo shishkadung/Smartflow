@@ -266,7 +266,7 @@ test('System accurately names role totals and recorded movements', async t => {
   t.after(() => view.dispose())
   view.render(); await view.effects()
   const output = text(view.render()).replace(/\s+/g, ' ')
-  assert.match(output, /Accounts by role 18 clerks/)
+  assert.match(output, /Active users 18 clerks/)
   assert.match(output, /7 Movements today/)
   assert.doesNotMatch(output, /Accounts on duty|Scans today/)
 })

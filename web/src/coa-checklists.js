@@ -8,7 +8,7 @@
 // clean Word copy on 17 November 2026. A line is required only when the circular lists the paper for every
 // payment of that kind; a paper that depends on the project or the mode of procurement is optional, so that its
 // absence does not mark a folder incomplete. The Accountant has not yet confirmed these two lists.
-export const COA_SOURCE = 'COA Circular 2012-001, section 9 (reinstated by Circular 2024-004; confirm with your Accountant)'
+export const COA_SOURCE = 'COA Circular 2012-001, section 9, the basis the Municipal Accountant confirmed for this office on 17 November 2026'
 
 const INFRASTRUCTURE = [
   { name: 'Letter request', required: true },

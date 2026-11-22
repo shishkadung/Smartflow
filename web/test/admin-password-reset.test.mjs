@@ -18,11 +18,11 @@ const users = [
 ]
 const base = { user: { id: 1 }, users, pending: [], loadError: '', error: '', ok: '', loading: false, busy: false, selectedUser: null, setSelectedUser() {}, load() {}, decide() {}, toggleActive() {} }
 
-test('Manage is offered for staff and head accounts only, and Reset password only for active ones in its dialog', () => {
+test('Manage is offered for every account; email and Reset password only for staff and head, the latter only when active', () => {
   const html = render(UsersContent, base)
   assert.match(html, /aria-label="Manage clerk.one"/)
   assert.match(html, /aria-label="Manage head.one"/)
-  assert.doesNotMatch(html, /aria-label="Manage (self|other).admin"/)
+  assert.match(html, /aria-label="Manage other.admin"/)
   assert.doesNotMatch(html, /Reset password for/, "no row button is shown until the Manage dialog opens")
   const active = render(UsersContent, { ...base, manageTarget: users[2] })
   assert.match(active, /Manage account/)
@@ -32,6 +32,9 @@ test('Manage is offered for staff and head accounts only, and Reset password onl
   assert.match(gone, /aria-label="Edit email for gone.clerk"/)
   assert.doesNotMatch(gone, /aria-label="Reset password for gone.clerk"/)
   assert.match(gone, /active accounts only/)
+  const admin = render(UsersContent, { ...base, manageTarget: users.find(u => u.username === 'other.admin') })
+  assert.doesNotMatch(admin, /Edit email for other.admin|Reset password for other.admin/)
+  assert.match(admin, /Deactivate account other.admin/)
 })
 
 test('the confirmation explains the consequences and keeps the email reset as the preferred path', () => {

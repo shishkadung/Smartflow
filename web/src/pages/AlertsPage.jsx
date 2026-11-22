@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api.js'
 import { useAuth } from '../auth.jsx'
+import { formatWhen } from '../tracking.js'
 import { LifeEmpty, LifeSkeleton, Overview, Segmented, StatusPill } from '../components/ui.jsx'
 
 function hoursLabel(alert) {
@@ -23,8 +24,34 @@ function alertDetail(alert) {
   return hoursLabel(alert)
 }
 
-export function AlertsContent({ alerts, error, loading, filter, onFilter, onRetry, onOpen }) {
+// How late an overdue folder is, in plain words ("3 days late"); nothing when the server did not say.
+export function lateLabel(alert) {
+  const until = Number(alert?.hours_until_due)
+  if (alert?.kind !== 'delayed' || alert?.hours_until_due == null || !Number.isFinite(until) || until >= 0) return ''
+  const late = Math.ceil(-until)
+  if (late >= 24) { const days = Math.floor(late / 24); return `${days} day${days === 1 ? '' : 's'} late` }
+  return `${late} hour${late === 1 ? '' : 's'} late`
+}
+
+// Most urgent first inside a kind: the longest overdue, the soonest due, the longest waiting for a receipt.
+function urgency(alert) {
+  if (alert.kind === 'unconfirmed') return -Number(alert.hours_pending || 0)
+  const until = Number(alert.hours_until_due)
+  return Number.isFinite(until) ? until : 0
+}
+
+// In the table the Office and Due columns already say where and when, so the sentence keeps only what is wrong.
+const tableDetail = (alert, office) => {
+  const detail = alertDetail(alert)
+  const trimmed = detail.replace(`At ${office} · `, '').replace(/^over the/, 'Over the')
+  return alert.due_at ? trimmed.replace(/\s*\(due [^)]*\)\s*$/, '') : trimmed
+}
+const toneOf = (kind) => (kind === 'delayed' ? 'bad' : kind === 'due_soon' ? 'warn' : 'info')
+const pillOf = (alert) => (alert.kind === 'unconfirmed' ? 'Receipt not recorded' : alert.kind === 'delayed' ? (lateLabel(alert) || 'Overdue') : 'Due soon')
+
+export function AlertsContent({ alerts, reminders, error, loading, filter, onFilter, onRetry, onOpen }) {
   const list = alerts || []
+  const sentReminders = reminders || []
   const counts = {
     delayed: list.filter((a) => a.kind === 'delayed').length,
     due_soon: list.filter((a) => a.kind === 'due_soon').length,
@@ -33,7 +60,7 @@ export function AlertsContent({ alerts, error, loading, filter, onFilter, onRetr
 
   const rank = { delayed: 0, due_soon: 1, unconfirmed: 2 }
   const visible = list.filter((a) => filter === 'all' || a.kind === filter)
-    .sort((a, b) => (rank[a.kind] ?? 3) - (rank[b.kind] ?? 3))
+    .sort((a, b) => (rank[a.kind] ?? 3) - (rank[b.kind] ?? 3) || urgency(a) - urgency(b))
 
   return (
     <div className="sf-life alerts-page">
@@ -42,6 +69,16 @@ export function AlertsContent({ alerts, error, loading, filter, onFilter, onRetr
         actions={!error ? <button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>{loading && alerts ? 'Refreshing…' : 'Refresh alerts'}</button> : null}
       />
       {error ? <div className="error" role="alert"><strong>{alerts ? 'Refresh failed' : 'Alerts unavailable'}</strong><p>{error}</p>{alerts ? <p>Showing previously loaded alerts; they may be out of date.</p> : null}<button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>{loading ? 'Retrying…' : 'Retry alerts'}</button></div> : null}
+      {alerts && sentReminders.length > 0 ? <section className="card sf-life__panel alert-reminders" aria-label="Reminders">
+        <h3 className="section-title">Reminders from other offices</h3>
+        <ul className="alert-reminders__list">{sentReminders.map(item => <li key={item.id}>
+          <button type="button" className="alert-reminders__open" aria-label={`Open ${item.document_id}: ${item.document_title || 'Folder'}`} onClick={() => onOpen(item.document_id)}>
+            <strong>{item.document_id}</strong> · {item.document_title || 'Folder'}
+            <span className="alert-reminders__message">{item.message || 'Please act on this folder.'}</span>
+            <span className="muted">From {item.sent_by_name}{item.from_office_code ? ` (${item.from_office_code})` : ''} · {formatWhen(item.sent_at)}</span>
+          </button>
+        </li>)}</ul>
+      </section> : null}
       {alerts ? <>
       <div className="toolbar">
         <Segmented
@@ -70,31 +107,48 @@ export function AlertsContent({ alerts, error, loading, filter, onFilter, onRetr
             No alerts in this filter.
           </LifeEmpty>
         ) : (
-          <div className="alert-log">
-            {visible.map((a) => {
-              const id = a.document_id || '—'
-              const office = a.last_office_name || 'Unknown office'
-              const kind = String(a.kind || '')
-              const tone = kind === 'delayed' ? 'bad' : kind === 'due_soon' ? 'warn' : 'info'
-              const pill = kind === 'unconfirmed' ? 'Receipt not recorded' : kind === 'delayed' ? 'Overdue' : 'Due soon'
-              return (
-                <button
-                  key={`${id}-${kind}`}
-                  type="button"
-                  className="alert-log__row"
-                  onClick={() => onOpen(id)}
-                >
-                  <div className="alert-log__main">
-                    <strong>{id}</strong>
-                    <span>{a.document_title || a.title || 'Folder'}</span>
-                    <span className="muted">{a.last_status === 'OUT' || kind === 'unconfirmed' ? 'Sent from' : 'Current office:'} {office}</span>
-                    <span className="alert-detail">{alertDetail(a)}</span>
-                  </div>
-                  <StatusPill tone={tone}>{pill}</StatusPill>
-                </button>
-              )
-            })}
-          </div>
+          <>
+            <div className="desktop-document-list table-wrap">
+              <table className="data-table alert-table">
+                <caption className="sr-only">Alerts, most urgent first. Select a tracking ID to open the folder.</caption>
+                <thead><tr>{['Tracking ID', 'Folder', 'Office', 'Due', 'Status'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+                <tbody>{visible.map((a) => {
+                  const id = a.document_id || '—'
+                  const kind = String(a.kind || '')
+                  const sent = a.last_status === 'OUT' || kind === 'unconfirmed'
+                  const office = a.last_office_name || 'Unknown office'
+                  return (
+                    <tr key={`${id}-${kind}`} className="alert-table__row" onClick={() => onOpen(id)}>
+                      <td><button type="button" className="alert-table__open" aria-label={`Open ${id}: ${a.document_title || a.title || 'Folder'}`} onClick={(event) => { event.stopPropagation(); onOpen(id) }}>{id}</button></td>
+                      <td><strong>{a.document_title || a.title || 'Folder'}</strong><span className="alert-table__detail">{tableDetail(a, office)}</span></td>
+                      <td>{sent ? 'Sent from ' : ''}{office}</td>
+                      <td>{a.due_at ? formatWhen(a.due_at) : '—'}</td>
+                      <td><StatusPill tone={toneOf(kind)}>{pillOf(a)}</StatusPill></td>
+                    </tr>
+                  )
+                })}</tbody>
+              </table>
+            </div>
+            <div className="mobile-document-list alert-log">
+              {visible.map((a) => {
+                const id = a.document_id || '—'
+                const kind = String(a.kind || '')
+                const office = a.last_office_name || 'Unknown office'
+                const detail = alertDetail(a)
+                return (
+                  <button key={`${id}-${kind}`} type="button" className="alert-log__row" onClick={() => onOpen(id)}>
+                    <div className="alert-log__main">
+                      <strong>{id}</strong>
+                      <span>{a.document_title || a.title || 'Folder'}</span>
+                      {detail.includes(office) ? null : <span className="muted">{a.last_status === 'OUT' || kind === 'unconfirmed' ? 'Sent from' : 'Current office:'} {office}</span>}
+                      <span className="alert-detail">{detail}</span>
+                    </div>
+                    <StatusPill tone={toneOf(kind)}>{pillOf(a)}</StatusPill>
+                  </button>
+                )
+              })}
+            </div>
+          </>
         )}
       </div>
       </> : loading ? <div className="card sf-life__panel"><LifeSkeleton rows={3} label="Loading alerts" /></div> : null}
@@ -113,6 +167,7 @@ export default function AlertsPage() {
   const [retry, setRetry] = useState(0)
   const scope = `${user.role}:${user.office_id}`
   const alerts = snapshot?.scope === scope ? snapshot.alerts : null
+  const reminders = snapshot?.scope === scope ? snapshot.reminders : null
 
   useEffect(() => {
     let cancelled = false
@@ -120,12 +175,12 @@ export default function AlertsPage() {
     setLoading(true)
     const request = user.role === 'admin' ? smartflow.accountantAlerts() : smartflow.alerts(user.office_id)
     request.then(data => {
-      if (!cancelled) { setSnapshot({ scope, alerts: data.alerts || [] }); setError('') }
+      if (!cancelled) { setSnapshot({ scope, alerts: data.alerts || [], reminders: data.reminders || [] }); setError('') }
     }).catch(err => {
       if (!cancelled) setError(err instanceof ApiError ? err.message : 'Could not load alerts')
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [user.role, user.office_id, scope, revision, retry, smartflow])
 
-  return <AlertsContent user={user} alerts={alerts} error={error} loading={loading} filter={filter} onFilter={setFilter} onRetry={() => setRetry(value => value + 1)} onOpen={id => navigate(`/documents?id=${encodeURIComponent(id)}`)} />
+  return <AlertsContent user={user} alerts={alerts} reminders={reminders} error={error} loading={loading} filter={filter} onFilter={setFilter} onRetry={() => setRetry(value => value + 1)} onOpen={id => navigate(`/documents?id=${encodeURIComponent(id)}`)} />
 }

@@ -198,13 +198,6 @@
   background: #fef2f2;
 }
 
-/* History timeline accents */
-.sf-life .timeline li {
-  border-left: 2px solid rgba(29, 78, 216, 0.18);
-  padding-left: 12px;
-  margin-left: 4px;
-}
-
 /* Requests */
 .sf-life .request-card {
   border-radius: 12px;
@@ -303,9 +296,9 @@
   border: 1px solid rgba(22, 163, 74, 0.22);
 }
 .sf-life .ok--out {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid rgba(29, 78, 216, 0.2);
+  background: #ecfdf3;
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.22);
 }
 
 /* Soft load shimmer */
@@ -745,3 +738,18 @@ a.workspace-metric:focus-visible { outline: 3px solid #93b4ec; outline-offset: 3
   .app-shell .qr-monitor .table-wrap:not(.table-wrap--scroll) .data-table { min-width: 0; table-layout: auto; }
   .app-shell .qr-monitor .table-wrap:not(.table-wrap--scroll) .data-table th { white-space: normal; }
 }
+
+/* Office checklists page (23 November 2026): starting lists as rows, one clear Publish button. */
+.folder-checklists--manage .folder-checklists__start { margin: 8px 0 0; color: var(--sf-muted, #526176); font-size: 15px; font-weight: 600; }
+.folder-checklists--manage .folder-checklists__coa { display: grid; gap: 6px; }
+.folder-checklists--manage .folder-checklists__coa .folder-checklists__actions { display: grid; gap: 0; border: 1px solid var(--sf-border, #dce3ec); border-radius: 12px; overflow: hidden; background: #fff; }
+.folder-checklists--manage .folder-checklists__coa .folder-checklists__actions > button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; width: 100%; border: 0; border-radius: 0; background: transparent; text-align: left; font-size: 16px; font-weight: 500; box-shadow: none; }
+.folder-checklists--manage .folder-checklists__coa .folder-checklists__actions > button + button { border-top: 1px solid var(--sf-border, #dce3ec); }
+.folder-checklists--manage .folder-checklists__coa .folder-checklists__actions > button::after { content: "Use"; color: var(--sf-blue, #1d4ed8); font-weight: 600; }
+.folder-checklists--manage .folder-checklists__coa .folder-checklists__actions > button:hover:not(:disabled) { background: #f8fafc; }
+.folder-checklists__source summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sf-muted, #526176); font-size: 15px; }
+.folder-checklists--manage > .folder-checklists__actions { margin-top: 6px; }
+.folder-contents--checklist .folder-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid var(--sf-border, #dce3ec); }
+.folder-contents--checklist .folder-item .document-confirm { margin: 0; min-height: 44px; align-items: center; white-space: nowrap; }
+.folder-contents--checklist .folder-item .btn-ghost { min-height: 44px; }
+@media (max-width: 640px) { .folder-contents--checklist .folder-item { grid-template-columns: minmax(0, 1fr); } }

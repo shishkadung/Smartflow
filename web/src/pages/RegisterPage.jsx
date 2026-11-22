@@ -331,7 +331,6 @@ export default function RegisterPage() {
           </div>
           <div className="card sf-life__panel register-qr register-qr--ready">
             <h3 className="section-title">Folder label</h3>
-            <p className="muted finishing-section-lead">Save or print this label when needed. The QR is a shortcut for looking up the folder.</p>
             <div className="qr-box qr-box--ready">
               <DocumentQr id={id} payload={qrPayload} showId={false} />
             </div>
@@ -350,24 +349,35 @@ export default function RegisterPage() {
     )
   }
 
+  // What the Register button still needs. The server and the submit handler keep checking the same rules.
+  const folderReady = title.trim().length >= 3 && (type !== OTHER_DOCUMENT_TYPE || otherName.trim().length >= 3)
+  const logbookReady = (!needsReference || Boolean(reference.trim())) && (!isDv || (Boolean(payee.trim()) && Boolean(fundSource.trim()))) && (!needsReceivedFrom || Boolean(receivedFrom))
+  const readiness = [
+    { key: 'title', label: 'Folder title', done: title.trim().length >= 3 },
+    ...(type === OTHER_DOCUMENT_TYPE ? [{ key: 'other', label: 'Name of the folder type', done: otherName.trim().length >= 3 }] : []),
+    ...(needsReceivedFrom ? [{ key: 'from', label: 'Office that sent it', done: Boolean(receivedFrom) }] : []),
+    ...(needsReference ? [{ key: 'ref', label: isCollectionReceipt ? 'Receipt no.' : 'Reference / DV no.', done: Boolean(reference.trim()) }] : []),
+    ...(isDv ? [{ key: 'payee', label: 'Payee', done: Boolean(payee.trim()) }, { key: 'fund', label: 'Fund source', done: Boolean(fundSource.trim()) }] : []),
+  ]
+  const missingCount = readiness.filter((item) => !item.done).length
   return (
     <div className="sf-life register-page">
       <Overview
         title="Register folder"
       />
       <CreationRecovery kind="document" onRecovered={(data) => { setCreated(data.document); setError('') }} />
-      {linkedRequest ? <div className="request-next-step"><h4>For {linkedRequest.request_code}</h4><p>{linkedRequest.purpose}</p><p className="hint">Register the folder already on your desk. Its QR and this request will be linked together.</p><Link to={`/requests?id=${linkedRequest.id}`}>Back to request</Link></div> : null}
+      {linkedRequest ? <div className="request-next-step"><h4>For {linkedRequest.request_code}</h4><p>{linkedRequest.purpose}</p><p className="hint">Register the folder already on your desk. Its QR and this request will be linked together. The request stays Accepted until it is closed in Requests.</p><Link to={`/requests?id=${linkedRequest.id}`}>Back to request</Link></div> : null}
       {!requestId && user.role === 'staff' && waiting.status === 'error' ? <p className="muted register-waiting__note" role="status">
         Could not check accepted requests for this office. <button type="button" className="btn-ghost" onClick={() => { setWaiting((state) => ({ ...state, status: 'idle' })); setWaitingRetry((value) => value + 1) }}>Try again</button></p> : null}
       {!requestId && user.role === 'staff' && waiting.status === 'ready' && waiting.requests.length ? <section className="card sf-life__panel register-waiting" aria-label="Accepted requests waiting for a folder">
         <h3 className="section-title">Accepted requests waiting for a folder</h3>
-        <p className="muted register-waiting__note">Your office accepted these. If you already hold the folder, register it here to link it to the request. Registering is optional and does not complete the request.</p>
+        <p className="muted register-waiting__note">Your office accepted these. If you already hold the folder, register it here to link it to the request. Registering is optional. The request stays Accepted until it is closed in Requests.</p>
         <ul className="register-waiting__list">
           {waiting.requests.slice(0, 5).map((request) => <li key={request.id}>
             <div>
               <strong>{request.request_code}</strong> · {folderTypeForRequest(request)}
               <p className="register-waiting__purpose">{request.purpose}</p>
-              {request.required_by ? <span className={request.is_overdue ? 'error' : 'muted'}>Required by {request.required_by_display || request.required_by}{request.is_overdue ? ' · overdue' : ''}</span> : null}
+              {request.required_by ? <span className={request.is_overdue ? 'error' : 'muted'}>Due {request.required_by_display || request.required_by}{request.is_overdue ? ' · overdue' : ''}</span> : null}
             </div>
             <Link className="btn-secondary" to={`/register?request_id=${encodeURIComponent(request.id)}`}>Register for this request</Link>
           </li>)}
@@ -375,19 +385,26 @@ export default function RegisterPage() {
         {waiting.requests.length > 5 || waiting.partial ? <p className="muted register-waiting__note">Showing {Math.min(5, waiting.requests.length)} of {waiting.requests.length}{waiting.partial ? '+' : ''}. <Link to="/requests">Open Requests</Link> for the rest.</p> : null}
       </section> : null}
       <div className="register-layout register-layout--entry">
-        <aside className="card sf-life__panel register-qr register-guidance-panel" aria-label="Registration guidance">
-          <h3 className="section-title">Before you register</h3>
-          <p className="muted finishing-section-lead">{isCollectionReceipt ? 'Register the collection receipt Treasury is holding, then send it to Accounting for the journal.' : officeTip(user.office_code)}</p>
-          <ol className="register-guidance-list"><li>The folder is at your office.</li><li>Fill in the title and count the pages.</li><li>Press Register. This records the folder as received at your office and gives it a tracking ID and QR label.</li></ol>
-          <p className="register-guidance-note">Does the folder already have a SmartFlow label? <Link to="/scan">Open Scan</Link> to find it and send it on.</p>
-          <p className="muted finishing-section-lead">To ask another office for a folder, <Link to="/requests">create a request</Link>.</p>
+        <aside className="card sf-life__panel register-guidance-panel register-ready" aria-label="Ready to register">
+          <h3 className="section-title">Ready to register?</h3>
+          <ul className="register-ready__list" aria-label="What is still needed">
+            {readiness.map((item) => <li key={item.key} className={item.done ? 'is-done' : ''}><SfIcon name={item.done ? 'check' : 'pending'} size={18} /><span>{item.label}<span className="sr-only">{item.done ? ' done' : ' still needed'}</span></span></li>)}
+          </ul>
+          <button className="btn register-ready__button" type="submit" form="register-form" disabled={loading || title.trim().length < 3 || (requestId && !linkedRequest)}>
+            {loading ? 'Registering…' : 'Register folder'}
+          </button>
+          {!loading && missingCount > 0 ? <p className="muted register-submit-hint">{missingCount === 1 ? '1 thing is still needed.' : `${missingCount} things are still needed.`}</p> : null}
+          {formDirty && !loading ? <button className="btn-ghost" type="button" onClick={clearForm}>Clear form</button> : null}
+          <p className="muted register-ready__note">Press Register. This records the folder as received at your office and gives it a tracking ID and QR label.</p>
+          <p className="muted register-ready__note">{isCollectionReceipt ? 'Register the collection receipt Treasury is holding, then send it to Accounting for the journal.' : officeTip(user.office_code)}</p>
+          <p className="register-guidance-note">Already has a SmartFlow label? <Link to="/scan">Open Scan</Link>. Another office holds it? <Link to="/requests">Create a request</Link>.</p>
         </aside>
-        <form className="form-card sf-life__panel" onSubmit={onSubmit}>
+        <form id="register-form" className="form-card sf-life__panel register-steps-form" onSubmit={onSubmit}>
           <div className="finishing-form-intro"><h3 className="section-title">Folder on your desk</h3><p className="muted">The folder must already be at your office.</p></div>
           {draft.note ? <p className="muted register-draft-note" role={draft.alert ? 'status' : undefined}>{draft.note}</p> : null}
           {error ? <div className="error" role="alert">{error}</div> : null}
           {needsReceivedFrom && officeError ? <div className="error" role="alert">{officeError}<button type="button" className="btn-secondary" onClick={() => { setOfficeError(''); setOfficeRetry(value => value + 1) }}>Retry sender offices</button></div> : null}
-          <fieldset className="finishing-form-section">
+          <fieldset className={`finishing-form-section register-step${folderReady ? ' is-done' : ''}`}>
           <legend>Folder</legend>
           <div className="form-grid">
             <div className="profile-readonly__row register-office-context" role="group" aria-labelledby="register-origin-label">
@@ -431,7 +448,7 @@ export default function RegisterPage() {
             ) : null}
           </div>
           </fieldset>
-          <fieldset className="finishing-form-section">
+          <fieldset className={`finishing-form-section register-step${logbookReady ? ' is-done' : ''}`}>
             <legend>Logbook details</legend>
             <p className="muted finishing-section-lead">
               {isDv
@@ -473,7 +490,7 @@ export default function RegisterPage() {
                 id="register-fund-source"
                 value={fundSource}
                 onChange={(e) => setFundSource(e.target.value)}
-                placeholder="e.g. MOOE, PS"
+                placeholder="e.g. General Fund"
                 required={isDv}
               />
             </div>
@@ -490,7 +507,7 @@ export default function RegisterPage() {
               <textarea id="register-comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder="Notes for the next office or for your logbook" />
             </div>
             <div className="field">
-              <label htmlFor="register-due-date">Target due date (optional)</label>
+              <label htmlFor="register-due-date">Due date (optional)</label>
               <input
                 id="register-due-date"
                 type="date"
@@ -502,15 +519,6 @@ export default function RegisterPage() {
             </div>
           </div>
           </details>
-          <div className="register-submit-actions">
-          <button className="btn" type="submit" disabled={loading || title.trim().length < 3 || (requestId && !linkedRequest)}>
-            {loading ? 'Registering…' : 'Register folder'}
-          </button>
-          {!loading && title.trim().length < 3 ? <p className="muted register-submit-hint">Type the folder title to turn on the Register button.</p> : null}
-          {formDirty && !loading ? (
-            <button className="btn-ghost" type="button" onClick={clearForm}>Clear form</button>
-          ) : null}
-          </div>
         </form>
       </div>
 

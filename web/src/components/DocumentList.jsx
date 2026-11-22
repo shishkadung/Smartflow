@@ -23,17 +23,16 @@ export default function DocumentList({ documents, selected, busy = false, onSele
         <caption className="sr-only">Folders in this view. Select a folder to review its details.</caption>
         <colgroup>
           <col className="document-table__tracking-column" /><col className="document-table__title-column" />
-          <col className="document-table__office-column" /><col className="document-table__status-column" />
-          <col className="document-table__wait-column" /><col className="document-table__deadline-column" />
+          <col className="document-table__office-column" /><col className="document-table__deadline-column" />
+          <col className="document-table__status-column" />
         </colgroup>
-        <thead><tr>{['Tracking ID', 'Title', 'Office', 'Status', 'Wait', 'Deadline'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <thead><tr>{['Tracking ID', 'Title', 'Office', 'Due', 'Status'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{documents.map(doc => <tr key={doc.id} className={`document-table-row${selected === doc.id ? ' is-selected' : ''}`} aria-selected={selected === doc.id} onClick={() => select(doc)}>
           <td><button className="document-table__select" type="button" disabled={busy} aria-pressed={selected === doc.id} aria-label={`Open ${doc.id}: ${doc.title || 'Folder'}`} aria-controls="document-details" onClick={event => { event.stopPropagation(); select(doc) }}>{doc.id}</button></td>
-          <td><strong className="document-table__title">{doc.title || 'Folder'}</strong><span className="document-table__reference">{doc.reference_no || '—'}</span></td>
+          <td><strong className="document-table__title">{doc.title || 'Folder'}</strong><span className="document-table__reference">{doc.reference_no || '—'}</span><PapersFlag document={doc} /></td>
           <td>{officeLabel(doc)}</td>
-          <td><span className="document-table__flags"><DocumentStatus document={doc} /><PapersFlag document={doc} /></span></td>
-          <td className={doc.is_overdue ? 'queue-overdue' : undefined}>{doc.is_overdue ? <span className="document-table__overdue">Overdue</span> : null}{waitingLabel(doc)}</td>
-          <td>{doc.due_at_display || (doc.due_at ? formatWhen(doc.due_at) : '—')}</td>
+          <td className="document-table__due"><span>{doc.due_at_display || (doc.due_at ? formatWhen(doc.due_at) : '—')}</span><span className="document-table__wait">{doc.is_overdue && doc.tray !== 'completed' ? <strong className="document-table__overdue">Overdue</strong> : null}{doc.is_overdue && doc.tray !== 'completed' ? ' · ' : ''}{doc.tray === 'completed' ? 'Completed' : `Waiting ${waitingLabel(doc)}`}</span></td>
+          <td><DocumentStatus document={doc} /></td>
         </tr>)}</tbody>
       </table>
     </div>

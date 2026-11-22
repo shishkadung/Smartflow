@@ -159,17 +159,6 @@
   .app-shell .document-workspace--selected > .document-detail-panel { position: sticky; top: 4px; max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; }
 }
 
-/* History > Office activity (desktop): each movement is one compact row, so far more of the full log fits on screen. Notes and destination corrections stay fully visible under the row. */
-@media (min-width: 768px) {
-  .app-shell .history-page .history-picks { gap: 0; margin-top: 4px; border: 1px solid var(--sf-border); border-radius: 12px; background: #fff; overflow: hidden; }
-  .app-shell .history-page .history-picks li { display: block; border-bottom: 1px solid var(--sf-border); }
-  .app-shell .history-page .history-picks li:last-child { border-bottom: 0; }
-  .app-shell .history-page .history-picks button { display: grid; grid-template-columns: 96px 156px minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 10px 16px; border: 0; border-radius: 0; }
-  .app-shell .history-page .history-picks button > :nth-child(4) { text-align: right; white-space: nowrap; }
-  .app-shell .history-page .history-picks button > :nth-child(n+5) { grid-column: 2 / -1; }
-  .app-shell .history-page .history-picks button:focus-visible { outline: 2px solid var(--sf-blue); outline-offset: -2px; }
-}
-
 /* Staff and head pages with a narrower content width start at the same left edge as Documents and Requests (admin pages keep their shared frame). */
 @media (min-width: 768px) {
   .app-shell:not(.app-shell--admin) .main > :is(.register-page, .profile-page, .alerts-page) { margin-inline: 0; }
@@ -234,3 +223,191 @@
 /* Dialog forms: the confirmation checkbox and the action buttons no longer touch. */
 .modal-panel .document-confirm { margin-top: 12px; }
 .modal-panel__body form > .row-btns { margin-top: 16px; }
+
+/* Users and access (23 November 2026): a quiet empty sign-up line, people rows with initials, the whole row opens Manage. */
+.app-shell .users-page .admin-signups__none { margin: 0; color: var(--sf-muted, #526176); font-size: 16px; }
+.app-shell .users-page .admin-signups:has(.admin-signups__none) { padding-block: 16px; }
+.app-shell .users-page .user-account--avatar { grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; align-items: center; justify-items: start; }
+.app-shell .users-page .user-avatar { grid-row: 1 / span 3; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: #e7edf4; color: var(--sf-navy, #0b1f3a); font-size: 14px; font-weight: 700; }
+.app-shell .users-page .user-account--avatar > :not(.user-avatar) { grid-column: 2; }
+.app-shell .users-page .admin-directory .data-table tbody tr.is-clickable { cursor: pointer; }
+.app-shell .users-page .admin-directory .data-table tbody tr.is-clickable:hover { background: #f8fafc; }
+.app-shell .manage-person, .manage-person { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.manage-person .user-avatar { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: #e7edf4; color: var(--sf-navy, #0b1f3a); font-size: 16px; font-weight: 700; }
+.manage-person p { margin: 0; }
+.manage-person__name { font-size: 18px; font-weight: 600; }
+.manage-person__meta { color: var(--sf-muted, #526176); font-size: 15px; }
+.manage-actions--rows { display: grid; gap: 0; border: 1px solid var(--sf-border, #dce3ec); border-radius: 12px; overflow: hidden; }
+.manage-row { display: grid; gap: 2px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: #fff; text-align: left; font: inherit; cursor: pointer; }
+.manage-row + .manage-row { border-top: 1px solid var(--sf-border, #dce3ec); }
+.manage-row:hover { background: #f8fafc; }
+.manage-row__title { font-size: 16px; font-weight: 600; color: var(--sf-navy, #0b1f3a); }
+.manage-row__hint { color: var(--sf-muted, #526176); font-size: 15px; }
+.manage-row--danger .manage-row__title { color: #b42318; }
+.manage-row:disabled { cursor: not-allowed; opacity: .7; }
+
+/* Offices (23 November 2026): one card per office; each document type is one line with its two limits. */
+.app-shell .office-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.app-shell .office-card { padding: 16px 20px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 14px; background: #fff; }
+.app-shell .office-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.app-shell .office-card__name { font-size: 18px; font-weight: 600; color: var(--sf-navy, #0b1f3a); }
+.app-shell .office-card__code { margin-left: 6px; color: var(--sf-navy, #0b1f3a); font-size: 14px; font-weight: 600; letter-spacing: .04em; }
+.app-shell .office-card__head a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 600; }
+.app-shell .office-card__rules { display: grid; gap: 0; margin: 4px 0 0; padding: 0; list-style: none; }
+.app-shell .office-card__rules li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--sf-border, #dce3ec); font-size: 16px; }
+.app-shell .office-card__hours { color: var(--sf-muted, #526176); font-size: 15px; }
+.app-shell .office-card__hours strong { color: var(--sf-navy, #0b1f3a); font-weight: 600; }
+.app-shell .office-card__none { margin: 6px 0 0; font-size: 16px; }
+
+/* Thresholds (23 November 2026): full-width rules with the hours shown large; adding and editing open in a dialog. */
+.app-shell .threshold-single { display: block; }
+.app-shell .threshold-single .admin-threshold-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
+.app-shell .threshold-rule-name { flex: 1 1 14rem; font-size: 17px; font-weight: 600; }
+.app-shell .threshold-stat { display: grid; justify-items: center; min-width: 8rem; max-width: 12rem; text-align: center; }
+.app-shell .threshold-stat b { font-size: 28px; font-weight: 600; color: var(--sf-navy, #0b1f3a); line-height: 1.1; }
+.app-shell .threshold-stat span { color: var(--sf-muted, #526176); font-size: 14px; }
+.threshold-form { display: grid; gap: 16px; }
+.threshold-form .threshold-fields { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; }
+
+/* System (23 November 2026): one health line, four big figures, technical details one click away. */
+.app-shell .system-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 14px; background: #fff; }
+.app-shell .system-hero p { margin: 0; }
+.app-shell .system-hero__caption { color: var(--sf-muted, #526176); font-size: 15px; font-weight: 600; }
+.app-shell .system-hero__big { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; font-size: clamp(36px, 5vw, 56px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--sf-navy, #0b1f3a); }
+.app-shell .system-hero__dot { width: 16px; height: 16px; border-radius: 50%; background: #16a34a; flex: 0 0 auto; }
+.app-shell .system-hero.is-bad .system-hero__dot { background: #b42318; }
+.app-shell .system-hero.is-stale .system-hero__dot { background: #b54708; }
+.app-shell .system-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.app-shell .system-tile { display: grid; gap: 2px; padding: 20px 22px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 14px; background: #fff; }
+.app-shell .system-tile b { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--sf-navy, #0b1f3a); }
+.app-shell .system-tile span { color: var(--sf-muted, #526176); font-size: 16px; font-weight: 600; }
+.app-shell .system-tile small { color: var(--sf-muted, #526176); font-size: 14px; }
+.app-shell .system-tech { margin-top: 8px; }
+.app-shell .system-tech summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--sf-muted, #526176); font-size: 15px; }
+.app-shell .system-tech p { margin: 0 0 8px; font-size: 15px; }
+
+.profile-menu__identity { width: 100%; }
+.profile-menu__chevron { margin-left: auto; color: var(--sf-muted, #526176); font-size: 24px; line-height: 1; }
+
+/* Profile (23 November 2026): a bigger identity card and calmer overview tiles; the system banner only shows when something is wrong. */
+.app-shell .profile-page .profile-hero--rich { gap: 24px; padding-block: 8px 20px; }
+.app-shell .profile-page .profile-hero__copy h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
+.app-shell .profile-page .profile-hero__role { margin: 6px 0 2px; font-size: 17px; color: var(--sf-navy, #0b1f3a); }
+.app-shell .profile-page .profile-overview .section-title { margin-bottom: 4px; font-size: 15px; color: var(--sf-muted, #526176); font-weight: 600; }
+.app-shell .profile-page .profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 10px; border: 0; background: transparent; }
+.app-shell .profile-page .profile-stats > div { display: grid; gap: 2px; padding: 18px 20px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 14px; background: #fff; border-left: 1px solid var(--sf-border, #dce3ec); }
+.app-shell .profile-page .profile-stats b { font-size: 38px; line-height: 1.1; }
+.app-shell .profile-page .profile-stats span { font-size: 16px; font-weight: 600; color: var(--sf-muted, #526176); }
+
+/* Account and security (23 November 2026): one centered column; the session box that only repeated who you are is gone. */
+.app-shell .profile-page .profile-layout--security { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 42rem; margin-inline: auto; gap: 16px; }
+.app-shell .profile-page .profile-layout--security .profile-photo-card { padding: 20px 24px; }
+.app-shell .profile-page .profile-layout--security .profile-photo-card .section-title { display: none; }
+.app-shell .profile-page .profile-layout--security .profile-photo-edit { display: flex; align-items: center; gap: 18px; }
+.app-shell .profile-page .profile-layout--security .profile-session .profile-actions { margin-top: 0; padding-top: 0; border-top: 0; }
+.app-shell .profile-page .profile-layout--security .profile-edit-card > .btn { width: 100%; min-height: 48px; }
+
+.modal-panel:has(.profile-layout--security) { width: min(42rem, calc(100vw - 32px)); max-width: 42rem; }
+.modal-panel .profile-layout--security > .card, .modal-panel .profile-layout--security > .form-card { box-shadow: none; }
+/* The dialog sits outside .profile-page, so the single-column rules are repeated for it. */
+.modal-panel .profile-layout.profile-layout--security { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 14px; max-width: none; margin: 0; }
+.modal-panel .profile-layout--security > * { min-width: 0; height: auto; }
+.modal-panel .profile-layout--security .profile-photo-card { padding: 16px 20px; }
+.modal-panel .profile-layout--security .profile-photo-card .section-title { display: none; }
+.modal-panel .profile-layout--security .profile-photo-edit { display: flex; align-items: center; gap: 16px; }
+.modal-panel .profile-layout--security .profile-edit-card { height: auto; display: grid; gap: 14px; }
+.modal-panel .profile-layout--security .profile-edit-card > .btn { width: 100%; min-height: 48px; margin-top: 0; }
+.modal-panel .profile-layout--security .profile-session { padding: 8px 12px; }
+.modal-panel .profile-layout--security .profile-session .profile-actions { margin: 0; padding: 0; border: 0; }
+.modal-panel .profile-layout--security .profile-readonly { padding: 12px 0 0; background: transparent; border: 0; border-top: 1px solid var(--sf-border, #dce3ec); border-radius: 0; }
+.modal-panel .profile-layout--security .profile-logout { width: 100%; }
+
+/* Office analytics (23 November 2026): month arrows, one big figure and one split bar. */
+.app-shell .analytics-month-nav { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.app-shell .analytics-month-nav .btn-secondary { min-width: 44px; padding-inline: 0; font-size: 22px; line-height: 1; }
+.app-shell .analytics-month-nav .analytics-month { margin: 0; }
+.app-shell .analytics-hero { padding: 22px 26px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 14px; background: #fff; }
+.app-shell .analytics-hero p { margin: 0; }
+.app-shell .analytics-hero__caption { color: var(--sf-muted, #526176); font-size: 15px; font-weight: 600; }
+.app-shell .analytics-hero__big { margin: 4px 0 14px; color: var(--sf-navy, #0b1f3a); font-size: clamp(44px, 6vw, 72px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.app-shell .analytics-split { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: #e7edf4; }
+.app-shell .analytics-split__ok { background: var(--sf-navy, #0b1f3a); }
+.app-shell .analytics-split__warn { background: #b54708; }
+.app-shell .analytics-split__bad { background: #b42318; }
+.app-shell .analytics-legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 16px; color: var(--sf-muted, #526176); }
+.app-shell .analytics-legend b { color: var(--sf-navy, #0b1f3a); font-weight: 600; margin-left: 4px; }
+.app-shell .analytics-legend__dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--sf-navy, #0b1f3a); }
+.app-shell .analytics-legend__dot.is-warn { background: #b54708; }
+.app-shell .analytics-legend__dot.is-bad { background: #b42318; }
+.app-shell .analytics-month-nav { display: inline-flex; align-items: stretch; gap: 0; border: 1px solid var(--sf-border, #dce3ec); border-radius: 12px; background: #fff; overflow: hidden; }
+.app-shell .analytics-month-nav .btn-secondary { min-height: 48px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--sf-navy, #0b1f3a); }
+.app-shell .analytics-month-nav .btn-secondary:first-child { border-right: 1px solid var(--sf-border, #dce3ec); }
+.app-shell .analytics-month-nav .btn-secondary:last-child { border-left: 1px solid var(--sf-border, #dce3ec); }
+.app-shell .analytics-month-nav .btn-secondary:disabled { opacity: .35; }
+.app-shell .analytics-month-nav .analytics-month input { min-height: 48px; border: 0; border-radius: 0; background: transparent; box-shadow: none; text-align: center; font-weight: 600; }
+
+/* QR monitor: a row opens a details popup (23 November 2026). Dialogs render outside the page, so target .modal-panel. */
+.app-shell .qr-exceptions__details { min-height: 44px; padding: 0 18px; }
+.modal-panel:has(.folder-peek) { width: min(880px, 96vw); max-width: 96vw; }
+.modal-panel .qr-peek-why { margin: 0 0 14px; font-size: 16px; }
+.modal-panel .folder-peek .document-summary, .modal-panel .folder-peek .history-trail { margin-top: 8px; }
+
+/* Administrator dashboard (23 November 2026): one big overdue figure, then a flat row for each office. */
+.app-shell .home-dashboard .admin-hero.workspace-metrics { display: block; margin: 0 0 14px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.app-shell .admin-hero__main { display: grid; gap: 4px; width: 100%; padding: 24px 28px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 14px; background: #fff; color: var(--sf-navy, #0b1f3a); text-decoration: none; box-sizing: border-box; }
+.app-shell .admin-hero__cap { font-size: 16px; color: var(--sf-muted, #526176); }
+.app-shell .admin-hero__big.is-overdue { color: #b42318; }
+.app-shell .admin-hero__big { font-size: clamp(56px, 8vw, 96px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.app-shell .admin-hero__sub { font-size: 16px; color: var(--sf-muted, #526176); }
+
+/* Head queue (23 November 2026): the same flat list as the Accounting office queue, inside the Queue panel. */
+.app-shell #office-queue .office-queue__list { margin-top: 8px; border: 0; border-top: 1px solid var(--sf-border, #dce3ec); border-radius: 0; background: transparent; }
+.app-shell #office-queue .office-queue__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.app-shell .office-queue__state { margin-left: auto; flex: 0 0 auto; }
+/* Staff dashboard (23 November 2026): the same flat folder rows as the head queue, inside each panel. */
+.app-shell .workspace-panel .office-queue__list { margin-top: 6px; border: 0; border-top: 1px solid var(--sf-border, #dce3ec); border-radius: 0; background: transparent; }
+/* Staff dashboard hero (23 November 2026): the one thing to do next, with the three actions beside it. */
+.app-shell .staff-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; margin: 0 0 14px; padding: 24px 28px; border: 1px solid var(--sf-border, #dce3ec); border-radius: 14px; background: #fff; }
+.app-shell .staff-hero__main { display: grid; gap: 4px; min-width: 0; }
+.app-shell .staff-hero__cap { font-size: 16px; color: var(--sf-muted, #526176); }
+.app-shell .staff-hero__big { font-size: clamp(56px, 8vw, 96px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--sf-navy, #0b1f3a); }
+.app-shell .staff-hero__big.is-arriving { color: #b54708; }
+.app-shell .staff-hero__what { font-size: 20px; font-weight: 600; color: var(--sf-navy, #0b1f3a); }
+.app-shell .staff-hero__sub { margin-top: 6px; font-size: 16px; color: var(--sf-muted, #526176); }
+.app-shell .staff-hero__actions { display: grid; gap: 10px; min-width: 14rem; }
+.app-shell .staff-hero__actions :is(.btn, .btn-secondary) { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; text-decoration: none; }
+
+/* Documents: a folder opens in a popup with its own screen, so the list keeps its place (23 November 2026). */
+.modal-panel:has(.document-detail-panel) { width: min(760px, 96vw); max-width: 96vw; }
+.modal-panel .document-detail-panel { min-width: 0; }
+
+/* Register: three numbered steps, and a "Ready to register?" panel that holds the Register button (23 November 2026). */
+.app-shell .register-page .register-steps-form { counter-reset: regstep; }
+.app-shell .register-page .register-steps-form :is(.register-step, .folder-contents) > legend { display: flex; align-items: center; gap: 12px; counter-increment: regstep; }
+.app-shell .register-page .register-steps-form :is(.register-step, .folder-contents) > legend::before { content: counter(regstep); flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #e8eefb; color: #0b3a8c; font-size: 15px; font-weight: 700; }
+.app-shell .register-page .register-steps-form .register-step.is-done > legend::before { content: "\2713"; background: #e3f4e7; color: #146c2e; }
+.app-shell .register-page .register-ready { display: grid; gap: 12px; }
+.app-shell .register-page .register-ready > * { margin: 0; }
+.app-shell .register-page .register-ready__list { list-style: none; display: grid; gap: 2px; padding: 0; }
+.app-shell .register-page .register-ready__list li { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 16px; color: var(--sf-muted); }
+.app-shell .register-page .register-ready__list li.is-done { color: var(--sf-ink); }
+.app-shell .register-page .register-ready__list li svg { flex: 0 0 auto; }
+.app-shell .register-page .register-ready__list li.is-done svg { color: #146c2e; }
+.app-shell .register-page .register-ready__button { width: 100%; min-height: 48px; font-size: 16px; }
+.app-shell .register-page .register-ready .register-submit-hint { font-size: 15px; }
+.app-shell .register-page .register-ready__note { font-size: 15px; line-height: 1.5; }
+.app-shell .register-page .register-ready .register-guidance-note { padding-top: 12px; }
+
+/* Documents popup: the extra actions (correct destination, why delayed, remind) sit together under the main step (23 November 2026). */
+.modal-panel .document-extras { display: grid; gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--sf-border, #dce3ec); }
+.modal-panel .document-extras:empty { display: none; }
+.modal-panel .document-extras > * { margin: 0; }
+
+/* Staff dashboard hero: folder facts on one line, requests on their own (23 November 2026). */
+.app-shell .staff-hero__requests { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; font-size: 16px; color: var(--sf-muted, #526176); text-decoration: none; }
+.app-shell .staff-hero__requests:hover { text-decoration: underline; }
+
+/* Scan with a folder open: the left card stays small; the QR options sit behind one line. */
+.app-shell .scan-page .scan-more-lookup { margin-top: 12px; }
+.app-shell .scan-page .scan-more-lookup > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--sf-muted); }
+.app-shell .scan-page .scan-more-lookup[open] > summary { margin-bottom: 8px; }

@@ -2,25 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../auth.jsx'
-import { Overview, LifeEmpty } from '../components/ui.jsx'
+import { Overview, LifeEmpty, Segmented, Modal } from '../components/ui.jsx'
 import DocumentQr from '../components/DocumentQr.jsx'
 import DocumentSummary from '../components/DocumentSummary.jsx'
 import DocumentList from '../components/DocumentList.jsx'
 import { SfIcon } from '../icons.jsx'
 import DocumentJourney from '../components/DocumentJourney.jsx'
 import DelayReason from '../components/DelayReason.jsx'
+import FolderReminder from '../components/FolderReminder.jsx'
 import DestinationCorrection from '../components/DestinationCorrection.jsx'
-import { useFolderReceipt } from '../components/FolderContents.jsx'
 import { documentQueue } from '../document-queue.js'
 import { loadDocumentDetail } from '../document-detail.js'
 import { useLiveRefresh } from '../live-refresh.js'
-import { movementDestination } from '../tracking.js'
-import FolderHandoff from '../components/FolderHandoff.jsx'
-import { preferredForwardDestination, recordConfirmedFiling, recordConfirmedReceipt, requestReturnPath } from '../custody-actions.js'
+import { requestReturnPath } from '../custody-actions.js'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../scoped-read.js'
-import { useFolderFiling } from '../components/FolderFiling.jsx'
 import { custodyReportReturnPath } from '../report-navigation.js'
-import { isAccountingOfficeView } from '../accounting-workspace.js'
+import { isAccountingAdmin, isAccountingOfficeView } from '../accounting-workspace.js'
 
 const trays = { incoming: 'Incoming', in_office: 'At your office', forwarded: 'Sent', completed: 'Completed' }
 
@@ -53,6 +50,8 @@ export default function DocumentsPage() {
   const selected = (params.get('id') || '').trim().toUpperCase()
   const accountingOffice = isAccountingOfficeView(user, params)
   const municipal = user.role === 'admin' && !accountingOffice
+  // Only the combined Accounting Head / Admin account has both views; every other account has the one view its role already had.
+  const canSwitchScope = isAccountingAdmin(user)
   const overdueOnly = params.get('overdue') === '1'
   const officeId = municipal ? params.get('office_id') || '' : ''
   const [search, setSearch] = useState('')
@@ -75,12 +74,11 @@ export default function DocumentsPage() {
   const [offices, setOffices] = useState([])
   const [officeError, setOfficeError] = useState('')
   const [officeRetry, setOfficeRetry] = useState(0)
-  const [picked, setPicked] = useState('')
-  const [pickedFor, setPickedFor] = useState('')
-  const [isReturn, setIsReturn] = useState(false)
-  const [returnReason, setReturnReason] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState('')
+  const [, setPicked] = useState('')
+  const [, setPickedFor] = useState('')
+  const [, setIsReturn] = useState(false)
+  const [, setReturnReason] = useState('')
+  const [busy] = useState(false)
   const [error, setError] = useState('')
   const [detailError, setDetailError] = useState('')
   const [note, setNote] = useState('')
@@ -89,8 +87,6 @@ export default function DocumentsPage() {
   const [sort, setSort] = useState('urgency')
   const [detailFresh, setDetailFresh] = useState(false)
   const movement = useRef(null)
-  const { requestReceipt, receiptDialog } = useFolderReceipt()
-  const { requestFiling, filingDialog } = useFolderFiling()
   const detailRef = useRef(null)
   const listRef = useRef(null)
   const returningToList = useRef(false)
@@ -111,6 +107,11 @@ export default function DocumentsPage() {
       detailRef.current?.scrollIntoView({ block: 'start' })
     }
   }, [doc?.id])
+
+  // All offices or the Accounting office: each starts at its own default tray with no folder selected (the two lists have different trays), and the Overdue view is kept.
+  function chooseScope(value) {
+    setFilters({ scope: value === 'office' ? 'office' : '', tray: '', office_id: '' })
+  }
 
   function closeDetails() {
     returningToList.current = true
@@ -171,62 +172,16 @@ export default function DocumentsPage() {
     return () => { cancelled = true }
   }, [officeRetry, smartflow])
 
-  async function move(status) {
-    if (!doc || doc.id !== selected || busy || !detailFresh || readOnly) return
-    setBusy(true)
-    setPending(status)
-    setError('')
-    setNote('')
-    try {
-      const body = {
-        document_id: doc.id, office_id: user.office_id, status,
-        movement_source: 'system', expected_movement_id: doc.last_movement_id,
-        ...(status === 'OUT' ? movementDestination({ destinationOfficeId: destination, isReturn, returnReason }) : {}),
-      }
-      const data = status === 'IN'
-        ? await recordConfirmedReceipt(doc, requestReceipt, smartflow.recordMovement, body)
-        : await smartflow.recordMovement(body)
-      if (!data) return
-      setNote(data.message)
-      setRevision((r) => r + 1)
-    } catch (e) {
-      setError(e.message)
-      // Recheck custody after stale or duplicate attempts without retrying the action.
-      setRevision((r) => r + 1)
-    } finally { setBusy(false); setPending('') }
-  }
-
-  async function fileFolder() {
-    if (!doc || doc.id !== selected || busy || !detailFresh || !doc.can_file || readOnly) return
-    setBusy(true)
-    setPending('file')
-    setError('')
-    setNote('')
-    try {
-      const data = await recordConfirmedFiling(doc, requestFiling, smartflow.fileDocument)
-      if (!data) return
-      setNote(data.message || 'Filed. This folder is done.')
-      setRevision((r) => r + 1)
-    } catch (e) {
-      setError(e.message)
-      setRevision((r) => r + 1)
-    } finally { setBusy(false); setPending('') }
-  }
-
   const rows = documentQueue(documents, { tray, overdueOnly, officeId, search, sort })
   const overdueCount = documentQueue(documents, { tray, overdueOnly: true, officeId }).length
   const step = doc ? nextMove(doc) : null
-  const custodyKey = doc ? `${doc.id}:${doc.last_movement_id ?? ''}` : ''
-  const preferredId = preferredForwardDestination(doc, offices)
-  const destination = pickedFor === custodyKey && custodyKey ? picked : preferredId
   const requestReturnTo = selected ? requestReturnPath(location.state?.requestReturnTo) : null
   const reportReturnTo = custodyReportReturnPath(params.get('report_return'))
   const maySend = Boolean(doc && !readOnly && (doc.tray === 'in_office' || doc.can_return_to_accounting))
   return (
-    <div className={`sf-life document-page${selected ? ' document-page--selected' : ''}`}>
-      {receiptDialog}
-      {filingDialog}
+    <div className="sf-life document-page">
       <Overview title="Documents" body={readOnly ? 'Monitoring only' : undefined} />
+      {canSwitchScope ? <div className="document-scope"><Segmented label="Folders shown" value={accountingOffice ? 'office' : 'all'} onChange={chooseScope} options={[{ value: 'all', label: 'All offices' }, { value: 'office', label: 'Accounting Office' }]} /></div> : null}
       {accountingOffice ? <p className="hint">Accounting office view · staff record receiving and sending.</p> : null}
       {error || listError ? <div className="error" role="alert">{error || listError}</div> : null}
       {officeError && !maySend ? <div className="error" role="alert">Receiving offices unavailable. {officeError}<button type="button" className="btn-secondary" disabled={busy} onClick={() => setOfficeRetry(value => value + 1)}>Retry receiving offices</button></div> : null}
@@ -247,7 +202,7 @@ export default function DocumentsPage() {
       <div className="document-controls">
         <div className="document-find-controls">
         <label className="document-search"><SfIcon name="search" /><input type="search" aria-label="Search documents" placeholder="Search ID, title or reference" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
-        {municipal ? <label className="field municipal-office-filter"><span className="document-filter-label">Current office</span><select aria-label="Current office" value={officeId} onChange={e => setFilters({ office_id: e.target.value })}>
+        {municipal ? <label className="field municipal-office-filter"><span className="sr-only">Current office</span><select aria-label="Current office" value={officeId} onChange={e => setFilters({ office_id: e.target.value })}>
           <option value="">All offices</option>{offices.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select></label> : null}
         </div>
@@ -257,15 +212,15 @@ export default function DocumentsPage() {
           <span className="muted" role="status">{updated ? listError ? 'Refresh failed · displayed folders may be out of date' : `Updated ${updated.toLocaleTimeString()}` : listError ? 'Documents unavailable' : 'Waiting for server'}</span>
         </div>
       </div>
-      <div className={`document-workspace${selected ? ' document-workspace--selected' : ''}`}>
+      <div className="document-workspace">
         <section className="card sf-life__panel document-list-panel" aria-label="Office documents" ref={listRef} tabIndex={-1}>
           {loading ? <p>Loading documents…</p> : listError && !updated ? <p className="muted">Documents unavailable. Use Refresh to try again.</p> : rows.length ? <DocumentList documents={rows} selected={selected} busy={busy} onSelect={id => { setError(''); setNote(''); setFilters({ id }, false) }} /> : <LifeEmpty icon="history">{listError ? 'The previous read returned no folders in this view. Current folder status could not be verified. Use Refresh to try again.' : search.trim() ? 'No folders match your search in this view.' : overdueOnly ? 'No overdue folders in this view.' : 'No folders in this tray.'}</LifeEmpty>}
         </section>
-        <section className="card sf-life__panel document-detail-panel" id="document-details" aria-label="Document details" ref={detailRef} tabIndex={-1}>
-          {reportReturnTo || requestReturnTo || selected ? <div className="document-detail-navigation">
+        <Modal open={Boolean(selected)} title={doc?.title || 'Folder details'} onClose={() => { if (!busy) closeDetails() }}>
+        <div className="document-detail-panel" id="document-details" aria-label="Document details" ref={detailRef} tabIndex={-1}>
+          {reportReturnTo || requestReturnTo ? <div className="document-detail-navigation">
             {reportReturnTo ? <Link className="linkish" aria-disabled={busy} to={reportReturnTo} onClick={event => { if (busy) event.preventDefault() }}>← Back to custody report</Link> : null}
             {requestReturnTo ? <Link className="linkish" aria-disabled={busy} to={requestReturnTo} state={{ requestCreationReturnTo: requestReturnPath(location.state?.requestReturnState?.requestCreationReturnTo) }} onClick={event => { if (busy) event.preventDefault() }}>← Back to request{location.state?.requestCode ? ` · ${location.state.requestCode}` : ''}</Link> : null}
-            {selected ? <button className="btn-ghost document-back" type="button" disabled={busy} onClick={closeDetails}>Back to list</button> : null}
           </div> : null}
           {detailError ? <div className="error" role="alert">Folder details unavailable. {detailError}<button className="btn-secondary" type="button" disabled={busy} onClick={() => setRevision(value => value + 1)}>Retry folder details</button></div> : null}
           {!doc ? !detailError ? <p className="muted">{selected ? 'Loading folder details…' : municipal ? 'Select a folder to review its current office and history.' : 'Select a folder to see its next step.'}</p> : null : <>
@@ -273,22 +228,26 @@ export default function DocumentsPage() {
             {!readOnly ? <div className={`next-step next-step--${step.tone}`}>
               <strong>{step.title}</strong>
               <p>{step.body}</p>
-            </div> : <p className="hint">{doc.tray === 'elsewhere' ? 'View only · this folder is not at your office. The office holding it records receiving and sending.' : `${municipal ? 'Municipal' : 'Office'} oversight · office staff record receiving and sending.`}</p>}
-            {!detailFresh ? <p className="error" role="status">We could not confirm where this folder is. The buttons stay off until it is checked again.</p> : null}
+            </div> : null}
+            {!detailFresh && detailError ? <p className="error" role="status">We could not confirm where this folder is. The buttons stay off until it is checked again.</p> : null}
             {readOnly ? null : doc.tray === 'completed' && !doc.can_return_to_accounting ? <p className="ok">{doc.filed_at || doc.filed_by?.filed_at ? 'Filed.' : 'Completed.'} The work is finished.</p> : doc.tray === 'incoming' ? <div className="document-action">
-              <button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => move('IN')}>{pending === 'IN' ? 'Receiving…' : 'Receive this folder'}</button>
-            </div> : maySend ? <FolderHandoff document={doc} offices={offices} user={user} destination={destination} isReturn={isReturn} returnReason={returnReason} disabled={busy || !detailFresh} pending={pending}
-              officeError={officeError} onRetryOffices={() => setOfficeRetry(value => value + 1)}
-              onDestination={value => { setPicked(value); setPickedFor(custodyKey) }}
-              onMode={value => { setIsReturn(value); setReturnReason(''); setPicked(value ? '' : preferredId); setPickedFor(custodyKey) }}
-              onReason={setReturnReason} onSend={() => move('OUT')} onFile={fileFolder} /> : <p className="muted">Waiting for the next office to receive it.</p>}
+              <Link className="btn" to={`/scan?id=${encodeURIComponent(doc.id)}`}>Receive this folder</Link>
+              <p className="muted">This opens Scan. Scan the folder there. Nothing is recorded until you confirm.</p>
+            </div> : maySend ? <div className="document-action">
+              <Link className="btn" to={`/scan?id=${encodeURIComponent(doc.id)}`}>{doc.can_return_to_accounting ? 'Return to Accounting' : 'Send this folder'}</Link>
+              <p className="muted">This opens Scan. Scan the folder there. Nothing is recorded until you confirm.</p>
+            </div> : null}
+            <div className="document-extras">
             <DestinationCorrection document={doc} disabled={busy || !detailFresh} onChanged={result => { setNote(result.message || 'Destination correction recorded.'); setRevision(value => value + 1) }} />
             <DelayReason document={doc} disabled={busy || !detailFresh} onRecorded={result => { setNote(result.message || 'Delay reason recorded.'); setRevision(value => value + 1) }} />
-            <details className="document-secondary document-history-disclosure"><summary>Folder history</summary><DocumentJourney document={doc} /></details>
-            <Link className="linkish document-activity-link" to={`/history?id=${encodeURIComponent(doc.id)}${reportReturnTo ? `&report_return=${encodeURIComponent(reportReturnTo)}` : ''}`}>Open full activity history →</Link>
-            {doc.qr_payload ? <details className="document-secondary document-qr-disclosure"><summary>QR label</summary><DocumentQr id={doc.id} payload={doc.qr_payload} showId={false} /></details> : null}
+            <FolderReminder document={doc} disabled={busy || !detailFresh} onSent={result => { setNote(result.message || 'Reminder sent.'); setRevision(value => value + 1) }} />
+            </div>
+            <details className="document-secondary document-history-disclosure"><summary>Folder history</summary><DocumentJourney document={doc} /><Link className="linkish document-activity-link" to={`/history?id=${encodeURIComponent(doc.id)}${reportReturnTo ? `&report_return=${encodeURIComponent(reportReturnTo)}` : ''}`}>Open full activity history →</Link></details>
+            {doc.qr_payload ? <section className="document-secondary document-qr-section" aria-label="QR label"><h4 className="document-qr-section__title">QR label</h4><DocumentQr id={doc.id} payload={doc.qr_payload} showId={false} /></section> : null}
+            {readOnly ? <p className="hint">{doc.tray === 'elsewhere' ? 'View only · this folder is not at your office. The office holding it records receiving and sending.' : `${municipal ? 'Municipal' : 'Office'} oversight · office staff record receiving and sending.`}</p> : null}
           </>}
-        </section>
+        </div>
+        </Modal>
       </div>
     </div>
   )

@@ -195,6 +195,7 @@ Map<String, dynamic> _register() => {
 class _Api extends SmartflowApi {
   _Api() : super(ApiClient());
   bool unknownFigures = false;
+  bool singleFolder = false;
   bool failDepartments = false;
   bool failWorkflow = false;
   final registerQueries = <Map<String, String>>[];
@@ -220,7 +221,7 @@ class _Api extends SmartflowApi {
     'scope': 'Municipal',
     'prepared_by': 'Accounting administrator',
     'totals': unknownFigures ? {} : {'documents_in_period': 4},
-    'outstanding_transfers': 1,
+    'outstanding_transfers': singleFolder ? 2 : 1,
     'carried_forward_transfers': unknownFigures ? null : 1,
     'compliance': unknownFigures
         ? {
@@ -235,9 +236,9 @@ class _Api extends SmartflowApi {
           },
     if (!unknownFigures) ...{
       'completion': {
-        'percent': 75,
-        'completed': 3,
-        'of': 4,
+        'percent': singleFolder ? 0 : 75,
+        'completed': singleFolder ? 0 : 3,
+        'of': singleFolder ? 1 : 4,
         'basis':
             'Completion counts folders filed or routed to the end of their trail.',
       },
@@ -253,7 +254,7 @@ class _Api extends SmartflowApi {
         'office_id': 4,
         'office_code': 'ACC',
         'office_name': 'Accounting Office',
-        'docs_processed': 4,
+        'docs_processed': singleFolder ? 1 : 4,
         'forwarded_stays': 5,
         'avg_hours_at_office': 5,
       },
@@ -437,6 +438,33 @@ void main() {
     },
   );
 
+  testWidgets(
+    'one folder is written in the singular and more than one in the plural',
+    (tester) async {
+      await _mount(tester, _Api()..singleFolder = true);
+      expect(
+        find.text(
+          '2 outstanding transfers at cutoff · 1 sent before this period',
+        ),
+        findsOneWidget,
+      );
+      await _show(tester, find.text('Completion and time at offices'));
+      expect(find.text('0 of 1 folder · 0%'), findsOneWidget);
+      expect(find.text('0 of 1 folders · 0%'), findsNothing);
+      await _show(tester, find.text('By office'));
+      expect(
+        find.text('1 folder with activity · avg 5 h before sending'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('1 folders'), findsNothing);
+      expect(
+        find.text('3 folders with activity · none sent'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('figures the report did not provide are dashes, never zero', (
     tester,
   ) async {
@@ -447,7 +475,7 @@ void main() {
     expect(find.textContaining('0 documents with activity'), findsNothing);
     expect(
       find.textContaining(
-        'outstanding transfers at cutoff · — sent before this period',
+        '1 outstanding transfer at cutoff · — sent before this period',
       ),
       findsOneWidget,
     );
@@ -466,7 +494,7 @@ void main() {
       );
       expect(
         find.text(
-          '1 outstanding transfers at cutoff · 1 sent before this period',
+          '1 outstanding transfer at cutoff · 1 sent before this period',
         ),
         findsOneWidget,
       );

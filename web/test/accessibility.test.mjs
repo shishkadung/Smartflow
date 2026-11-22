@@ -39,11 +39,10 @@ test('an admin status banner that says the API is online meets 4.5:1', async () 
   assert.ok(contrast(hex(color), [218, 238, 232]) >= 4.5, `${color} on the banner background`)
 })
 
-test('focus indicators on fields, the top search and the navigation rows are full-strength blue', async () => {
+test('focus indicators on fields and the navigation rows are full-strength blue', async () => {
   const index = await read('index.css')
   const layout = await read('page-layout.css')
   assert.match(index, /\.field input:focus, \.field select:focus, \.field textarea:focus \{\s*border-color: var\(--sf-blue\);/)
-  assert.match(index, /\.top-search:focus \{\s*outline: 2px solid var\(--sf-blue\);/)
   assert.match(layout, /\.navigation-row:focus-visible \{ outline: 3px solid var\(--sf-blue\);/)
   // The brand blue itself stands out from a white page by at least 3:1.
   const blue = index.match(/--sf-blue: (#[0-9a-f]{6})/)?.[1]
@@ -69,4 +68,10 @@ test('people who reduce motion get no animations, transitions or smooth scrollin
     const source = await read(page)
     assert.doesNotMatch(source, /behavior: 'smooth'/, `${page} asks scrollBehavior() instead of forcing smooth scrolling`)
   }
+})
+
+test('the header has no second search box: each page that needs a folder ID has its own', async () => {
+  const layout = await read('components/Layout.jsx')
+  assert.doesNotMatch(layout, /Search tracking ID|top-search/, 'the header search was removed on 22 November 2026')
+  for (const name of ['index.css', 'readable.css']) assert.doesNotMatch(await read(name), /top-search/, name)
 })

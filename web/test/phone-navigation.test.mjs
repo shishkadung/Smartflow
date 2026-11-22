@@ -15,7 +15,7 @@ after(async () => {
   globalThis.fetch = originalFetch
 })
 const { AuthProvider } = await server.ssrLoadModule('/src/auth.jsx')
-const { default: Layout } = await server.ssrLoadModule('/src/components/Layout.jsx')
+const { default: Layout, PhoneNav } = await server.ssrLoadModule('/src/components/Layout.jsx')
 
 function phoneNavigation(role, path) {
   const stored = new Map([
@@ -78,5 +78,40 @@ for (const [role, labels, secondPath] of [
     if (role !== 'admin') {
       assert.equal(phoneNavigation(role, '/admin/users').tabs[4].active, false, 'unavailable admin destination does not select Menu')
     }
+  })
+}
+
+// 20 November 2026: Offices lists every office's limits and opens Thresholds, so the phone Menu has no Thresholds item either.
+function menuSheet(path, accounting) {
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [path] },
+    React.createElement(PhoneNav, { home: '/admin', role: 'admin', accounting, menuOpen: true, setMenuOpen() {}, pendingRequests: 0, pendingSignups: 0 })))
+  const sheet = html.match(/<div id="phone-menu-sheet"[\s\S]*$/)?.[0]
+  assert.ok(sheet, 'the open Menu renders its sheet')
+  return [...sheet.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attributes, content]) => ({
+    href: attributes.match(/href="([^"]*)"/)?.[1],
+    active: /class="[^"]*\bactive\b/.test(attributes),
+    label: content.replace(/<[^>]*>/g, '').trim(),
+  }))
+}
+
+// 22 November 2026: Documents is one Menu item for the Accounting Head too (its page has an All offices / Accounting Office switch), highlighted in both views.
+test('the Accounting Head phone Menu has one Documents item, highlighted in both views, and no Office documents item', () => {
+  for (const path of ['/documents', '/documents?scope=office', '/documents?scope=office&id=DOC-2026-000001']) {
+    const items = menuSheet(path, true)
+    assert.deepEqual(items.filter(item => item.href.startsWith('/documents')).map(item => [item.href, item.label, item.active]), [['/documents', 'Documents', true]], path)
+    assert.ok(!items.some(item => /Office documents/.test(item.label) || /scope=office/.test(item.href)), path)
+    assert.deepEqual(items.filter(item => item.active).map(item => item.href), ['/documents'], path)
+  }
+  assert.equal(menuSheet('/admin/users', true).find(item => item.href === '/documents').active, false)
+})
+
+for (const [label, accounting] of [['administrator', false], ['Accounting Head / Admin', true]]) {
+  test(`${label} phone Menu has no separate Thresholds item, and Offices stays current on the Thresholds page`, () => {
+    const onThresholds = menuSheet('/admin/thresholds', accounting)
+    assert.ok(onThresholds.some(item => item.href === '/admin/offices' && item.label === 'Offices'), 'Offices is in the Menu')
+    assert.ok(!onThresholds.some(item => item.href === '/admin/thresholds' || item.label === 'Thresholds'), 'Thresholds is not')
+    assert.deepEqual(onThresholds.filter(item => item.active).map(item => item.href), ['/admin/offices'])
+    assert.deepEqual(menuSheet('/admin/offices', accounting).filter(item => item.active).map(item => item.href), ['/admin/offices'])
+    assert.deepEqual(menuSheet('/admin/users', accounting).filter(item => item.active).map(item => item.href), ['/admin/users'])
   })
 }

@@ -7,7 +7,7 @@ import { UserAvatar } from './UserAvatar.jsx'
 
 /**
  * Account menu from the office badge.
- * See profile · Account & security · Log out
+ * Name card (opens profile) · Account & security · Log out
  */
 export function ProfileMenu() {
   const { user, logout } = useAuth()
@@ -70,18 +70,7 @@ export function ProfileMenu() {
                 <strong>{user.name}</strong>
                 <span>{roleLabel(user.role)} · {user.office_code}</span>
               </span>
-            </button>
-            <button
-              type="button"
-              className="profile-menu__see-profile"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false)
-                navigate('/profile')
-              }}
-            >
-              <SfIcon name="profile" size={16} />
-              See profile
+              <span className="profile-menu__chevron" aria-hidden="true">›</span>
             </button>
           </div>
 
@@ -116,10 +105,6 @@ export function ProfileMenu() {
             </button>
           </div>
           {logoutError ? <p className="error" role="alert">{logoutError}</p> : null}
-
-          <p className="profile-menu__foot">
-            Municipality of Urbiztondo · SmartFlow
-          </p>
         </div>
       ) : null}
     </div>

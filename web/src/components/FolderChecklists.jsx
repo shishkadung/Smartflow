@@ -80,7 +80,7 @@ export default function FolderChecklists({ type, inventory, onApply, disabled = 
 
   const name = publishName.trim()
   return (
-    <div className="folder-checklists">
+    <div className={`folder-checklists${management ? ' folder-checklists--manage' : ''}`}>
       <div className="folder-checklists__head">
         <h4>{management ? 'Office attachment checklists' : 'Office checklist'}</h4>
         {management ? null : (
@@ -104,6 +104,7 @@ export default function FolderChecklists({ type, inventory, onApply, disabled = 
             : 'No published checklist. Enter your office’s approved requirements below.'}
         </p>
       ) : null}
+      {shown.length > 0 && !busy ? <p className="hint">{management ? 'Published lists for this document type. Press one to copy it below, then edit it.' : 'Press a list to fill in the papers your office needs for this folder. You can still change them below.'}</p> : null}
       <ul className="folder-checklists__list">
         {shown.map((row) => (
           <li key={row.id}>
@@ -118,17 +119,18 @@ export default function FolderChecklists({ type, inventory, onApply, disabled = 
       </ul>
       {management && type === 'Disbursement Voucher' ? (
         <div className="folder-checklists__coa">
-          <p className="muted">Start a draft: the first four lists are the papers the Municipal Accountant named for each kind of Disbursement Voucher; the last two follow {COA_SOURCE}. Review, edit, then publish.</p>
+          <p className="folder-checklists__start">Start from a list</p>
           <div className="folder-checklists__actions">
             {COA_DV_TEMPLATES.map((template) => (
               <button key={template.id} type="button" className="btn-secondary" disabled={!enabled} onClick={() => use({ items: template.items })}>{template.id === 'accountant-minimum' ? template.label : template.id.startsWith('accountant-') ? `Accountant's list: ${template.label}` : `COA draft: ${template.label}`}</button>
             ))}
           </div>
+          <details className="folder-checklists__source"><summary>Where these lists come from</summary><p className="muted">The first four lists are the papers the Municipal Accountant named for each kind of Disbursement Voucher; the last two follow {COA_SOURCE}. Review, edit, then publish.</p></details>
         </div>
       ) : null}
       {manager || management ? (
         <div className="folder-checklists__actions">
-          {manager ? <button type="button" className="btn-ghost" disabled={!enabled} onClick={askPublish}>Publish attachments as checklist</button> : null}
+          {manager ? <button type="button" className={management ? 'btn' : 'btn-ghost'} disabled={!enabled} onClick={askPublish}>Publish attachments as checklist</button> : null}
           {management ? <button type="button" className="btn-ghost" disabled={!refreshEnabled} onClick={() => setReload((value) => value + 1)}>Refresh checklists</button> : null}
         </div>
       ) : null}

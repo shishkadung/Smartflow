@@ -128,6 +128,11 @@ export function emailNeedsCheck(row) {
 }
 
 // Search and filters live here, not in UsersContent, which callers also invoke as a plain function.
+function accountInitials(name) {
+  const words = String(name || '').replace(/^DEMO\s+/i, '').trim().split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] || '') + (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase() || '?'
+}
+
 export function AccountDirectory({ users, user, blocked, manageBlocked, onSelectStatus, onStartManage }) {
   const [filters, setFilters] = useState(emptyAccountFilters)
   if (!users.length) return null
@@ -171,7 +176,8 @@ export function AccountDirectory({ users, user, blocked, manageBlocked, onSelect
           {
             key: 'name',
             label: 'Account',
-            render: (r) => <span className="user-account">
+            render: (r) => <span className="user-account user-account--avatar">
+              <span className="user-avatar" aria-hidden="true">{accountInitials(r.name)}</span>
               <strong className="user-account__name">{r.name}</strong>
               <span className="user-account__meta">@{r.username} · {r.email || 'email not set'}</span>
               {['staff', 'head'].includes(r.role) && emailNeedsCheck(r) ? <span className="user-account__meta">Check email</span> : null}
@@ -182,21 +188,18 @@ export function AccountDirectory({ users, user, blocked, manageBlocked, onSelect
           {
             key: 'is_active',
             label: 'Status',
-            render: (r) => (
-              <button type="button" className="btn-ghost" disabled={blocked || r.id === user.id} aria-label={`${r.is_active ? 'Deactivate' : 'Activate'} ${r.username}${r.id === user.id ? ' (your account)' : ''}`} onClick={(e) => { e.stopPropagation(); onSelectStatus(r) }}>
-                <StatusPill tone={r.is_active ? 'ok' : 'bad'}>{r.is_active ? 'Active' : 'Inactive'}</StatusPill>
-              </button>
-            ),
+            render: (r) => <StatusPill tone={r.is_active ? 'ok' : 'bad'}>{r.is_active ? 'Active' : 'Inactive'}</StatusPill>,
           },
           {
             key: 'manage',
             label: '',
-            render: (r) => (['staff', 'head'].includes(r.role)
-              ? <button type="button" className="btn-secondary" disabled={manageBlocked} aria-label={`Manage ${r.username}`} onClick={(e) => { e.stopPropagation(); onStartManage(r) }}>Manage</button>
-              : <span className="muted" aria-label="No administrator actions available">—</span>),
+            render: (r) => (
+              <button type="button" className="btn-ghost" disabled={manageBlocked} aria-label={`Manage ${r.username}`} onClick={(e) => { e.stopPropagation(); onStartManage(r) }}>Manage</button>
+            ),
           },
         ]}
         rows={rows}
+        onRowClick={(r) => { if (!manageBlocked) onStartManage(r) }}
       />
     )}
   </>
@@ -240,10 +243,10 @@ export function UsersContent({ user, users, pending, loadError, error, ok, loadi
 
       <div className="admin-grid">
         <section className="card sf-life__panel admin-signups" aria-labelledby="admin-signups-title">
-          <div className="finishing-panel-heading"><h3 className="section-title" id="admin-signups-title">Pending sign-ups {!loadError && pending?.length ? `(${pending.length})` : ''}</h3><p className="muted">Review the requested office and role before granting access.</p></div>
+          <div className="finishing-panel-heading"><h3 className="section-title" id="admin-signups-title">Pending sign-ups {!loadError && pending?.length ? `(${pending.length})` : ''}</h3>{!loadError && pending?.length ? <p className="muted">Review the requested office and role before granting access.</p> : null}</div>
           {loading ? <p className="muted">Loading…</p> : null}
           {!loading && !loadError && pending?.length === 0 ? (
-            <LifeEmpty icon="users" tone="ok">No pending requests.</LifeEmpty>
+            <p className="admin-signups__none">No pending requests.</p>
           ) : null}
           {!loading && pending === null ? <p className="muted">Pending sign-ups have not been verified.</p> : null}
           {(pending || []).map((req) => (
@@ -268,13 +271,20 @@ export function UsersContent({ user, users, pending, loadError, error, ok, loadi
           )}
         </section>
       </div>
-      <Modal open={!!manageTarget} title="Manage account" onClose={onCloseManage} footer={<button className="btn-secondary" type="button" onClick={onCloseManage}>Close</button>}>
-        <p>{manageTarget?.name} (@{manageTarget?.username}) · {manageTarget?.office_code} · {manageTarget?.role}</p>
-        <div className="manage-actions">
-          <button type="button" className="btn-secondary" aria-label={`Edit email for ${manageTarget?.username}`} onClick={() => onStartEmail(manageTarget)}>Edit reset email</button>
-          {manageTarget?.is_active && manageTarget?.id !== user.id
-            ? <button type="button" className="btn-secondary" aria-label={`Reset password for ${manageTarget?.username}`} onClick={() => onStartReset(manageTarget)}>Reset password</button>
+      <Modal open={!!manageTarget} title="Manage account" onClose={onCloseManage}>
+        <div className="manage-person">
+          <span className="user-avatar" aria-hidden="true">{accountInitials(manageTarget?.name)}</span>
+          <div>
+            <p className="manage-person__name">{manageTarget?.name}</p>
+            <p className="manage-person__meta">@{manageTarget?.username} · {manageTarget?.office_code} · {manageTarget?.role}</p>
+          </div>
+        </div>
+        <div className="manage-actions manage-actions--rows">
+          {['staff', 'head'].includes(manageTarget?.role) ? <button type="button" className="manage-row" aria-label={`Edit email for ${manageTarget?.username}`} onClick={() => onStartEmail(manageTarget)}><span className="manage-row__title">Edit reset email</span><span className="manage-row__hint">Where their reset code is sent</span></button> : null}
+          {!['staff', 'head'].includes(manageTarget?.role) ? null : manageTarget?.is_active && manageTarget?.id !== user.id
+            ? <button type="button" className="manage-row" aria-label={`Reset password for ${manageTarget?.username}`} onClick={() => onStartReset(manageTarget)}><span className="manage-row__title">Reset password</span><span className="manage-row__hint">Give a temporary password if the email code did not arrive</span></button>
             : <p className="hint">Password reset is available for active accounts only.</p>}
+          {manageTarget ? <button type="button" className={`manage-row${manageTarget.is_active ? ' manage-row--danger' : ''}`} disabled={manageTarget.id === user.id || busy || loading || Boolean(loadError)} aria-label={`${manageTarget.is_active ? 'Deactivate' : 'Activate'} account ${manageTarget.username}`} onClick={() => { onCloseManage(); setSelectedUser(manageTarget) }}><span className="manage-row__title">{manageTarget.is_active ? 'Deactivate account' : 'Activate account'}</span><span className="manage-row__hint">{manageTarget.id === user.id ? 'You cannot change your own account.' : manageTarget.is_active ? 'They can no longer sign in. Their folder records are kept.' : 'They can sign in again.'}</span></button> : null}
         </div>
       </Modal>
       <Modal open={!!emailTarget} title="Edit reset email" onClose={onCloseEmail} footer={<>

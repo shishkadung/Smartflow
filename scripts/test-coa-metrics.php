@@ -122,10 +122,10 @@ try {
     $snapshot = ['month' => '2020-09', 'movement_watermark' => $watermark, 'as_of' => $report['as_of']];   // the report as first generated, before the late event
     [, , $csv] = $summary($snapshot, 'csv');
     foreach (['"Trail completion at cutoff",Folders,Percent', '"Complete or filed",4,33.3', '"Folders with activity in the period",12,', '"All offices",4.9,15,10',
-        '"Average hours at office before sending"', '"Times sent"', '"Still at office (not sent yet)"', '"Awaiting receipt",', '"Sent before the period",', ',ENG,7,4,5,2'] as $needle) {
+        '"Average hours at office before sending"', '"Times sent"', '"Still at office (not sent yet)"', '"Awaiting receipt",', '"Sent before the period: ', '"Outstanding transfers at cutoff: ', ',ENG,7,4,5,2'] as $needle) {
         $f->check(str_contains($csv, $needle), "CSV contains $needle");
     }
-    $f->check(str_contains($csv, '"Documents in period",12'), 'CSV keeps its existing rows');
+    $f->check(str_contains($csv, '"Documents in period: 12"'), 'CSV keeps its existing rows, each detail line as one text cell');
     [, , $print] = $summary($snapshot, 'print');
     foreach (['4 of 12 folders (33.3%)', 'Average 4.9 hours at an office before sending', '15 times sent', '<th>Times sent</th>', '<td>Awaiting receipt</td>', 'still at the office, not sent yet.', 'Sent before the period: ', 'Average hours at office'] as $needle) $f->check(str_contains($print, $needle), "printable summary contains: $needle");
     foreach (['export CSV' => $csv, 'printable summary' => $print, 'classification note' => $report['classification_note'], 'time-at-office basis' => $report['processing_time']['basis']] as $name => $text) {

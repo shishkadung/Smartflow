@@ -137,6 +137,23 @@ export async function apiText(path, query, { token = localStorage.getItem('sf_to
   return text
 }
 
+// A binary download (the Excel workbook). It is read as bytes: reading it as text would damage it.
+export async function apiBlob(path, query, { token = localStorage.getItem('sf_token'), sessionBound = false } = {}) {
+  if (sessionBound) requireCurrentSession(token)
+  const headers = { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json' }
+  if (token) Object.assign(headers, { Authorization: `Bearer ${token}`, 'X-Authorization': `Bearer ${token}`, 'X-Smartflow-Token': token })
+  const response = await portalFetch(buildUrl(path, query), { headers })
+  const blob = await response.blob()
+  if (sessionBound) requireCurrentSession(token, true)
+  if (!response.ok) {
+    let data = {}
+    try { data = JSON.parse(await blob.text()) } catch { /* Non-JSON error response. */ }
+    handleSessionFailure(response, data, true, token)
+    throw new ApiError(data.message || 'Could not export the report', response.status)
+  }
+  return blob
+}
+
 export async function openPrintableLabel(documentId, textRequest = apiText) {
   const preview = window.open('', '_blank')
   if (!preview) throw new ApiError('Allow pop-ups to open the printable label.')
@@ -220,6 +237,7 @@ function smartflowClient(api, apiUpload, assertSession = () => {}) { return {
   departmentPerformance: (months = 6) => api('department-performance.php', { query: { months } }),
   workflowAnalytics: (month) => api('workflow-analytics.php', { query: { month } }),
   recordDelayReason: (body) => api('delay-reasons-save.php', { method: 'POST', body }),
+  sendFolderReminder: (body) => api('folder-reminders-send.php', { method: 'POST', body }),
 
   documentRequestsList: (view, status, filters = {}) =>
     api('document-requests-list.php', { query: { view, ...(status ? { status } : {}), ...filters } }),
@@ -263,9 +281,11 @@ export function createSessionClient(token) {
   request.assertSession = () => requireCurrentSession(token)
   const upload = (path, form, options) => apiUpload(path, form, { ...options, token, sessionBound: true })
   const text = (path, query) => apiText(path, query, { token, sessionBound: true })
+  const blob = (path, query) => apiBlob(path, query, { token, sessionBound: true })
   return {
     api: request,
     apiText: text,
+    apiBlob: blob,
     openPrintableLabel: id => openPrintableLabel(id, text),
     smartflow: smartflowClient(request, upload, () => requireCurrentSession(token)),
   }

@@ -12,6 +12,8 @@ require_once __DIR__ . '/documents-logbook-helper.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 require_once __DIR__ . '/users-helper.php';
 require_once __DIR__ . '/movement-corrections-helper.php';
+require_once __DIR__ . '/folder-reminders-helper.php';
+require_once __DIR__ . '/delay-reasons-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response([
@@ -247,6 +249,17 @@ json_response([
         'current_office_name' => $last ? $last['office_name'] : null,
         'current_office_code' => $last ? $last['office_code'] : null,
         'last_movement_id' => $last ? (int)$last['id'] : null,
+        // The same delay facts the Documents page reads, so Scan can ask for the reason before an overdue folder is sent.
+        'delay_reasons' => $last ? smartflow_delay_reasons_for_document($pdo, (string)$doc['id']) : [],
+        'delay_reason_options' => SMARTFLOW_DELAY_REASONS,
+        'can_record_delay_reason' => $last && !$trailComplete && empty($doc['filed_at']) && smartflow_can_record_delay_reason($user, [
+            'office_id' => (int)$last['office_id'], 'status' => $last['status'], 'destination_office_id' => $last['destination_office_id'] !== null ? (int)$last['destination_office_id'] : null,
+        ]),
+        // The same reminder facts the Documents page reads, so a popup can offer Remind without a second source of truth.
+        'reminders' => $last ? smartflow_reminders_for_document($pdo, (string)$doc['id'], (int)$last['id']) : [],
+        'can_send_reminder' => $last ? smartflow_can_send_reminder($user, [
+            'office_id' => (int)$last['office_id'], 'status' => $last['status'], 'destination_office_id' => $last['destination_office_id'] !== null ? (int)$last['destination_office_id'] : null,
+        ], (bool)$trailComplete, !empty($doc['filed_at'])) : false,
         'destination_office_id' => $last && $last['destination_office_id'] !== null ? (int)$last['destination_office_id'] : null,
         ...smartflow_movement_correction_state($pdo, $last ?: null, $user, !empty($doc['filed_at'])),
         'destination_office_name' => $last ? ($last['destination_office_name'] ?: null) : null,

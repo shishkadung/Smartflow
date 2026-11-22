@@ -92,13 +92,13 @@ test('the bars describe themselves for assistive technology', () => {
   assert.match(html, /aria-label="Average hours per month\. May 2026: no folders sent; June 2026: no folders sent/)
 })
 
-test('the default desk limit is a dashed line, scales the bars with it and is explained once', () => {
+test('the default desk limit is a dashed line, scales the bars with it and is explained right above the bars of each office', () => {
   const html = render({ data: { ...data, rules: { ...data.rules, default_desk_limit_hours: 48 } } })
   assert.equal((html.match(/department-performance__limit/g) || []).length, 3, 'one line for each of the three offices')
   assert.match(html, /<span class="department-performance__limit"><em>48 h<\/em><\/span>/)
   assert.match(html, /class="department-performance__bars has-limit"[^>]*--limit:0\.685714/, 'the line sits at 48 of the 70 h scale')
-  assert.match(html, /The dashed line is the 48 h default desk limit; some folder types have their own limit/)
-  assert.match(html, /The dashed line is the 48 h default desk limit\./, 'the bars also say so for screen readers')
+  assert.equal((html.match(/The dashed line is the 48 h default desk limit; some folder types have their own limit/g) || []).length, 3, 'each office explains its bars once, in its own Month by month row')
+  assert.equal((html.match(/The dashed line is the 48 h default desk limit\./g) || []).length, 3, 'the bars also say so for screen readers')
   assert.match(html, /<i class="is-slow" style="--v:1"><\/i>/, 'the tallest month fills the plot')
   assert.match(html, /<i style="--v:0\.1714/, '12 h of a 70 h scale')
   assert.doesNotMatch(html, /NaN|undefined|null/)
@@ -110,14 +110,49 @@ test('a response without the desk limit draws no line and no limit wording', () 
   assert.match(html, /at least 25% of its visits ran past their limit/)
 })
 
-test('each office keeps its figures and its bars as separate parts so the desktop can place them side by side', () => {
+test('each office is one flat row: its figures first, then a closed Month by month row that holds the legend, the bars and the table', () => {
   const html = render({ data })
-  const first = html.slice(html.indexOf('<li class="department-performance__row">'))
-  const summary = first.indexOf('department-performance__summary')
-  const bars = first.indexOf('department-performance__bars')
-  const details = first.indexOf('<details>')
-  assert.ok(summary > -1 && summary < bars && bars < details, 'figures, then bars, then the month table')
+  const start = html.indexOf('<li class="department-performance__row">')
+  const first = html.slice(start, html.indexOf('</li>', start))
+  const order = ['department-performance__summary', '<details>', '<summary>Month by month</summary>', 'department-performance__legend', 'department-performance__bars', '<table>'].map(part => first.indexOf(part))
+  assert.ok(order.every(index => index > -1), 'every part is still in the row, so nothing was dropped')
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'the figures, the closed row, its legend, the bars, then the month table')
+  assert.doesNotMatch(first, /<details open/, 'the row stays closed until someone opens it')
+  assert.doesNotMatch(first.slice(0, first.indexOf('<details>')), /department-performance__bars|<b[ >]|<table/, 'no bar, number or table sits outside the closed row')
   assert.match(first, /<div class="department-performance__summary"><div class="department-performance__title"><strong>Treasury Office<\/strong>/)
+  assert.match(first, /<p class="department-performance__visits">61\.4 h/, 'the average time is the main line of the row')
+  assert.match(first, /<p class="muted department-performance__trend">Slower by 32\.5 h/, 'the trend is the quiet line')
+})
+
+test('All offices is a plain row above the list, not a box, and it shows no trend of its own', () => {
+  const html = render({ data })
+  assert.doesNotMatch(html, /list-item/, 'no boxed row')
+  const startAll = html.indexOf('<div class="department-performance__row department-performance__row--all">')
+  const startList = html.indexOf('<ol class="department-performance__list">')
+  assert.ok(startAll > -1 && startList > startAll, 'the total comes before the offices')
+  const all = html.slice(startAll, startList)
+  assert.match(all, /<strong>All offices<\/strong>/)
+  assert.match(all, /15\.3 h on average before sending · 27 visits · 8 late \(29\.6%\)/)
+  assert.doesNotMatch(all, /department-performance__trend|Steady|Slower|Faster/, 'no trend is invented for the total')
+  assert.ok(html.indexOf('Recurring bottleneck</strong><ul>') < startAll, 'the window and the recurring bottleneck stay above the rows')
+})
+
+test('a 12 month chart is marked dense, so a phone can keep its labels apart, and a 6 month chart is not', () => {
+  const cells = Array.from({ length: 8 }, (_, index) => cell(`2026-${String(index + 1).padStart(2, '0')}`, 3, 3, 12, 0))
+  const longer = { ...data, offices: [office(1, 'ENG', 'Engineering Office', 12, data.offices[0].trend, data.offices[0].bottleneck, cells)] }
+  assert.match(render({ data: longer }), /class="department-performance__bars is-dense"/)
+  assert.doesNotMatch(render({ data }), /is-dense/)
+  assert.match(render({ data: { ...longer, rules: { ...data.rules, default_desk_limit_hours: 48 } } }), /class="department-performance__bars has-limit is-dense"/)
+})
+
+test('in a dense chart every second month name, counting back from the latest month, can be left blank on the narrowest phones; the bars and numbers stay', () => {
+  const cells = Array.from({ length: 8 }, (_, index) => cell(`2026-${String(index + 1).padStart(2, '0')}`, 3, 3, 12 + index, 0))
+  const longer = { ...data, offices: [office(1, 'ENG', 'Engineering Office', 12, data.offices[0].trend, data.offices[0].bottleneck, cells)] }
+  const html = render({ data: longer })
+  const labels = [...html.matchAll(/<small( class="is-minor")?>([A-Z][a-z]{2})<\/small>/g)].map(match => `${match[2]}${match[1] ? '*' : ''}`)
+  assert.deepEqual(labels, ['Jan*', 'Feb', 'Mar*', 'Apr', 'May*', 'Jun', 'Jul*', 'Aug'], 'the latest month always keeps its name')
+  assert.equal((html.match(/<b[ >]/g) || []).length, 8, 'every bar keeps its number')
+  assert.doesNotMatch(render({ data }), /is-minor/, 'a 6 month or shorter chart never blanks a name')
 })
 
 test('the view shows the window, the recurring bottleneck, each office and a month by month table', () => {
@@ -132,6 +167,7 @@ test('the view shows the window, the recurring bottleneck, each office and a mon
   assert.match(html, /Month by month/)
   assert.match(html, /<th scope="row">May 2026 · slow<\/th><td>4<\/td><td>4<\/td><td>55<\/td><td>3<\/td><td>75%<\/td>/)
   assert.match(html, /Folder types with the most late visits: Disbursement Voucher \(5 late of 9\)/)
+  assert.match(html, /<p class="muted department-performance__types">Folder types with the most late visits/, 'the sentence is small print inside the open row')
   assert.match(html, /How these are counted/)
   assert.ok(html.indexOf('Treasury Office</strong>') < html.indexOf('Engineering Office</strong>') && html.indexOf('Engineering Office</strong>') < html.indexOf('Human Resources</strong>'), 'slowest office first')
   assert.match(html, /aria-selected="true" class="is-active">6 months/)

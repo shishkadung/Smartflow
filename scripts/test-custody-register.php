@@ -181,6 +181,111 @@ try {
             && !str_contains($frozenRaw, $eight), "$format reuses reviewed cutoff for its full register and receipt evidence");
     }
 
+    // The Excel workbook: the same report as a file Excel opens with its column widths and text kept as text.
+    require_once __DIR__ . '/xlsx-test-reader.php';
+    $download = static function (string $path, ?string $token = null) use ($fixture): array {
+        $headers = [];
+        $curl = curl_init($fixture->bases[0] . '/' . $path);
+        curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_HTTPHEADER => $token === null ? [] : ['Authorization: Bearer ' . $token],
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$headers): int {
+                if (str_contains($line, ':')) { [$name, $value] = explode(':', $line, 2); $headers[strtolower(trim($name))] = trim($value); }
+                return strlen($line);
+            }]);
+        $body = (string)curl_exec($curl);
+        $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        curl_close($curl);
+        return [$status, $headers, $body];
+    };
+    $csvRows = static function (string $raw): array {
+        $stream = fopen('php://memory', 'r+');
+        fwrite($stream, str_starts_with($raw, "\xEF\xBB\xBF") ? substr($raw, 3) : $raw);
+        rewind($stream);
+        $rows = [];
+        while (($cells = fgetcsv($stream, 0, ',', '"', '')) !== false) $rows[] = $cells;
+        fclose($stream);
+        return $rows;
+    };
+    $csvRegister = static function (array $rows, string $label): array {
+        foreach ($rows as $index => $cells) {
+            if ($cells !== [$label]) continue;
+            $found = [];
+            for ($i = $index + 2; isset($rows[$i]) && count($rows[$i]) === 16; $i++) $found[] = $rows[$i];
+            return $found;
+        }
+        return [];
+    };
+    $xlsxPath = $summaryPath . '&format=xlsx';
+    $refusals = [$download($xlsxPath), $download($xlsxPath, $staff), $download($xlsxPath, $head), $download($xlsxPath, $otherAdmin)];
+    $fixture->check($refusals[0][0] === 401 && $refusals[1][0] === 403 && $refusals[2][0] === 403 && $refusals[3][0] === 403
+        && array_reduce($refusals, static fn(bool $clean, array $refusal): bool => $clean && !str_starts_with($refusal[2], 'PK'), true),
+        'the Excel export needs a sign-in, stays Accounting-admin only, and a refusal never carries a workbook');
+    [$status, $headers, $bytes] = $download($xlsxPath, $admin);
+    [, $csvHeaders, $csvRaw] = $download($summaryPath . '&format=csv', $admin);
+    $fixture->check($status === 200 && str_starts_with($bytes, "PK\x03\x04")
+        && ($headers['content-type'] ?? '') === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        && preg_match('/^attachment; filename="SmartFlow-custody-20200901-[a-z]+\.xlsx"$/', $headers['content-disposition'] ?? '') === 1
+        && ($headers['content-disposition'] ?? '') === preg_replace('/\.csv"$/', '.xlsx"', $csvHeaders['content-disposition'] ?? '')
+        && ($headers['x-content-type-options'] ?? '') === 'nosniff' && str_contains($headers['cache-control'] ?? '', 'no-store'),
+        'the Excel export is a downloaded workbook of the right type, named like the CSV, never cached and never sniffed as something else');
+    $book = smartflow_test_read_xlsx($bytes);
+    $summarySheet = $book['sheets']['Summary'];
+    $registerSheet = $book['sheets']['Activity register'];
+    $outstandingSheet = $book['sheets']['Outstanding transfers'];
+    $figure = static fn(array $sheet, string $label): ?string => ($row = smartflow_test_find_row($sheet, $label)) === null ? null : (string)($sheet['cells'][$row][1]['value'] ?? '');
+    $percentsMatch = true;
+    foreach (['on_time' => 'On time / in process', 'unforwarded' => 'Awaiting receipt', 'delayed' => 'Late receipt'] as $key => $label) {
+        $row = smartflow_test_find_row($summarySheet, $label);
+        $percentsMatch = $percentsMatch && $row !== null && ($summarySheet['cells'][$row][2]['kind'] ?? '') === 'number'
+            && abs((float)$summarySheet['cells'][$row][2]['value'] - (float)$summary['compliance'][$key]['percent']) < 0.0001;
+    }
+    $officesMatch = $summary['office_totals'] !== [];
+    foreach ($summary['office_totals'] as $office) {
+        $row = smartflow_test_find_row($summarySheet, $office['office_name']);
+        $officesMatch = $officesMatch && $row !== null && ($summarySheet['cells'][$row][1]['value'] ?? '') === $office['office_code']
+            && ($summarySheet['cells'][$row][2]['value'] ?? '') === (string)$office['docs_processed'];
+    }
+    $fixture->check(array_keys($book['sheets']) === ['Summary', 'Activity register', 'Outstanding transfers']
+        && $figure($summarySheet, 'Documents in period') === (string)$summary['totals']['documents_in_period']
+        && $figure($summarySheet, 'On time / in process') === (string)$summary['compliance']['on_time']['count']
+        && $figure($summarySheet, 'Awaiting receipt') === (string)$summary['compliance']['unforwarded']['count']
+        && $figure($summarySheet, 'Late receipt') === (string)$summary['compliance']['delayed']['count']
+        && $figure($summarySheet, 'Outstanding transfers at cutoff') === (string)$summary['outstanding_transfers']
+        && $figure($summarySheet, 'Sent before the period') === (string)$summary['carried_forward_transfers'] && $percentsMatch && $officesMatch,
+        'the Excel summary carries the same counts, percentages and office totals as the report page');
+    $csv = $csvRows($csvRaw);
+    $parity = true;
+    foreach (['Activity register' => $registerSheet, 'Outstanding transfers at cutoff' => $outstandingSheet] as $label => $sheet) {
+        $expected = $csvRegister($csv, $label);
+        $parity = $parity && $expected !== [] && count($sheet['cells']) === count($expected) + 2;
+        foreach ($expected as $index => $cells) {
+            $actual = smartflow_test_row($sheet, $index + 3, 16);
+            foreach ($cells as $column => $cell) $parity = $parity && ($cell === $actual[$column] || $cell === "'" . $actual[$column]);
+        }
+    }
+    $fixture->check($parity, 'the Excel registers hold the same folders, in the same order and with the same values, as the CSV registers');
+    $workbookText = smartflow_test_text($book);
+    $fixture->check(str_contains($workbookText, $one) && str_contains($workbookText, $three) && str_contains($workbookText, 'Synthetic report_receiver')
+        && str_contains($workbookText, 'Outstanding transfers at cutoff') && str_contains($workbookText, 'Activity register') && str_contains($workbookText, '72 calendar hours'),
+        'the Excel export contains the full activity and carried-transfer registers with named evidence and the classification basis');
+    $fixture->check(!str_contains($workbookText, '2020-10-03 08:00:00'), 'the Excel export cannot leak after-cutoff receipt evidence');
+    $eightRow = smartflow_test_find_row($registerSheet, $eight);
+    $titleCell = $eightRow === null ? null : ($registerSheet['cells'][$eightRow][1] ?? null);
+    $senderCell = null;
+    foreach ($eightRow === null ? [] : $registerSheet['cells'][$eightRow] as $cell) if ($cell['value'] === '  @Named <Sender>') $senderCell = $cell;
+    $formulas = 0;
+    foreach ($book['sheets'] as $sheet) foreach ($sheet['cells'] as $cells) foreach ($cells as $cell) if ($cell['kind'] === 'formula') $formulas++;
+    $sheetXml = $book['parts'][$registerSheet['part']];
+    $fixture->check($titleCell !== null && $titleCell['kind'] === 'text' && $titleCell['value'] === '  =DANGEROUS <script>alert(1)</script> %_ custody' && $titleCell['xf']['quotePrefix'] === true
+        && $senderCell !== null && $senderCell['kind'] === 'text' && $senderCell['xf']['quotePrefix'] === true && $formulas === 0
+        && !str_contains($sheetXml, '<script>') && str_contains($sheetXml, '&lt;script&gt;'),
+        'the Excel export keeps untrusted titles and names as exact text marked as text, holds no formula, and escapes them in the file');
+    [$frozenStatus, , $frozenBytes] = $download($xlsxPath . '&as_of=' . rawurlencode($frozenAt), $admin);
+    $frozenText = $frozenStatus === 200 ? smartflow_test_text(smartflow_test_read_xlsx($frozenBytes)) : '';
+    $fixture->check($frozenStatus === 200 && str_contains($frozenText, $frozenAt) && !str_contains($frozenText, '2020-09-06 09:00:00') && !str_contains($frozenText, $eight),
+        'the Excel export reuses the reviewed cutoff for its full register and receipt evidence');
+    [$outsideStatus, , $outsideBody] = $download($xlsxPath . '&as_of=2020-10-01%2000:00:00', $admin);
+    $fixture->check($outsideStatus === 400 && !str_starts_with($outsideBody, 'PK'), 'the Excel export rejects an out-of-period cutoff instead of sending a workbook');
+
     // A movement and a new registration commit between the count and page read.
     file_put_contents($fixture->root . '/pause-register', 'pause');
     $pending = $fixture->begin($path(['page_size' => 50]), $admin);
@@ -238,6 +343,17 @@ try {
         $fixture->check($status === 200 && !str_contains($raw, $nine) && !str_contains($raw, $ten) && $destinationMatches,
             "$format shares preview event watermarks across both full registers and destination evidence");
     }
+    [$status, , $watermarkBytes] = $download($summaryPath . '&format=xlsx&' . http_build_query($watermarks), $admin);
+    $watermarkBook = $status === 200 ? smartflow_test_read_xlsx($watermarkBytes) : null;
+    $watermarkText = $watermarkBook === null ? '' : smartflow_test_text($watermarkBook);
+    $twoRow = $watermarkBook === null ? null : smartflow_test_find_row($watermarkBook['sheets']['Activity register'], $two);
+    $evidenceRow = $watermarkBook === null ? null : smartflow_test_find_row($watermarkBook['sheets']['Summary'], 'Movement evidence through ID');
+    $fixture->check($watermarkBook !== null && !str_contains($watermarkText, $nine) && !str_contains($watermarkText, $ten) && $twoRow !== null
+        && ($watermarkBook['sheets']['Activity register']['cells'][$twoRow][6]['value'] ?? '') === 'Accounting Office (ACC)'
+        && $evidenceRow !== null && ($watermarkBook['sheets']['Summary']['cells'][$evidenceRow][1]['value'] ?? '') === (string)$watermarks['movement_watermark'],
+        'the Excel export shares the preview event watermarks across both registers and its destination evidence');
+    $badMark = $download($summaryPath . '&format=xlsx&movement_watermark=999999999', $admin);
+    $fixture->check($badMark[0] === 400 && !str_starts_with($badMark[2], 'PK'), 'the Excel export rejects event watermarks beyond its read snapshot, without sending a workbook');
     foreach (['movement_watermark' => -1, 'correction_watermark' => 999999999, 'movement_watermark[]' => '1'] as $key => $value) {
         $fixture->check($fixture->call($path() . '&' . rawurlencode($key) . '=' . rawurlencode((string)$value), $admin)[0] === 400,
             'register rejects invalid or unavailable event watermarks');

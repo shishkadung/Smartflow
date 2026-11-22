@@ -44,7 +44,7 @@ export function clerkScanActions({ lastStatus, lastOfficeId, myOfficeId, current
       canIn: false,
       canOut: false,
       statusLine,
-      blockReason: 'You already sent this folder. The receiving office will press Receive when it arrives.',
+      blockReason: 'You already sent this folder. The receiving office will press Receive when it arrives.', blockTone: 'ok',
     }
   }
   if (status === 'IN' && lastOfficeId !== myOfficeId) {
@@ -127,13 +127,20 @@ export function movementScanSubtitle(m, now = new Date()) {
 
 const RETURN_PREFIX = /^Returned to (.+?): (.*)$/s
 
+const REGISTRATION_NOTE = 'Registered and received at origin office'
+
+/** The receipt the system records for the office that registers a folder: it registers the folder and holds it in the same moment. */
+export function isRegistrationReceipt(m) {
+  return String(m?.status || '').toUpperCase() === 'IN' && String(m?.remarks || '').trim() === REGISTRATION_NOTE
+}
+
 /** Hide only an entire boilerplate remark; appended receipt evidence and clerk notes stay intact. */
 export function movementNote(m) {
   const remarks = String(m?.remarks || '').trim()
   const ret = remarks.match(RETURN_PREFIX)
   if (ret) return { isReturn: true, returnedTo: ret[1], note: ret[2] }
   const boilerplate = [
-    'Registered and received at origin office',
+    REGISTRATION_NOTE,
     m?.office_name ? `Received at ${m.office_name}` : null,
     m?.office_name && m?.destination_office_name && m?.destination_office_code
       ? `Forwarded from ${m.office_name} → ${m.destination_office_name} (${m.destination_office_code})` : null,

@@ -188,7 +188,7 @@ test('failed users refresh retains accounts but blocks access changes and suppre
   assert.match(html, /previously loaded accounts and sign-ups; they may be out of date/)
   assert.match(html, /Budget clerk/)
   assert.match(html, /Applicant/)
-  assert.match(html, /disabled="" aria-label="Deactivate budget_clerk"/)
+  assert.match(html, /disabled="" aria-label="Manage budget_clerk"/)
   for (const action of ['Decline', 'Approve', 'Deactivate']) assert.match(html, new RegExp(`disabled="">${action}</button>`))
   const empty = render(UsersContent, { ...usersProps, users: [], pending: [], loadError: 'Connection lost' })
   assert.match(empty, /Refresh failed/)

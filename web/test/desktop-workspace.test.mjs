@@ -26,8 +26,8 @@ function findElements(node, predicate) {
 
 test('document table retains custody, deadline, waiting and completed states alongside phone cards', () => {
   const html = renderToStaticMarkup(React.createElement(DocumentList, { documents, selected: documents[0].id, onSelect() {} }))
-  assert.equal((html.match(/scope="col"/g) || []).length, 6)
-  for (const text of ['Tracking ID', 'Deadline', 'END OF FULL TITLE', 'From Engineering Office', 'To Treasury Office', 'Awaiting receipt', '1d 1h', '30 min', 'Oct 12, 2026', 'Completed']) assert.ok(html.includes(text), text)
+  assert.equal((html.match(/scope="col"/g) || []).length, 5)
+  for (const text of ['Tracking ID', 'Due', 'END OF FULL TITLE', 'From Engineering Office', 'To Treasury Office', 'To receive', '1d 1h', '30 min', 'Oct 12, 2026', 'Completed']) assert.ok(html.includes(text), text)
   assert.match(html, /<tr[^>]+aria-selected="true"/)
   assert.match(html, /mobile-document-list/)
 })
@@ -75,4 +75,52 @@ test('busy custody writes prevent selection through table rows, native buttons a
   }
   for (const row of findElements(tree, element => element.type === 'tr' && element.props.onClick)) row.props.onClick()
   assert.deepEqual(selected, [])
+})
+
+test('the documents table has one Due column and one status pill; the incomplete-papers flag sits under the title', () => {
+  const rows = [{ ...documents[0], id: 'DOC-LATE', type: 'Disbursement Voucher', contents_status: 'incomplete', is_overdue: true, tray: 'in_office', current_status: 'IN' }]
+  const html = renderToStaticMarkup(React.createElement(DocumentList, { documents: rows, selected: null, onSelect() {} }))
+  const table = html.slice(html.indexOf('<table'), html.indexOf('</table>'))
+  assert.doesNotMatch(table, /scope="col">(Wait|Deadline)</)
+  assert.match(table, /scope="col">Due</)
+  const statusCell = table.split('<td').find(cell => cell.includes('In office')) || ''
+  assert.doesNotMatch(statusCell, /Supporting documents incomplete/, 'one pill in Status')
+  const titleCell = table.split('<td').find(cell => cell.includes('class="document-table__title"')) || ''
+  assert.match(titleCell, /Supporting documents incomplete/)
+  assert.match(table, /document-table__due/)
+  assert.ok(table.includes('<strong class="document-table__overdue">Overdue</strong> · Waiting'))
+})
+
+test('the QR label is shown at once in the folder details, not behind a closed row', async () => {
+  const { readFileSync } = await import('node:fs')
+  const page = readFileSync(new URL('../src/pages/DocumentsPage.jsx', import.meta.url), 'utf8')
+  assert.match(page, /document-qr-section/)
+  assert.doesNotMatch(page, /<details[^>]*document-qr-disclosure/)
+})
+
+test('the detail panel says overdue once (the pill), has one amber contents warning, keeps the history link inside Folder history and the oversight note last', async () => {
+  const { readFileSync } = await import('node:fs')
+  const page = readFileSync(new URL('../src/pages/DocumentsPage.jsx', import.meta.url), 'utf8')
+  const summary = readFileSync(new URL('../src/components/DocumentSummary.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(summary, /Past deadline/)
+  assert.ok(summary.includes('<dt>Due</dt>'))
+  assert.ok(summary.includes('Open Folder details and contents to see the counts and notes'))
+  assert.ok(page.includes('<DocumentJourney document={doc} /><Link className="linkish document-activity-link"'))
+  assert.ok(page.indexOf('document-qr-section') < page.indexOf('oversight · office staff record'), 'oversight note after the QR')
+  const css = readFileSync(new URL('../src/clarity-pages.css', import.meta.url), 'utf8')
+  const rule = css.split('\n').find(line => line.includes('.document-summary .document-content-warning {')) || ''
+  assert.ok(rule && !rule.includes('sf-red'), 'the warning is amber, not red')
+})
+
+test('a normal re-check of the open folder does not flash the red "could not confirm" message; only a failed check shows it', async () => {
+  const { readFileSync } = await import('node:fs')
+  const page = readFileSync(new URL('../src/pages/DocumentsPage.jsx', import.meta.url), 'utf8')
+  assert.ok(page.includes('{!detailFresh && detailError ? <p className="error" role="status">We could not confirm'))
+  assert.ok(!page.includes('{!detailFresh ? <p className="error"'))
+})
+
+test('the QR sits beside its note and button in a compact block, with no heavy 200px centred label', async () => {
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync(new URL('../src/clarity-pages.css', import.meta.url), 'utf8')
+  assert.ok(css.includes('.document-qr-section .document-qr { display: grid; grid-template-columns: 148px'))
 })

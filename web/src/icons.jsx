@@ -181,4 +181,6 @@ export const SF_ICON_PATHS = {
     'M7 11V7a5 5 0 0 1 10 0v4',
     'M5 11h14v10H5z',
   ],
+  check: ['M20 6L9 17l-5-5'],
+  pending: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
 }

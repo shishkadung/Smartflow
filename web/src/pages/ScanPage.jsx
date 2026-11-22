@@ -10,6 +10,7 @@ import { clearRecentDocs, loadRecentDocs, readClipboardText, rememberRecentDoc }
 import { SfIcon } from '../icons.jsx'
 import { useFolderReceipt, FolderContentsSummary } from '../components/FolderContents.jsx'
 import DestinationCorrection from '../components/DestinationCorrection.jsx'
+import { DelayReasonGate, needsDelayReasonBeforeSend } from '../components/DelayReason.jsx'
 import FolderHandoff from '../components/FolderHandoff.jsx'
 import { preferredForwardDestination, recordConfirmedFiling, recordConfirmedReceipt, saveCustodyAndRefresh } from '../custody-actions.js'
 import { useFolderFiling } from '../components/FolderFiling.jsx'
@@ -25,18 +26,18 @@ function custodySummary(doc, actions) {
   const here = officeShort(doc?.current_office_name)
   const dest = officeShort(doc?.destination_office_name)
   const hasDest = String(doc?.destination_office_name || '').trim() !== ''
-  if (!status) return { route: 'Not received yet', label: 'Ready to receive', tone: 'warn' }
+  if (!status) return { route: 'Not received yet', label: 'To receive', tone: 'warn' }
   if (status === 'OUT') {
     return {
       route: hasDest ? `${here} → ${dest}` : `Sent from ${here}`,
-      label: actions?.canIn ? 'Ready to receive' : (hasDest ? `Waiting for ${dest}` : 'Waiting'),
+      label: actions?.canIn ? 'To receive' : 'On the way',
       tone: 'warn',
     }
   }
   if (doc?.trail_complete) return { route: `At ${here}`, label: 'Completed', tone: 'ok' }
   return {
     route: `At ${here}`,
-    label: actions?.canOut ? 'At this office' : 'In office',
+    label: 'In office',
     tone: actions?.canOut ? 'info' : 'neutral',
   }
 }
@@ -85,6 +86,8 @@ export default function ScanPage() {
   const [camNote, setCamNote] = useState('')
   const [camOn, setCamOn] = useState(preferCamera)
   const [fileBusy, setFileBusy] = useState(false)
+  const [delayGate, setDelayGate] = useState(false)
+  const [idConfirmed, setIdConfirmed] = useState(false)
   const [officeError, setOfficeError] = useState('')
   const [officeRetry, setOfficeRetry] = useState(0)
   const scannerRef = useRef(null)
@@ -174,6 +177,7 @@ export default function ScanPage() {
     setError('')
     setOk('')
     setDoc(null)
+    setIdConfirmed(false)
     setDetailFresh(false)
     setDetailError('')
     setIsReturn(false)
@@ -384,8 +388,11 @@ export default function ScanPage() {
   const canReturn = doc?.can_return_to_accounting === true
   const routeFinished = trailComplete && !canReturn
   const maySend = Boolean(actions?.canOut) && !routeFinished
+  // Receiving, sending and filing need the paper folder's QR to be scanned first, or the staff member saying the QR cannot be read.
+  const scanned = Boolean(qrPayload) || idConfirmed
+  const needsScan = Boolean(doc) && user.role === 'staff' && !scanned && Boolean(actions?.canIn || maySend)
   return (
-    <div className={`sf-life scan-page${doc ? ' scan-page--resolved' : ''}`}>
+    <div className={`sf-life scan-page${doc ? ' scan-page--resolved' : ''}${!doc ? ' scan-page--lookup' : ''}`}>
       {receiptDialog}
       {filingDialog}
       <Overview
@@ -406,7 +413,40 @@ export default function ScanPage() {
             </div>
             <button className="btn" type="submit" disabled={busy || !raw.trim()}>{loading ? 'Looking up…' : 'Look up folder'}</button>
           </form>
-          <QuickOpen docs={recent} disabled={busy} onOpen={(id) => { setRaw(id); lookup(id) }} onClear={() => setRecent(clearRecentDocs(user.id))} />
+          {!doc ? <QuickOpen docs={recent} disabled={busy} onOpen={(id) => { setRaw(id); lookup(id) }} onClear={() => setRecent(clearRecentDocs(user.id))} /> : null}
+          {doc ? (
+            <details className="scan-more-lookup" open={camOn}>
+              <summary>Read a QR label instead</summary>
+          {camOn ? (
+            <div id="sf-reader" className="reader" />
+          ) : null}
+
+          <div className="scan-capture-actions">
+            <button className="btn-secondary" type="button" aria-pressed={camOn} disabled={busy} onClick={() => setCamOn(on => !on)}><SfIcon name="scan" size={18} />{camOn ? 'Stop camera' : 'Use camera'}</button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture={undefined}
+              className="sr-only"
+              aria-hidden
+              aria-label="QR image file"
+              tabIndex={-1}
+              onChange={onQrFileChange}
+            />
+            <button
+              className="btn-secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => { stopCameraCapture(); fileInputRef.current?.click() }}
+            >
+              <SfIcon name="qrHandoffs" size={18} />
+              {fileBusy ? 'Reading image…' : 'Upload QR image'}
+            </button>
+          </div>
+            </details>
+          ) : (
+            <>
           <div className="scan-input-divider"><span>Or read a QR label</span></div>
           {camOn ? (
             <div id="sf-reader" className="reader" />
@@ -435,6 +475,8 @@ export default function ScanPage() {
               {fileBusy ? 'Reading image…' : 'Upload QR image'}
             </button>
           </div>
+            </>
+          )}
           {/* Off-screen host for html5-qrcode file decode (must stay in DOM). */}
           <div id="sf-file-reader" className="sf-file-reader" aria-hidden />
 
@@ -456,20 +498,30 @@ export default function ScanPage() {
                 <div><span className="scan-custody__label">{doc.current_status === 'OUT' ? 'Sent from → destination' : 'Current location'}</span><p className="scan-result__route">{custody.route}</p></div>
                 <div className="scan-result__status"><span className={`status-pill status-pill--${custody.tone}`}>{custody.label}</span></div>
               </div>
-              {doc.due_at_display && doc.due_at_display !== '—' ? <p className={`scan-deadline${doc.is_overdue ? ' is-overdue' : ''}`}>Deadline · {doc.due_at_display}{doc.is_overdue ? ' · Overdue' : ''}</p> : doc.is_overdue ? <p className="error">Overdue</p> : null}
+              {doc.due_at_display && doc.due_at_display !== '—' ? <p className={`scan-deadline${doc.is_overdue ? ' is-overdue' : ''}`}>Due · {doc.due_at_display}{doc.is_overdue ? ' · Overdue' : ''}</p> : doc.is_overdue ? <p className="error">Overdue</p> : null}
               {['incomplete', 'discrepancy'].includes(doc.contents_status || doc.folder_inventory?.status) ? <p className="document-content-warning">{(doc.contents_status || doc.folder_inventory?.status) === 'incomplete' ? 'Folder contents incomplete.' : 'Folder contents discrepancy recorded.'} Review the counts and notes below.</p> : null}
               {routeFinished ? <div className="ok ok--in">{doc.filed_at || doc.filed_by?.filed_at ? 'Filed. The route is finished.' : 'Route complete.'}</div> : null}
               {doc.pilot_end_note && !routeFinished && user.role === 'staff' ? (
                 <div className={trailComplete ? 'ok ok--in' : 'hint'}>{doc.pilot_end_note}</div>
               ) : null}
               {/* A filed folder will not be sent again, so "they must mark OUT" would contradict the finished route. */}
-              {actions?.blockReason && !routeFinished ? <div className={user.role === 'staff' ? 'error' : 'hint'}>{actions.blockReason}</div> : null}
-              {actions?.canIn || maySend ? <div className="scan-next-heading"><h3 className="section-title">What to do next</h3><p className="muted">{actions?.canIn ? 'Check the folder in your hands and count its pages, then press Receive.' : doc.can_file ? 'Choose where this folder goes next, or file it when its work is complete.' : 'Choose the office this folder is going to.'}</p></div> : null}
+              {actions?.blockReason && !routeFinished ? <div className={actions.blockTone === 'ok' ? 'ok' : 'hint'}>{actions.blockReason}</div> : null}
+              {needsScan ? <div className="scan-needs-qr" role="status">
+                <h3 className="section-title">Scan the folder first</h3>
+                <p>Scan the QR label on the paper folder. This proves the folder in your hands is this one.</p>
+                <div className="row-btns">
+                  <button type="button" className="btn" disabled={busy || camOn} onClick={() => setCamOn(true)}>{camOn ? 'Camera is on' : 'Use camera'}</button>
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => setIdConfirmed(true)}>I cannot scan. Continue with the ID</button>
+                </div>
+              </div> : <>
+              {actions?.canIn || maySend ? <div className="scan-next-heading"><h3 className="section-title">What to do next</h3><p className="muted">{actions?.canIn ? 'Check the folder in your hands and count its pages, then press Receive.' : 'Choose the office this folder is going to.'}</p></div> : null}
               {actions?.canIn ? <div className="document-action"><button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => mark('IN')}>{pending === 'IN' ? 'Receiving…' : 'Receive this folder'}</button></div> : null}
               {maySend ? <FolderHandoff document={doc} offices={offices} user={user} destination={destId} isReturn={isReturn} returnReason={returnReason} disabled={busy || !detailFresh} pending={filing ? 'file' : pending}
                 officeError={officeError} onRetryOffices={() => setOfficeRetry(value => value + 1)}
                 onDestination={setDestId} onMode={value => { setIsReturn(value); setReturnReason(''); setDestId(value ? '' : preferredForwardDestination(doc, offices)) }}
-                onReason={setReturnReason} onSend={() => mark('OUT')} onFile={fileFolder} /> : null}
+                onReason={setReturnReason} onSend={() => (needsDelayReasonBeforeSend(doc) ? setDelayGate(true) : mark('OUT'))} onFile={fileFolder} /> : null}
+              </>}
+              <DelayReasonGate document={doc} open={delayGate} onCancel={() => setDelayGate(false)} onSaved={async () => { setDelayGate(false); await mark('OUT') }} />
               <DestinationCorrection document={doc} disabled={busy || !detailFresh} onChanged={async result => { confirmedSave(result.message || 'Destination correction recorded.'); await retryFolderDetails() }} />
               <details className="document-secondary scan-folder-details" open={['incomplete', 'discrepancy'].includes(doc.contents_status || doc.folder_inventory?.status)}>
                 <summary>Folder details and contents</summary>

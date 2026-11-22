@@ -64,7 +64,7 @@ export default function LoginPage() {
       points={[
         'Find which office holds a folder now',
         'Follow requests between offices',
-        'Staff record handoffs; heads and administrators monitor',
+        'Staff receive and send folders; heads and administrators monitor',
       ]}
     >
       <form className="form-card auth-split__form" onSubmit={onSubmit}>

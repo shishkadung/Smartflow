@@ -5,6 +5,7 @@ import { LifeEmpty, LifeSkeleton } from './ui.jsx'
 import { formatHours, monthLabel } from '../report-metrics.js'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../scoped-read.js'
 import './department-performance.css'
+import './report-register.css'
 
 const percent = (value) => (value == null ? '—' : `${value}%`)
 
@@ -36,7 +37,7 @@ export function WorkflowMonitoringContent({ data, error, loading, month, maxMont
   return <div className="card sf-life__panel workflow-monitoring">
     <div className="department-performance__head">
       <h3 className="section-title">Workflow monitoring</h3>
-      <label className="field workflow-monitoring__month">Month
+      <label className="report-period__picker workflow-monitoring__month"><span>Month</span>
         <input type="month" value={month} max={maxMonth} onChange={event => event.target.value && onMonth(event.target.value)} />
       </label>
     </div>
@@ -45,18 +46,10 @@ export function WorkflowMonitoringContent({ data, error, loading, month, maxMont
     {data ? <>
       <section aria-label="Rejection rate">
         <h4>Rejection rate · {monthLabel(data.month)}</h4>
-        <div className="workflow-monitoring__pair">
-          <div className="workflow-monitoring__stat">
-            <strong>{percent(rejection.scans.rejection_percent)}</strong>
-            <span>of scans refused</span>
-            <span className="muted">{rejection.scans.rejected} of {rejection.scans.total} scans</span>
-          </div>
-          <div className="workflow-monitoring__stat">
-            <strong>{percent(rejection.requests.rejection_percent)}</strong>
-            <span>of request decisions were declines</span>
-            <span className="muted">{rejection.requests.rejected} of {rejection.requests.decided} decisions</span>
-          </div>
-        </div>
+        <dl className="report-facts">
+          <div><dt>Scans refused</dt><dd><strong>{percent(rejection.scans.rejection_percent)}</strong> · {rejection.scans.rejected} of {rejection.scans.total} scans</dd></div>
+          <div><dt>Requests declined</dt><dd><strong>{percent(rejection.requests.rejection_percent)}</strong> · {rejection.requests.rejected} of {rejection.requests.decided} decisions</dd></div>
+        </dl>
         {rejection.scans.top_reasons.length ? <>
           <p className="muted">Most common reasons a scan was refused:</p>
           <ol className="workflow-monitoring__reasons">{rejection.scans.top_reasons.map(item => <li key={item.reason}><span>{item.reason}</span><strong>{item.count}</strong></li>)}</ol>
@@ -82,7 +75,7 @@ export function WorkflowMonitoringContent({ data, error, loading, month, maxMont
             <tr><th scope="row">Requests not yet answered</th><td>{aging.requests_pending.under_24h}</td><td>{aging.requests_pending.one_to_three_days}</td><td>{aging.requests_pending.over_three_days}</td></tr>
           </tbody>
         </table></div>
-        <p className="muted">{aging.folders_on_the_way.oldest_hours == null ? 'No folder is waiting to be received.' : `The longest-waiting folder was sent ${formatHours(aging.folders_on_the_way.oldest_hours)} ago.`} {aging.basis}</p>
+        <p className="muted">{aging.folders_on_the_way.oldest_hours == null ? 'No folder is waiting to be received.' : `The longest-waiting folder was sent ${formatHours(aging.folders_on_the_way.oldest_hours)} ago.`}</p>
       </section>
 
       <section aria-label="Most delayed document types">
@@ -95,7 +88,7 @@ export function WorkflowMonitoringContent({ data, error, loading, month, maxMont
         {reasons.length ? <ol className="workflow-monitoring__reasons">{reasons.map(item => <li key={item.reason_code}><span>{item.reason} <span className="muted">({item.folders} {item.folders === 1 ? 'folder' : 'folders'})</span></span><strong>{item.count}</strong></li>)}</ol>
           : <p className="muted">No delay reason was recorded this month.</p>}
       </section>
-      <details className="report-basis"><summary>How these are counted</summary><p>{data.basis}</p></details>
+      <details className="report-basis"><summary>How these are counted</summary><p>{data.basis}</p>{aging.basis ? <p>{aging.basis}</p> : null}</details>
     </> : null}
   </div>
 }

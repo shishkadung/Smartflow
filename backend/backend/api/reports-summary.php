@@ -11,6 +11,7 @@
 require __DIR__ . '/config.php';
 require_once __DIR__ . '/report-period-helper.php';
 require_once __DIR__ . '/report-export-helper.php';
+require_once __DIR__ . '/report-xlsx-helper.php';
 require_once __DIR__ . '/report-register-helper.php';
 require_once __DIR__ . '/report-metrics-helper.php';
 
@@ -40,7 +41,7 @@ if (!$caller || $caller['role'] !== 'admin') {
 }
 $exportAllowed = strtoupper((string)$caller['office_code']) === 'ACC';
 $format = $_GET['format'] ?? 'json';
-if (!in_array($format, ['json', 'csv', 'print'], true)) json_response(['success' => false, 'message' => 'Invalid report format'], 400);
+if (!in_array($format, ['json', 'csv', 'xlsx', 'print'], true)) json_response(['success' => false, 'message' => 'Invalid report format'], 400);
 if ($format !== 'json' && !$exportAllowed) json_response(['success' => false, 'message' => 'Only Accounting administrators can export municipal summaries'], 403);
 
 $officeId = (int)($_GET['office_id'] ?? 0);
@@ -205,11 +206,8 @@ $report = [
     'carried_forward_transfers' => (int)$outstanding['carried_forward'],
     'scope' => 'Municipal system (all offices)',
     'prepared_by' => $caller['name'] . ' · ' . $caller['office_name'],
-    'submission_note' => match ($period) {
-        'year'    => 'Annual custody summary for COA preparation — pair with the monthly DV and collection reports already submitted.',
-        'quarter' => 'Quarterly custody summary for COA preparation — covers the three monthly DV and collection report periods.',
-        default   => 'DV and collection reports are typically submitted by the 10th day of the following month.',
-    },
+    // Not an official COA report or form, and no submission deadline is stated: none could be confirmed.
+    'submission_note' => 'This summary supports our own review of folder custody. It is not a COA report, form or audit result.',
     'totals' => [
         'documents_in_period' => $totalDocs,
         'this_office_documents' => $thisOfficeDocs,
@@ -248,6 +246,14 @@ if ($format === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="SmartFlow-custody-' . date('Ymd', strtotime($monthStart)) . '-' . $period . '.csv"');
     echo smartflow_report_csv($report);
+    exit;
+}
+if ($format === 'xlsx') {
+    // The same report as the CSV, as an Excel workbook with column widths and text kept as text. No Content-Length: the web server may compress the body.
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="SmartFlow-custody-' . date('Ymd', strtotime($monthStart)) . '-' . $period . '.xlsx"');
+    header('X-Content-Type-Options: nosniff');
+    echo smartflow_report_xlsx($report);
     exit;
 }
 if ($format === 'print') {

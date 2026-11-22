@@ -37,6 +37,10 @@ function smartflow_test_delay_reasons(PDO $pdo, array $tokens): void
     check($http === 409, 'a stale movement id is refused so a reason is never attached to the wrong wait (got ' . $http . ' ' . json_encode($stale) . ')');
     check((int)$pdo->query("SELECT COUNT(*) FROM delay_reasons WHERE document_id='DOC-DR-000001'")->fetchColumn() === 0, 'refused attempts record nothing');
 
+    $sentFromEng = ['office_id' => 1, 'status' => 'OUT', 'destination_office_id' => 2];
+    check(smartflow_can_record_delay_reason(['role' => 'staff', 'office_id' => 1], $sentFromEng), 'the sending office explains a folder that was sent and not yet received');
+    check(!smartflow_can_record_delay_reason(['role' => 'staff', 'office_id' => 2], $sentFromEng), 'the office it was sent to cannot, because it has not received it');
+
     $movementsBefore = (int)$pdo->query('SELECT COUNT(*) FROM movements')->fetchColumn();
     [$http, $saved] = api('delay-reasons-save.php', $tokens['eng'], $body());
     check($http === 200 && ($saved['success'] ?? false) === true && count($saved['delay_reasons']) === 1, 'the holding office records a delay reason');

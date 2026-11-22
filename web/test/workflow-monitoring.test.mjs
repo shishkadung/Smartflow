@@ -49,6 +49,28 @@ test('shows rejection rate, workload, aging and delayed types with their counts'
   assert.match(html, /3 folders/)
 })
 
+test('the two rejection figures are plain label-and-value rows with the percent and the counts, not boxed tiles', () => {
+  const html = render({ data })
+  assert.match(html, /<dl class="report-facts"><div><dt>Scans refused<\/dt><dd><strong>15%<\/strong> · 6 of 40 scans<\/dd><\/div><div><dt>Requests declined<\/dt><dd><strong>25%<\/strong> · 2 of 8 decisions<\/dd><\/div><\/dl>/)
+  assert.doesNotMatch(html, /workflow-monitoring__pair|workflow-monitoring__stat|list-item/)
+})
+
+test('the longest wait stays in sight and the way the waiting time is measured is one click away', () => {
+  const html = render({ data })
+  assert.match(html, /<p class="muted">The longest-waiting folder was sent 100 h \(4\.2 days\) ago\.<\/p>/)
+  const at = html.indexOf('<details class="report-basis">')
+  assert.ok(at > -1)
+  assert.match(html.slice(at), /<summary>How these are counted<\/summary><p>Custody-monitoring figures only[^<]*<\/p><p>Hours since the folder was sent/)
+  assert.doesNotMatch(html.slice(0, at), /Hours since the folder was sent/, 'the long explanation is not in the open page')
+  assert.doesNotMatch(render({ data: { ...data, aging: { ...data.aging, basis: undefined } } }), /Hours since the folder was sent|undefined/, 'nothing is drawn when the server sent no explanation')
+})
+
+test('the month is chosen with the same labelled field as the report period and still stops at this month', () => {
+  const html = render({ data })
+  assert.match(html, /<label class="report-period__picker workflow-monitoring__month"><span>Month<\/span><input type="month" max="2026-11" value="2026-11"/)
+  assert.doesNotMatch(html, /class="field/)
+})
+
 test('an empty month says so instead of inventing figures', () => {
   const html = render({ data: { ...data,
     rejection: { scans: { total: 0, rejected: 0, rejection_percent: null, top_reasons: [] }, requests: { decided: 0, rejected: 0, rejection_percent: null } },

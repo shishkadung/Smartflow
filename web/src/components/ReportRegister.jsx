@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 import { formatWhen } from '../tracking.js'
 import { reportPeriodQuery, reportViewParams } from '../report-navigation.js'
-import { LifeEmpty, LifeSkeleton, Segmented } from './ui.jsx'
+import { LifeEmpty, LifeSkeleton, Segmented, StatusPill } from './ui.jsx'
 import './report-register.css'
 
 const labels = { on_time: 'On time / in process', unforwarded: 'Awaiting receipt', delayed: 'Late receipt' }
+// The same three tones as the summary figures above the register, so a row can be scanned by colour as well as by its words.
+const classificationTone = { on_time: 'ok', unforwarded: 'warn', delayed: 'bad' }
 const PAGE_SIZE = 10
 
 export default function ReportRegister({ view, onChange, offices = [], revision, enabled = true, asOf, movementWatermark, correctionWatermark }) {
@@ -49,7 +51,7 @@ export default function ReportRegister({ view, onChange, offices = [], revision,
     ]} />
     <p className="muted report-register__explanation">{view.scope === 'outstanding'
       ? 'Transfers still awaiting a recorded receipt at the reporting cutoff, including sends from earlier periods. These folders can also appear in Period activity.'
-      : 'Folders with a recorded handoff or registration in this period. Custody below is shown as of the reporting cutoff; open tracking for the latest status.'}</p>
+      : 'Folders with a recorded receipt, send or registration in this period. Custody below is shown as of the reporting cutoff; open tracking for the latest status.'}</p>
     <form className="report-register__controls" onSubmit={event => { event.preventDefault(); change({ q: search.trim() }) }}>
       <label className="field report-register__search">Find a folder<input type="search" value={search} maxLength={200} onChange={event => setSearch(event.target.value)} placeholder="Tracking ID, title or type" /></label>
       <button type="submit" className="btn-secondary">Search</button>
@@ -70,7 +72,7 @@ export default function ReportRegister({ view, onChange, offices = [], revision,
 export function ReportRegisterRows({ rows, returnTo }) {
   const link = (path, id) => `${path}?${new URLSearchParams({ id, report_return: returnTo })}`
   return <table className="report-register__table"><thead><tr><th scope="col">Folder</th><th scope="col">Custody at cutoff</th><th scope="col">Recorded evidence</th><th scope="col">Tracking</th></tr></thead><tbody>{rows.map(row => <tr key={row.document_id}>
-    <td data-label="Folder"><strong>{row.title}</strong><span className="muted">{row.document_id} · {row.type}</span><span>{labels[row.classification] || 'Classification unavailable'}</span>{row.carried_forward ? <span className="report-register__carry">Sent before this period</span> : null}</td>
+    <td data-label="Folder"><strong>{row.title}</strong><span className="muted">{row.document_id} · {row.type}</span><span><StatusPill tone={classificationTone[row.classification] || 'neutral'}>{labels[row.classification] || 'Classification unavailable'}</StatusPill></span>{row.carried_forward ? <span className="report-register__carry">Sent before this period</span> : null}</td>
     <td data-label="Custody at cutoff"><strong>{row.current_status === 'OUT' ? 'Receipt not recorded' : 'Received at office'}</strong><span>{row.current_status === 'OUT' ? `From ${row.current_office_name || 'Office unavailable'} → ${row.destination_office_name || 'Destination not recorded'}` : row.current_office_name || 'Office unavailable'}</span>{row.current_status === 'OUT' && row.receipt_wait_hours != null ? <span className="muted">{Math.floor(row.receipt_wait_hours)} calendar hours since sending</span> : null}</td>
     <td data-label="Recorded evidence"><span>{formatWhen(row.last_scanned_at)} · {row.recorded_by || 'Recorder not recorded'}</span><details><summary>Receipt and send evidence</summary><p>Last received: {row.last_received_at ? `${formatWhen(row.last_received_at)} · ${row.received_by || 'Recorder not recorded'}` : 'Not recorded'}</p><p>Last sent: {row.last_sent_at ? `${formatWhen(row.last_sent_at)} · ${row.sent_by || 'Recorder not recorded'}` : 'Not recorded'}</p><p>{row.movement_count} recorded {row.movement_count === 1 ? 'movement' : 'movements'} through cutoff. Full history retains counts, notes and corrections.</p></details></td>
     <td data-label="Tracking"><Link className="linkish" aria-label={`Track folder ${row.document_id}`} to={link('/documents', row.document_id)}>Track folder</Link><Link className="linkish" aria-label={`Full history of ${row.document_id}`} to={link('/history', row.document_id)}>Full history</Link></td>
