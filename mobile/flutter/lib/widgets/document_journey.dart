@@ -23,11 +23,7 @@ class DocumentJourney extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           WorkflowStagesList(document: doc),
-          const Text(
-            'Document journey',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
           if (steps.isEmpty) const Text('Nothing recorded yet.'),
           for (var i = 0; i < steps.length; i++)
             _JourneyStep(

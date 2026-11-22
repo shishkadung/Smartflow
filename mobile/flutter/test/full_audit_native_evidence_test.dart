@@ -416,12 +416,9 @@ void main() {
       expect(find.text('Synthetic prior receiver'), findsOneWidget);
       expect(find.text('Synthetic recorded receipt'), findsOneWidget);
       expect(find.text(_earlierReceipt['reason'] as String), findsOneWidget);
-      expect(
-        find.text(
-          'Synthetic appendix: 7 registered → 4 received · 3 pages missing',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Synthetic appendix'), findsOneWidget);
+      expect(find.text('4 of 7'), findsOneWidget);
+      expect(find.text('3 pages short'), findsOneWidget);
       expect(
         find.text('7 registered pages · 4 received pages'),
         findsOneWidget,
@@ -472,12 +469,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(_earlierReceipt['reason'] as String), findsOneWidget);
-      expect(
-        find.text(
-          'Synthetic appendix: 7 registered → 4 received · 3 pages missing',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Synthetic appendix'), findsOneWidget);
+      expect(find.text('4 of 7'), findsOneWidget);
+      expect(find.text('3 pages short'), findsOneWidget);
       expect(
         find.text('Contents not recorded for this receipt.'),
         findsOneWidget,
@@ -523,7 +517,7 @@ void main() {
         find.text('Page totals not recorded for this receipt.'),
         findsOneWidget,
       );
-      expect(find.textContaining('required item missing'), findsOneWidget);
+      expect(find.text('Required, missing'), findsOneWidget);
       expect(find.textContaining('guessed registered totals'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

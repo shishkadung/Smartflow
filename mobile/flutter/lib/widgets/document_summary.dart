@@ -152,7 +152,7 @@ class DocumentSummary extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        width: 104,
+                        width: 132,
                         child: Text(
                           entry.key,
                           style: const TextStyle(

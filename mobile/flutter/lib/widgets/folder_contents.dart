@@ -6,12 +6,97 @@ import '../utils/format_time.dart';
 List<Map<String, dynamic>> folderItems(Map<String, dynamic>? inventory) =>
     List<Map<String, dynamic>>.from(inventory?['items'] as List? ?? []);
 
-String _differenceLabel(Map<String, dynamic> item) {
-  final registered = item['registered_pages'] as num?;
-  if (registered == null) return '';
-  final difference = (item['pages'] as num) - registered;
-  if (difference == 0) return '';
-  return ' · ${difference.abs().toInt()} ${difference < 0 ? 'pages missing' : 'extra pages'}';
+/// The counted items as quiet rows: name on the left, "received of registered" on the right. An item that is short or
+/// missing is listed first, in red, with the reason in words; the rest stay plain.
+class FolderItemRows extends StatelessWidget {
+  const FolderItemRows({super.key, required this.items, this.declared = false});
+  final List<Map<String, dynamic>> items;
+
+  /// No receipt yet: only the declared page counts exist.
+  final bool declared;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <({String name, String figure, String? note, bool problem})>[];
+    for (final item in items) {
+      final pages = item['pages'];
+      final was = item['registered_pages'];
+      final name = '${item['name'] ?? 'Recorded item'}';
+      final missing = item['required'] == true && pages == 0;
+      final short = pages is num && was is num && pages < was;
+      final extra = pages is num && was is num && pages > was;
+      final figure = pages is! num
+          ? 'not recorded'
+          : declared || was is! num || was == 0
+          ? '$pages ${pages == 1 ? 'page' : 'pages'}'
+          : '$pages of $was';
+      final note = missing
+          ? 'Required, missing'
+          : short
+          ? '${(was - pages).toInt()} ${was - pages == 1 ? 'page' : 'pages'} short'
+          : extra
+          ? '${(pages - was).toInt()} extra'
+          : null;
+      rows.add((
+        name: name,
+        figure: figure,
+        note: note,
+        problem: missing || short || extra,
+      ));
+    }
+    rows.sort((x, y) => (y.problem ? 1 : 0) - (x.problem ? 1 : 0));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in rows)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: SfColors.border)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        row.name,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: row.problem
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: row.problem ? SfColors.red : SfColors.ink,
+                        ),
+                      ),
+                      if (row.note != null)
+                        Text(
+                          row.note!,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: SfColors.red,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  row.figure,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: row.problem ? FontWeight.w700 : FontWeight.w500,
+                    color: row.problem ? SfColors.red : SfColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class FolderContentsSummary extends StatelessWidget {
@@ -30,10 +115,11 @@ class FolderContentsSummary extends StatelessWidget {
         document['current_contents_receipt'] as Map<String, dynamic>?;
     final status = document['contents_status'] ?? inventory['status'];
     final checked = receipt ?? inventory;
+    final reason = '${receipt?['reason'] ?? ''}'.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         Text(
           status == 'incomplete'
               ? 'Incomplete contents'
@@ -43,25 +129,29 @@ class FolderContentsSummary extends StatelessWidget {
               ? 'Contents declared complete'
               : 'Contents checked complete',
           style: TextStyle(
+            fontSize: 16,
             fontWeight: FontWeight.w700,
             color: status == 'complete' ? SfColors.green : SfColors.red,
           ),
         ),
+        const SizedBox(height: 2),
         Text(
-          '${inventory['total_pages']} registered pages${receipt == null ? '' : ' · ${receipt['total_pages']} last received'}',
+          '${inventory['total_pages']} pages registered${receipt == null ? '' : ' · ${receipt['total_pages']} received'}',
+          style: const TextStyle(fontSize: 15, color: SfColors.muted),
         ),
-        for (final item in folderItems(checked))
+        const SizedBox(height: 6),
+        FolderItemRows(items: folderItems(checked), declared: receipt == null),
+        if (reason.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(reason, style: const TextStyle(fontSize: 15)),
+        ],
+        if (receipt?['checked_at'] != null) ...[
+          const SizedBox(height: 10),
           Text(
-            '${item['name']}: ${receipt == null ? '${item['pages']} pages' : '${item['registered_pages']} registered → ${item['pages']} received'}${_differenceLabel(item)}${item['required'] == true && item['pages'] == 0 ? ' · required item missing' : ''}',
-            style: const TextStyle(fontSize: 14),
-          ),
-        if ('${receipt?['reason'] ?? ''}'.isNotEmpty)
-          Text('${receipt!['reason']}', style: const TextStyle(fontSize: 14)),
-        if (receipt?['checked_at'] != null)
-          Text(
-            'Checked by ${receipt?['checked_by'] ?? 'Recorded receiver'} · ${receipt?['office_name'] ?? ''}\n${formatMovementListTime(receipt!['checked_at'].toString())}',
+            'Checked by ${receipt?['checked_by'] ?? 'Recorded receiver'}, ${formatMovementListTime(receipt!['checked_at'].toString())}',
             style: const TextStyle(fontSize: 14, color: SfColors.muted),
           ),
+        ],
       ],
     );
   }
@@ -193,11 +283,7 @@ class FolderReceiptSummary extends StatelessWidget {
           ].join(' · '),
           style: const TextStyle(fontSize: 14),
         ),
-        for (final item in folderItems(recorded))
-          Text(
-            '${item['name'] ?? 'Recorded item'}: ${item['registered_pages'] is num ? '${item['registered_pages']} registered → ' : ''}${item['pages'] is num ? '${item['pages']} received' : 'received count not recorded'}${item['pages'] is num ? _differenceLabel(item) : ''}${item['required'] == true && item['pages'] == 0 ? ' · required item missing' : ''}',
-            style: const TextStyle(fontSize: 14),
-          ),
+        FolderItemRows(items: folderItems(recorded)),
         if (reason.trim().isNotEmpty)
           Text(reason, style: const TextStyle(fontSize: 14)),
       ],
