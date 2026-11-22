@@ -619,41 +619,68 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                       : const EdgeInsets.all(14),
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      row['title'].toString(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        height: 1.35,
-                      ),
-                    ),
+                    title: row['tray'] == 'completed'
+                        ? Text(
+                            row['title'].toString(),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              height: 1.35,
+                            ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // The same order as the web's phone list: ID and status, the papers flag, then the title.
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    '${row['id']}',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: SfColors.muted,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  DocumentStatus(document: row),
+                                  if (papersFlagLabel(row) != null)
+                                    SfStatusPill(
+                                      label: papersFlagLabel(row)!,
+                                      tone: SfPillTone.warning,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                row['title'].toString(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
                     subtitle: row['tray'] == 'completed'
                         ? _CompletedFolderSummary(row: row)
                         : Padding(
-                            padding: const EdgeInsets.only(top: 8),
+                            padding: const EdgeInsets.only(top: 6),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${row['id']}\nReference: ${row['reference_no'] ?? '—'}',
+                                  'Reference: ${row['reference_no'] ?? '—'}',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     color: SfColors.muted,
-                                    height: 1.5,
                                   ),
                                 ),
-                                const SizedBox(height: 6),
-                                DocumentStatus(document: row),
-                                if (papersFlagLabel(row) != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: SfStatusPill(
-                                      label: papersFlagLabel(row)!,
-                                      tone: SfPillTone.warning,
-                                    ),
-                                  ),
+                                const SizedBox(height: 4),
                                 Text(
-                                  '${row['is_overdue'] == true ? 'Overdue · ' : ''}${row['tray'] == 'completed' ? (_hasFilingEvidence(row) ? 'Filed' : 'Route complete') : 'Waiting ${elapsedLabel(row['hours_waiting'])}'}',
+                                  '${row['is_overdue'] == true ? 'Overdue · ' : ''}Waiting ${elapsedLabel(row['hours_waiting'])}',
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: row['is_overdue'] == true
@@ -661,7 +688,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                                         : SfColors.muted,
                                   ),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
                                 Text(
                                   '${row['tray'] == 'incoming'
                                       ? 'From ${row['current_office_name']}'
@@ -748,11 +775,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                       ),
                     const SizedBox(height: 14),
                     if (readOnly)
-                      Text(
-                        doc['tray'] == 'elsewhere'
-                            ? 'View only. The office holding this folder records receiving and sending.'
-                            : 'View only. Office staff at the holding or receiving office record receiving and sending.',
-                      )
+                      const SizedBox.shrink()
                     else if (doc['tray'] == 'completed' &&
                         doc['can_return_to_accounting'] != true) ...[
                       const Text(
@@ -827,26 +850,25 @@ class _DocumentsScreenState extends State<DocumentsScreen>
             ),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('Folder journey'),
-              subtitle: const Text('Where this folder has been'),
-              children: [DocumentJourney(document: doc)],
+              title: const Text('Folder history'),
+              children: [
+                DocumentJourney(document: doc),
+                TextButton(
+                  onPressed: () {
+                    final role = context.read<AuthProvider>().user!.role;
+                    context.go(
+                      '${widget.homeRoute ?? '/$role'}/history',
+                      extra: {'documentId': doc['id']},
+                    );
+                  },
+                  child: const Text('Open full activity history →'),
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: () {
-                final role = context.read<AuthProvider>().user!.role;
-                context.go(
-                  '${widget.homeRoute ?? '/$role'}/history',
-                  extra: {'documentId': doc['id']},
-                );
-              },
-              child: const Text('Open full activity history'),
-            ),
-            const SizedBox(height: 18),
             if (doc['qr_payload'] != null)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: const Text('QR label'),
-                subtitle: const Text('View the folder’s tracking label'),
                 children: [
                   DocumentQrCard(
                     id: doc['id'].toString(),
@@ -854,6 +876,16 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                     showId: false,
                   ),
                 ],
+              ),
+            if (readOnly && !widget.municipal)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  doc['tray'] == 'elsewhere'
+                      ? 'View only · this folder is not at your office. The office holding it records receiving and sending.'
+                      : 'Office oversight · office staff record receiving and sending.',
+                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
+                ),
               ),
           ],
         ],

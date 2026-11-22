@@ -40,13 +40,19 @@ class FolderReminderSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (reminders.isNotEmpty) ...[
-            const Text(
-              'Reminders',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          const Text(
+            'Reminders',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          if (reminders.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Text(
+                'No reminder has been sent for this folder.',
+                style: TextStyle(fontSize: 15, color: SfColors.muted),
+              ),
             ),
-            const SizedBox(height: 8),
-          ],
           for (final item in reminders.reversed)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
