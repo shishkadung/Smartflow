@@ -111,47 +111,101 @@ Future<GoRouter> _mount(WidgetTester tester, _Api api) async {
 }
 
 void main() {
-  test('only accepted, unlinked requests handled and registrable by this office are listed', () {
-    final bud = documentTypesForOffice('BUD');
-    final rows = [
-      _request(id: 1, due: '2026-11-25'),
-      _request(id: 2, due: '2026-11-18'),
-      _request(id: 3, status: 'pending'),
-      _request(id: 4, linked: 'DOC-2026-000009'),
-      _request(id: 5, handler: 4),
-      _request(id: 6, category: 'disbursement'),
-      _request(id: 7, due: null),
-    ];
-    expect(
-      requestsWaitingForFolder(rows, 3, bud).map((r) => r['id']).toList(),
-      [2, 1, 7],
-    );
-    expect(requestsWaitingForFolder(const [], 3, bud), isEmpty);
-    expect(folderTypeForRequest({'document_category': 'general'}), kOtherDocumentType);
-  });
+  test(
+    'only accepted, unlinked requests handled and registrable by this office are listed',
+    () {
+      final bud = documentTypesForOffice('BUD');
+      final rows = [
+        _request(id: 1, due: '2026-11-25'),
+        _request(id: 2, due: '2026-11-18'),
+        _request(id: 3, status: 'pending'),
+        _request(id: 4, linked: 'DOC-2026-000009'),
+        _request(id: 5, handler: 4),
+        _request(id: 6, category: 'disbursement'),
+        _request(id: 7, due: null),
+      ];
+      expect(
+        requestsWaitingForFolder(rows, 3, bud).map((r) => r['id']).toList(),
+        [2, 1, 7],
+      );
+      expect(requestsWaitingForFolder(const [], 3, bud), isEmpty);
+      expect(
+        folderTypeForRequest({'document_category': 'general'}),
+        kOtherDocumentType,
+      );
+    },
+  );
 
-  testWidgets('Register lists accepted requests and opens the existing linked flow', (tester) async {
-    final api = _Api(requests: [_request(id: 7)]);
-    await _mount(tester, api);
-    expect(find.text('Accepted requests waiting for a folder'), findsOneWidget);
-    expect(find.textContaining('REQ-2026-0007 · Approved Budget'), findsOneWidget);
-    expect(find.textContaining('stays Accepted until it is closed'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('register-for-request-7')));
-    await tester.tap(find.byKey(const ValueKey('register-for-request-7')));
-    await tester.pumpAndSettle();
-    expect(find.text('linked 7'), findsOneWidget);
-  });
+  testWidgets(
+    'Register lists accepted requests and opens the existing linked flow',
+    (tester) async {
+      final api = _Api(requests: [_request(id: 7)]);
+      await _mount(tester, api);
+      expect(
+        find.text('Accepted requests waiting for a folder'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('REQ-2026-0007 · Approved Budget'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('stays Accepted until it is closed'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('register-for-request-7')),
+      );
+      await tester.tap(find.byKey(const ValueKey('register-for-request-7')));
+      await tester.pumpAndSettle();
+      expect(find.text('linked 7'), findsOneWidget);
+    },
+  );
 
-  testWidgets('nothing extra is shown when no accepted request is waiting', (tester) async {
+  testWidgets('nothing extra is shown when no accepted request is waiting', (
+    tester,
+  ) async {
     await _mount(tester, _Api());
     expect(find.text('Accepted requests waiting for a folder'), findsNothing);
-    expect(find.textContaining('Could not check accepted requests'), findsNothing);
+    expect(
+      find.textContaining('Could not check accepted requests'),
+      findsNothing,
+    );
   });
 
-  testWidgets('a failed check is reported honestly and can be retried', (tester) async {
+  testWidgets(
+    'Register lists what is still needed and ticks it off as it is filled',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _mount(tester, _Api());
+      expect(find.text('Ready to register?'), findsOneWidget);
+      expect(find.text('Folder title'), findsWidgets);
+      expect(find.textContaining('still needed.'), findsOneWidget);
+      await tester.enterText(
+        find.byWidgetPredicate(
+          (w) =>
+              w is TextField &&
+              (w.decoration?.hintText ?? '').startsWith('e.g. Road repair'),
+        ),
+        'Road repair voucher',
+      );
+      await tester.pump();
+      expect(find.bySemanticsLabel('Folder title, done'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a failed check is reported honestly and can be retried', (
+    tester,
+  ) async {
     final api = _Api(fail: true);
     await _mount(tester, api);
-    expect(find.textContaining('Could not check accepted requests'), findsOneWidget);
+    expect(
+      find.textContaining('Could not check accepted requests'),
+      findsOneWidget,
+    );
     expect(find.text('Accepted requests waiting for a folder'), findsNothing);
     final before = api.calls;
     await tester.tap(find.text('Try again'));
@@ -159,30 +213,36 @@ void main() {
     expect(api.calls, greaterThan(before));
   });
 
-  test('Register folder is offered after Accept only to handling-office staff', () {
-    final request = {
-      'id': 7,
-      'document_category': 'budget',
-      'handler_office': {'office_id': 2},
-      'related_document_id': null,
-    };
-    const types = ['Disbursement Voucher', 'Approved Budget'];
-    bool offer({
-      Map<String, dynamic>? r,
-      String role = 'staff',
-      int? office = 2,
-      List<String> t = types,
-    }) => offerRegisterAfterAccept(
-      request: r ?? request,
-      role: role,
-      officeId: office,
-      officeTypes: t,
-    );
-    expect(offer(), isTrue);
-    expect(offer(role: 'head'), isFalse);
-    expect(offer(role: 'admin'), isFalse);
-    expect(offer(office: 3), isFalse);
-    expect(offer(r: {...request, 'related_document_id': 'DOC-2026-000001'}), isFalse);
-    expect(offer(t: const ['Disbursement Voucher']), isFalse);
-  });
+  test(
+    'Register folder is offered after Accept only to handling-office staff',
+    () {
+      final request = {
+        'id': 7,
+        'document_category': 'budget',
+        'handler_office': {'office_id': 2},
+        'related_document_id': null,
+      };
+      const types = ['Disbursement Voucher', 'Approved Budget'];
+      bool offer({
+        Map<String, dynamic>? r,
+        String role = 'staff',
+        int? office = 2,
+        List<String> t = types,
+      }) => offerRegisterAfterAccept(
+        request: r ?? request,
+        role: role,
+        officeId: office,
+        officeTypes: t,
+      );
+      expect(offer(), isTrue);
+      expect(offer(role: 'head'), isFalse);
+      expect(offer(role: 'admin'), isFalse);
+      expect(offer(office: 3), isFalse);
+      expect(
+        offer(r: {...request, 'related_document_id': 'DOC-2026-000001'}),
+        isFalse,
+      );
+      expect(offer(t: const ['Disbursement Voucher']), isFalse);
+    },
+  );
 }

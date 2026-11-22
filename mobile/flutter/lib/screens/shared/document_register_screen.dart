@@ -101,6 +101,29 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
 
   bool get _canSubmit => !_loading;
 
+  /// What is still needed before Register will work, in the web page's words and order.
+  List<({String label, bool done})> _readiness() {
+    final missing = _validationErrors();
+    return [
+      (label: 'Folder title', done: !missing.containsKey('title')),
+      if (_type == kOtherDocumentType)
+        (label: 'Name of the folder type', done: !missing.containsKey('other')),
+      if (_needsReceivedFrom)
+        (label: 'Office that sent it', done: !missing.containsKey('sender')),
+      if (_needsReference)
+        (
+          label: _type == 'Collection Receipt'
+              ? 'Receipt no.'
+              : 'Reference / DV no.',
+          done: !missing.containsKey('reference'),
+        ),
+      if (_isDv) ...[
+        (label: 'Payee', done: !missing.containsKey('payee')),
+        (label: 'Fund source', done: !missing.containsKey('fund')),
+      ],
+    ];
+  }
+
   Map<String, String> _validationErrors() => {
     if (_titleCtrl.text.trim().runes.length < 3 ||
         _titleCtrl.text.trim().runes.length > 200)
@@ -1083,6 +1106,8 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                     onChanged: _onFormChanged,
                   ),
                   const SizedBox(height: 16),
+                  _ReadyToRegister(items: _readiness(), hideHint: _loading),
+                  const SizedBox(height: 12),
                   SfPrimaryButton(
                     label: _loading ? 'Registering…' : 'Register folder',
                     loading: _loading,
@@ -1111,6 +1136,72 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// "Ready to register?": the same short list as the web page, so a clerk sees what is still needed before pressing Register.
+class _ReadyToRegister extends StatelessWidget {
+  const _ReadyToRegister({required this.items, this.hideHint = false});
+
+  final List<({String label, bool done})> items;
+  final bool hideHint;
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = items.where((item) => !item.done).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Ready to register?',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: SfColors.ink,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final item in items)
+          Semantics(
+            label: '${item.label}, ${item.done ? 'done' : 'still needed'}',
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Icon(
+                    item.done
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 20,
+                    color: item.done ? SfColors.green : SfColors.muted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.label,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: item.done ? SfColors.muted : SfColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (!hideHint && missing > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              missing == 1
+                  ? '1 thing is still needed.'
+                  : '$missing things are still needed.',
+              style: const TextStyle(fontSize: 14, color: SfColors.muted),
+            ),
+          ),
       ],
     );
   }
