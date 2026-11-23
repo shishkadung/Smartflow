@@ -1001,8 +1001,11 @@ class SfNavigationRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.subtitleColor = SfColors.muted,
+    this.bare = false,
   });
 
+  /// Inside a shared card: no box of its own, so two related rows read as one list.
+  final bool bare;
   final IconData icon;
   final String title;
   final VoidCallback onTap;
@@ -1013,16 +1016,16 @@ class SfNavigationRow extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: Material(
-      color: SfColors.paper,
+      color: bare ? Colors.transparent : SfColors.paper,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: SfColors.border),
+        side: bare ? BorderSide.none : const BorderSide(color: SfColors.border),
       ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 68),
+          constraints: BoxConstraints(minHeight: bare ? 56 : 68),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(

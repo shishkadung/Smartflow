@@ -61,27 +61,40 @@ class _HomeFolderActionsState extends State<HomeFolderActions>
           widget.overview!,
           const SizedBox(height: 12),
         ],
-        SfNavigationRow(
-          icon: Icons.inbox_outlined,
-          title: 'Requests',
-          subtitle:
-              _error ??
-              (_pending == null
-                  ? 'Checking request inbox…'
-                  : '$_pending pending · $_overdue overdue'),
-          subtitleColor: _error != null || _overdue > 0
-              ? SfColors.red
-              : SfColors.muted,
-          onTap: () => context.push('$home/requests'),
-        ),
-        if (role == 'staff') ...[
-          const SizedBox(height: 12),
-          SfNavigationRow(
-            icon: Icons.create_new_folder_outlined,
-            title: 'Register folder',
-            onTap: () => context.push('$home/register'),
+        Container(
+          decoration: BoxDecoration(
+            color: SfColors.paper,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: SfColors.border),
           ),
-        ],
+          child: Column(
+            children: [
+              SfNavigationRow(
+                bare: true,
+                icon: Icons.inbox_outlined,
+                title: 'Requests',
+                subtitle:
+                    _error ??
+                    (_pending == null
+                        ? 'Checking request inbox…'
+                        : '$_pending pending · $_overdue overdue'),
+                subtitleColor: _error != null || _overdue > 0
+                    ? SfColors.red
+                    : SfColors.muted,
+                onTap: () => context.push('$home/requests'),
+              ),
+              if (role == 'staff') ...[
+                const Divider(height: 1, indent: 14, endIndent: 14),
+                SfNavigationRow(
+                  bare: true,
+                  icon: Icons.create_new_folder_outlined,
+                  title: 'Register folder',
+                  onTap: () => context.push('$home/register'),
+                ),
+              ],
+            ],
+          ),
+        ),
         const SizedBox(height: 14),
       ],
     );

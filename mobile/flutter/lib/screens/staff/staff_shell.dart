@@ -287,14 +287,14 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                     : 'Pull to refresh to check incoming folders.',
               )
             else
-              ..._inTransit
-                  .take(_showAllIncoming ? _inTransit.length : _homePreview)
-                  .map((d) {
-                    final m = d as Map<String, dynamic>;
-                    final id = m['document_id']?.toString() ?? '';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SfClerkIncomingDocRow(
+              _RowGroup(
+                children: _inTransit
+                    .take(_showAllIncoming ? _inTransit.length : _homePreview)
+                    .map((d) {
+                      final m = d as Map<String, dynamic>;
+                      final id = m['document_id']?.toString() ?? '';
+                      return SfClerkIncomingDocRow(
+                        bare: true,
                         documentId: id,
                         title:
                             m['title']?.toString() ??
@@ -313,9 +313,10 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                         onMarkIn: () => context.go(
                           '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    })
+                    .toList(),
+              ),
             if (_inTransit.length > _homePreview)
               _ShowMoreButton(
                 expanded: _showAllIncoming,
@@ -355,14 +356,14 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                     : 'Pull down to refresh and check again.',
               )
             else
-              ..._activeDocs
-                  .take(_showAllActive ? _activeDocs.length : _homePreview)
-                  .map((d) {
-                    final m = d as Map<String, dynamic>;
-                    final id = m['document_id']?.toString() ?? '';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SfClerkActiveDocumentRow(
+              _RowGroup(
+                children: _activeDocs
+                    .take(_showAllActive ? _activeDocs.length : _homePreview)
+                    .map((d) {
+                      final m = d as Map<String, dynamic>;
+                      final id = m['document_id']?.toString() ?? '';
+                      return SfClerkActiveDocumentRow(
+                        bare: true,
                         documentId: id,
                         title:
                             m['title']?.toString() ??
@@ -376,9 +377,10 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                         onMarkOut: () => context.go(
                           '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    })
+                    .toList(),
+              ),
             if (_activeDocs.length > _homePreview)
               _ShowMoreButton(
                 expanded: _showAllActive,
@@ -417,14 +419,14 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                     : 'Pull down to refresh and check again.',
               )
             else
-              ..._activeDocs
-                  .take(_showAllActive ? _activeDocs.length : _homePreview)
-                  .map((d) {
-                    final m = d as Map<String, dynamic>;
-                    final id = m['document_id']?.toString() ?? '';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SfClerkActiveDocumentRow(
+              _RowGroup(
+                children: _activeDocs
+                    .take(_showAllActive ? _activeDocs.length : _homePreview)
+                    .map((d) {
+                      final m = d as Map<String, dynamic>;
+                      final id = m['document_id']?.toString() ?? '';
+                      return SfClerkActiveDocumentRow(
+                        bare: true,
                         documentId: id,
                         title:
                             m['title']?.toString() ??
@@ -438,9 +440,10 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                         onMarkOut: () => context.go(
                           '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    })
+                    .toList(),
+              ),
             if (_activeDocs.length > _homePreview)
               _ShowMoreButton(
                 expanded: _showAllActive,
@@ -478,14 +481,14 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                     : 'Pull to refresh to check incoming folders.',
               )
             else
-              ..._inTransit
-                  .take(_showAllIncoming ? _inTransit.length : _homePreview)
-                  .map((d) {
-                    final m = d as Map<String, dynamic>;
-                    final id = m['document_id']?.toString() ?? '';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SfClerkIncomingDocRow(
+              _RowGroup(
+                children: _inTransit
+                    .take(_showAllIncoming ? _inTransit.length : _homePreview)
+                    .map((d) {
+                      final m = d as Map<String, dynamic>;
+                      final id = m['document_id']?.toString() ?? '';
+                      return SfClerkIncomingDocRow(
+                        bare: true,
                         documentId: id,
                         title:
                             m['title']?.toString() ??
@@ -504,9 +507,10 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                         onMarkIn: () => context.go(
                           '/staff/scan?id=${Uri.encodeQueryComponent(id)}',
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    })
+                    .toList(),
+              ),
             if (_inTransit.length > _homePreview)
               _ShowMoreButton(
                 expanded: _showAllIncoming,
@@ -2600,6 +2604,30 @@ class _ShowMoreButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
       child: Text(expanded ? 'Show fewer' : 'Show all $total folders'),
+    ),
+  );
+}
+
+/// Folder rows share one card with hairlines between them, not one box per folder.
+class _RowGroup extends StatelessWidget {
+  const _RowGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: SfColors.paper,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: SfColors.border),
+    ),
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14),
+          children[i],
+        ],
+      ],
     ),
   );
 }

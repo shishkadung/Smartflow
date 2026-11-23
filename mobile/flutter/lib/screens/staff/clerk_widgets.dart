@@ -1199,6 +1199,7 @@ class _RowLink extends StatelessWidget {
 class SfClerkActiveDocumentRow extends StatelessWidget {
   const SfClerkActiveDocumentRow({
     super.key,
+    this.bare = false,
     required this.documentId,
     required this.title,
     required this.lastScannedAt,
@@ -1207,6 +1208,8 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
     this.markingOut = false,
   });
 
+  /// Inside a shared list card: no box of its own.
+  final bool bare;
   final String documentId;
   final String title;
   final String? lastScannedAt;
@@ -1216,71 +1219,70 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SfFormCard(
-      padding: const EdgeInsets.all(12),
-      flat: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title.isEmpty ? documentId : title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (title.isNotEmpty) ...[
+                      const SizedBox(height: 3),
                       Text(
-                        title.isEmpty ? documentId : title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        documentId,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          height: 1.3,
+                          fontSize: 14,
+                          color: SfColors.muted,
+                          height: 1.35,
                         ),
                       ),
-                      if (title.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          documentId,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: SfColors.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                      if (lastScannedAt != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          formatMovementListTime(lastScannedAt),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: SfColors.muted,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                    if (lastScannedAt != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        formatMovementListTime(lastScannedAt),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: SfColors.muted,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: SfColors.muted,
-                ),
-              ],
-            ),
+              ),
+              const Icon(Icons.chevron_right, size: 20, color: SfColors.muted),
+            ],
           ),
-          const SizedBox(height: 6),
-          _RowLink(
-            label: markingOut ? 'Sending…' : 'Send this folder',
-            onPressed: markingOut ? null : onMarkOut,
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        _RowLink(
+          label: markingOut ? 'Sending…' : 'Send this folder',
+          onPressed: markingOut ? null : onMarkOut,
+        ),
+      ],
     );
+    return bare
+        ? Padding(padding: const EdgeInsets.all(14), child: content)
+        : SfFormCard(
+            padding: const EdgeInsets.all(12),
+            flat: true,
+            child: content,
+          );
   }
 }
 
@@ -1288,6 +1290,7 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
 class SfClerkIncomingDocRow extends StatelessWidget {
   const SfClerkIncomingDocRow({
     super.key,
+    this.bare = false,
     required this.documentId,
     required this.title,
     required this.fromOfficeCode,
@@ -1299,6 +1302,8 @@ class SfClerkIncomingDocRow extends StatelessWidget {
     this.sentToOfficeCode,
   });
 
+  /// Inside a shared list card: no box of its own.
+  final bool bare;
   final String documentId;
   final String title;
   final String fromOfficeCode;
@@ -1311,98 +1316,97 @@ class SfClerkIncomingDocRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SfFormCard(
-      padding: const EdgeInsets.all(12),
-      flat: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title.isEmpty ? documentId : title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          height: 1.3,
-                        ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title.isEmpty ? documentId : title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        height: 1.3,
                       ),
-                      if (title.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          documentId,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: SfColors.muted,
-                            height: 1.35,
-                          ),
+                    ),
+                    if (title.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        documentId,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: SfColors.muted,
+                          height: 1.35,
                         ),
-                      ],
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: SfColors.bg2,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              sentToOfficeCode != null &&
-                                      sentToOfficeCode!.isNotEmpty
-                                  ? 'Sent · $fromOfficeCode → $sentToOfficeCode'
-                                  : 'Sent · $fromOfficeCode',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: SfColors.ink,
-                              ),
-                            ),
-                          ),
-                          if (outAt != null)
-                            Text(
-                              formatMovementListTime(outAt),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: SfColors.muted,
-                              ),
-                            ),
-                        ],
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: SfColors.bg2,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            sentToOfficeCode != null &&
+                                    sentToOfficeCode!.isNotEmpty
+                                ? 'Sent · $fromOfficeCode → $sentToOfficeCode'
+                                : 'Sent · $fromOfficeCode',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: SfColors.ink,
+                            ),
+                          ),
+                        ),
+                        if (outAt != null)
+                          Text(
+                            formatMovementListTime(outAt),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: SfColors.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: SfColors.muted,
-                ),
-              ],
-            ),
+              ),
+              const Icon(Icons.chevron_right, size: 20, color: SfColors.muted),
+            ],
           ),
-          const SizedBox(height: 6),
-          _RowLink(
-            label: receiving ? 'Receiving…' : 'Receive this folder',
-            onPressed: receiving ? null : onMarkIn,
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        _RowLink(
+          label: receiving ? 'Receiving…' : 'Receive this folder',
+          onPressed: receiving ? null : onMarkIn,
+        ),
+      ],
     );
+    return bare
+        ? Padding(padding: const EdgeInsets.all(14), child: content)
+        : SfFormCard(
+            padding: const EdgeInsets.all(12),
+            flat: true,
+            child: content,
+          );
   }
 }
 
