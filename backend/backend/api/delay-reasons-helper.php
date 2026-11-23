@@ -48,13 +48,16 @@ function smartflow_delay_reasons_for_document(PDO $pdo, string $documentId): arr
 }
 
 /**
- * Whether this staff member's office is responsible for the folder's current wait: the office holding it, or, once it has
- * been sent and not yet received, the office that sent it. The office it was sent to has not received it, so it explains nothing yet.
+ * Whether this staff member's office can say why the folder's current wait is long: the office holding it; once it has
+ * been sent and not yet received, the office that sent it; and the office it was sent to, which explains a late receipt.
  */
 function smartflow_can_record_delay_reason(array $user, array $last): bool
 {
     if (($user['role'] ?? '') !== 'staff') return false;
-    return (int)$last['office_id'] === (int)$user['office_id'];
+    if ((int)$last['office_id'] === (int)$user['office_id']) return true;
+    return strtoupper((string)($last['status'] ?? '')) === 'OUT'
+        && (int)($last['destination_office_id'] ?? 0) > 0
+        && (int)$last['destination_office_id'] === (int)$user['office_id'];
 }
 
 /**
@@ -74,7 +77,7 @@ function smartflow_delay_reason_needed_before_send(PDO $pdo, string $documentId,
     $lastStmt = $pdo->prepare('SELECT id, status, office_id, destination_office_id, scanned_at FROM movements WHERE document_id = ? ORDER BY scanned_at DESC, id DESC LIMIT 1');
     $lastStmt->execute([$documentId]);
     $last = $lastStmt->fetch();
-    if (!$last || !smartflow_can_record_delay_reason($user, $last)) return false;
+    if (!$last || (int)$last['office_id'] !== (int)$user['office_id'] || !smartflow_can_record_delay_reason($user, $last)) return false;
     if (smartflow_document_trail_complete($pdo, $documentId)) return false;
     $due = smartflow_document_due(
         $pdo,
@@ -87,5 +90,41 @@ function smartflow_delay_reason_needed_before_send(PDO $pdo, string $documentId,
     if (empty($due['is_overdue'])) return false;
     $has = $pdo->prepare('SELECT 1 FROM delay_reasons WHERE document_id = ? AND movement_id = ? LIMIT 1');
     $has->execute([$documentId, (int)$last['id']]);
+    return !$has->fetch();
+}
+
+/**
+ * Whether an overdue folder still needs the receiving office's reason before it can be received: the folder was sent to this
+ * user's office and is not yet received, it is past its deadline or receipt limit, and this office has not yet said why for
+ * that sent movement. The sending office's own reason does not count: each office explains its own part of the wait.
+ * Called inside the receive transaction, so it reads the same locked movement the receipt is about to follow.
+ */
+function smartflow_delay_reason_needed_before_receive(PDO $pdo, string $documentId, array $user): bool
+{
+    require_once __DIR__ . '/thresholds-helper.php';
+    require_once __DIR__ . '/routing-helper.php';
+    smartflow_ensure_delay_reasons($pdo);
+    if (($user['role'] ?? '') !== 'staff') return false;
+    $docStmt = $pdo->prepare('SELECT type, due_at, filed_at FROM documents WHERE id = ? LIMIT 1');
+    $docStmt->execute([$documentId]);
+    $doc = $docStmt->fetch();
+    if (!$doc || !empty($doc['filed_at'])) return false;
+    $lastStmt = $pdo->prepare('SELECT id, status, office_id, destination_office_id, scanned_at FROM movements WHERE document_id = ? ORDER BY scanned_at DESC, id DESC LIMIT 1');
+    $lastStmt->execute([$documentId]);
+    $last = $lastStmt->fetch();
+    if (!$last || strtoupper((string)$last['status']) !== 'OUT') return false;
+    if ((int)($last['destination_office_id'] ?? 0) !== (int)$user['office_id']) return false;
+    if (smartflow_document_trail_complete($pdo, $documentId)) return false;
+    $due = smartflow_document_due(
+        $pdo,
+        (string)$doc['type'],
+        (string)$last['status'],
+        (int)$last['office_id'],
+        (string)$last['scanned_at'],
+        $doc['due_at'] !== null ? (string)$doc['due_at'] : null
+    );
+    if (empty($due['is_overdue'])) return false;
+    $has = $pdo->prepare('SELECT 1 FROM delay_reasons WHERE document_id = ? AND movement_id = ? AND office_id = ? LIMIT 1');
+    $has->execute([$documentId, (int)$last['id'], (int)$user['office_id']]);
     return !$has->fetch();
 }

@@ -339,6 +339,12 @@ if ($status === 'OUT' && smartflow_delay_reason_needed_before_send($pdo, $docume
         'delay_reason_required', 'This folder is overdue. Record why it is delayed before you send it.', 409);
 }
 
+// An overdue folder is not received until the receiving office has said why it is late.
+if ($status === 'IN' && smartflow_delay_reason_needed_before_receive($pdo, $documentId, $user)) {
+    smartflow_reject_scan($pdo, 'movement.scan', $documentId, $userId, $officeId, $status,
+        'delay_reason_required', 'This folder is overdue. Record why it is late before you receive it.', 409);
+}
+
 $contentsReceipt = null;
 if ($status === 'IN' && $doc['folder_inventory'] !== null) {
     try { $contentsReceipt = smartflow_receipt_validate(smartflow_contents_decode($doc['folder_inventory']), $body['contents_receipt'] ?? null); }

@@ -306,8 +306,10 @@ void main() {
         expect(find.text('4d waiting'), findsOneWidget);
         expect(find.text('3h waiting'), findsOneWidget);
         expect(find.text('96h'), findsNothing);
-        expect(find.text('Needs attention first'), findsOneWidget);
-        expect(find.text('Tracking ID'), findsOneWidget);
+        expect(
+          find.byTooltip('Sort folders · Needs attention first'),
+          findsOneWidget,
+        );
       },
     );
 

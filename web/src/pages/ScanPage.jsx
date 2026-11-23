@@ -10,7 +10,7 @@ import { clearRecentDocs, loadRecentDocs, readClipboardText, rememberRecentDoc }
 import { SfIcon } from '../icons.jsx'
 import { useFolderReceipt, FolderContentsSummary } from '../components/FolderContents.jsx'
 import DestinationCorrection from '../components/DestinationCorrection.jsx'
-import { DelayReasonGate, needsDelayReasonBeforeSend } from '../components/DelayReason.jsx'
+import { DelayReasonGate, needsDelayReasonBeforeReceive, needsDelayReasonBeforeSend } from '../components/DelayReason.jsx'
 import FolderHandoff from '../components/FolderHandoff.jsx'
 import { preferredForwardDestination, recordConfirmedFiling, recordConfirmedReceipt, saveCustodyAndRefresh } from '../custody-actions.js'
 import { useFolderFiling } from '../components/FolderFiling.jsx'
@@ -87,6 +87,7 @@ export default function ScanPage() {
   const [camOn, setCamOn] = useState(preferCamera)
   const [fileBusy, setFileBusy] = useState(false)
   const [delayGate, setDelayGate] = useState(false)
+  const [receiveGate, setReceiveGate] = useState(false)
   const [idConfirmed, setIdConfirmed] = useState(false)
   const [officeError, setOfficeError] = useState('')
   const [officeRetry, setOfficeRetry] = useState(0)
@@ -515,13 +516,14 @@ export default function ScanPage() {
                 </div>
               </div> : <>
               {actions?.canIn || maySend ? <div className="scan-next-heading"><h3 className="section-title">What to do next</h3><p className="muted">{actions?.canIn ? 'Check the folder in your hands and count its pages, then press Receive.' : 'Choose the office this folder is going to.'}</p></div> : null}
-              {actions?.canIn ? <div className="document-action"><button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => mark('IN')}>{pending === 'IN' ? 'Receiving…' : 'Receive this folder'}</button></div> : null}
+              {actions?.canIn ? <div className="document-action"><button className="btn" type="button" disabled={busy || !detailFresh} onClick={() => (needsDelayReasonBeforeReceive(doc) ? setReceiveGate(true) : mark('IN'))}>{pending === 'IN' ? 'Receiving…' : 'Receive this folder'}</button></div> : null}
               {maySend ? <FolderHandoff document={doc} offices={offices} user={user} destination={destId} isReturn={isReturn} returnReason={returnReason} disabled={busy || !detailFresh} pending={filing ? 'file' : pending}
                 officeError={officeError} onRetryOffices={() => setOfficeRetry(value => value + 1)}
                 onDestination={setDestId} onMode={value => { setIsReturn(value); setReturnReason(''); setDestId(value ? '' : preferredForwardDestination(doc, offices)) }}
                 onReason={setReturnReason} onSend={() => (needsDelayReasonBeforeSend(doc) ? setDelayGate(true) : mark('OUT'))} onFile={fileFolder} /> : null}
               </>}
               <DelayReasonGate document={doc} open={delayGate} onCancel={() => setDelayGate(false)} onSaved={async () => { setDelayGate(false); await mark('OUT') }} />
+              <DelayReasonGate document={doc} receiving open={receiveGate} onCancel={() => setReceiveGate(false)} onSaved={async () => { setReceiveGate(false); await mark('IN') }} />
               <DestinationCorrection document={doc} disabled={busy || !detailFresh} onChanged={async result => { confirmedSave(result.message || 'Destination correction recorded.'); await retryFolderDetails() }} />
               <details className="document-secondary scan-folder-details" open={['incomplete', 'discrepancy'].includes(doc.contents_status || doc.folder_inventory?.status)}>
                 <summary>Folder details and contents</summary>

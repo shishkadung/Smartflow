@@ -104,6 +104,26 @@ bool needsDelayReasonBeforeSend(Map<String, dynamic> doc) {
   );
 }
 
+/// True when this office is about to receive an overdue folder and has not said why it is late (the server decides, and refuses the receipt until it is).
+bool needsDelayReasonBeforeReceive(Map<String, dynamic> doc) =>
+    doc['delay_reason_needed_before_receive'] == true;
+
+/// Asks "why is it late?" before a receipt. Returns true only once the reason is saved.
+Future<bool> showDelayReasonBeforeReceive(
+  BuildContext context,
+  Map<String, dynamic> doc,
+) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _DelayReasonDialog(
+      document: Map<String, dynamic>.from(doc),
+      receiving: true,
+    ),
+  );
+  return saved == true;
+}
+
 /// Asks "why is it delayed?" before a send. Returns true only once the reason is saved.
 Future<bool> showDelayReasonBeforeSend(
   BuildContext context,
@@ -121,9 +141,14 @@ Future<bool> showDelayReasonBeforeSend(
 }
 
 class _DelayReasonDialog extends StatefulWidget {
-  const _DelayReasonDialog({required this.document, this.beforeSend = false});
+  const _DelayReasonDialog({
+    required this.document,
+    this.beforeSend = false,
+    this.receiving = false,
+  });
   final Map<String, dynamic> document;
   final bool beforeSend;
+  final bool receiving;
   @override
   State<_DelayReasonDialog> createState() => _DelayReasonDialogState();
 }
@@ -189,13 +214,19 @@ class _DelayReasonDialogState extends State<_DelayReasonDialog> {
       canPop: !_busy,
       child: AlertDialog(
         scrollable: true,
-        title: const Text('Why is this folder delayed?'),
+        title: Text(
+          widget.receiving
+              ? 'Why is this folder late?'
+              : 'Why is this folder delayed?',
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.beforeSend
+              widget.receiving
+                  ? '${widget.document['id']}\nThis folder is overdue. Tell us why before you receive it. Nothing is received until the reason is saved.'
+                  : widget.beforeSend
                   ? '${widget.document['id']}\nThis folder is overdue. Tell us why before you send it. Nothing is sent until the reason is saved.'
                   : '${widget.document['id']}\nThis records the reason only. It does not receive or send the folder.',
             ),

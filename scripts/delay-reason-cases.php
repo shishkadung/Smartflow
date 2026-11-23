@@ -40,7 +40,9 @@ function smartflow_test_delay_reasons(PDO $pdo, array $tokens): void
 
     $sentFromEng = ['office_id' => 1, 'status' => 'OUT', 'destination_office_id' => 2];
     check(smartflow_can_record_delay_reason(['role' => 'staff', 'office_id' => 1], $sentFromEng), 'the sending office explains a folder that was sent and not yet received');
-    check(!smartflow_can_record_delay_reason(['role' => 'staff', 'office_id' => 2], $sentFromEng), 'the office it was sent to cannot, because it has not received it');
+    check(smartflow_can_record_delay_reason(['role' => 'staff', 'office_id' => 2], $sentFromEng), 'the office it was sent to explains a late receipt');
+    check(!smartflow_can_record_delay_reason(['role' => 'staff', 'office_id' => 3], $sentFromEng), 'an unrelated office cannot explain a folder in transit');
+    check(!smartflow_can_record_delay_reason(['role' => 'staff', 'office_id' => 2], ['office_id' => 1, 'status' => 'IN', 'destination_office_id' => 2]), 'a folder still held by the sender is not for the destination office to explain');
 
     $movementsBefore = (int)$pdo->query('SELECT COUNT(*) FROM movements')->fetchColumn();
     [$http, $saved] = api('delay-reasons-save.php', $tokens['eng'], $body());
@@ -53,11 +55,11 @@ function smartflow_test_delay_reasons(PDO $pdo, array $tokens): void
     [$http, $second] = api('delay-reasons-save.php', $tokens['eng'], $body(['reason_code' => 'signatory_unavailable', 'note' => '']));
     check($http === 200 && count($second['delay_reasons']) === 2, 'a different reason is appended, not overwritten');
 
-    // In transit: only the sending office explains the wait; the office it was sent to has not received it, and others may not.
+    // In transit: the sending office explains the wait to send, the office it was sent to explains a late receipt, and others may not.
     $move->execute(['DOC-DR-000001', $eng, $bud, 'OUT', $userId, $now]);
     $outId = (int)$pdo->lastInsertId();
     [$http] = api('delay-reasons-save.php', $tokens['bud'], $body(['expected_movement_id' => $outId, 'reason_code' => 'not_received_on_time', 'note' => '']));
-    check($http === 403, 'the office it was sent to cannot explain a folder it has not received');
+    check($http === 200, 'the office it was sent to can say why it has not received the folder yet');
     [$http] = api('delay-reasons-save.php', $tokens['eng'], $body(['expected_movement_id' => $outId, 'reason_code' => 'not_received_on_time', 'note' => '']));
     check($http === 200, 'the sending office can say why a sent folder is not received yet');
     [$http] = api('delay-reasons-save.php', $tokens['acc'], $body(['expected_movement_id' => $outId]));
@@ -73,6 +75,28 @@ function smartflow_test_delay_reasons(PDO $pdo, array $tokens): void
     $pdo->exec("UPDATE documents SET filed_at='$now' WHERE id='DOC-DR-000001'");
     [$http] = api('delay-reasons-save.php', $tokens['bud'], $body(['expected_movement_id' => $outId]));
     check($http === 409, 'a filed folder is not delayed, so no reason is accepted');
+
+    // Receiving: an overdue folder is not received until the receiving office has said why it is late, and the
+    // sending office's own reason does not stand in for it.
+    $folder->execute(['DOC-DR-000002', $eng, $userId, $earlier]);
+    $pdo->exec("UPDATE documents SET type='Others: Delay receive fixture', due_at=DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE id='DOC-DR-000002'");
+    $move->execute(['DOC-DR-000002', $eng, null, 'IN', $userId, $earlier]);
+    $move->execute(['DOC-DR-000002', $eng, $bud, 'OUT', $userId, $earlier]);
+    $sentId = (int)$pdo->lastInsertId();
+    $receive = fn (array $extra = []) => array_merge(['document_id' => 'DOC-DR-000002', 'office_id' => $bud, 'status' => 'IN',
+        'movement_source' => 'system', 'expected_movement_id' => $sentId, 'receipt_confirmed' => true], $extra);
+    api('delay-reasons-save.php', $tokens['eng'], ['document_id' => 'DOC-DR-000002', 'expected_movement_id' => $sentId, 'reason_code' => 'not_received_on_time', 'note' => '']);
+    [$http, $refused] = api('movements-create.php', $tokens['bud'], $receive());
+    check($http === 409 && ($refused['scan_error'] ?? '') === 'delay_reason_required', 'an overdue folder is not received without the receiving office reason, even if the sender explained');
+    check((int)$pdo->query("SELECT COUNT(*) FROM movements WHERE document_id='DOC-DR-000002' AND status='IN' AND office_id=$bud")->fetchColumn() === 0, 'the refused receipt recorded nothing');
+    [$http, $shown] = api('documents-show.php?id=DOC-DR-000002', $tokens['bud']);
+    check($http === 200 && ($shown['document']['delay_reason_needed_before_receive'] ?? null) === true && ($shown['document']['can_record_delay_reason'] ?? null) === true, 'the receiving office is told a reason is needed before it receives');
+    [$http, $shown] = api('documents-show.php?id=DOC-DR-000002', $tokens['eng']);
+    check($http === 200 && ($shown['document']['delay_reason_needed_before_receive'] ?? null) === false, 'the sending office is not asked for a receiving reason');
+    [$http] = api('delay-reasons-save.php', $tokens['bud'], ['document_id' => 'DOC-DR-000002', 'expected_movement_id' => $sentId, 'reason_code' => 'signatory_unavailable', 'note' => '']);
+    check($http === 200, 'the receiving office records why the folder is late');
+    [$http] = api('movements-create.php', $tokens['bud'], $receive());
+    check($http === 200, 'the folder is received once the receiving office has said why');
 
     $pdo->exec("DELETE FROM delay_reasons WHERE document_id LIKE 'DOC-DR-%'");
     $pdo->exec("DELETE FROM movements WHERE document_id LIKE 'DOC-DR-%'");

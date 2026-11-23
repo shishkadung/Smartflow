@@ -68,8 +68,13 @@ export function needsDelayReasonBeforeSend(doc) {
   return !reasons.some(item => Number(item.movement_id) === Number(doc.last_movement_id))
 }
 
-/** Asks "why is it delayed?" first; the send carries on only after the reason is saved. */
-export function DelayReasonGate({ document: doc, open, onCancel, onSaved }) {
+/** An overdue folder needs this office's reason on record before it is received; the server says when (and refuses the receipt until it is). */
+export function needsDelayReasonBeforeReceive(doc) {
+  return Boolean(doc) && doc.delay_reason_needed_before_receive === true
+}
+
+/** Asks "why is it delayed?" first; the send or receipt carries on only after the reason is saved. */
+export function DelayReasonGate({ document: doc, open, onCancel, onSaved, receiving = false }) {
   const { smartflow } = useAuth()
   const id = useId()
   const [code, setCode] = useState('')
@@ -88,14 +93,16 @@ export function DelayReasonGate({ document: doc, open, onCancel, onSaved }) {
     try {
       await smartflow.recordDelayReason({ document_id: doc.id, expected_movement_id: doc.last_movement_id, reason_code: code, note: note.trim() })
       await onSaved()
-    } catch (e) { setError(e.message || 'Could not record the delay reason. The folder was not sent.') } finally { setBusy(false) }
+    } catch (e) { setError(e.message || `Could not record the delay reason. The folder was not ${receiving ? 'received' : 'sent'}.`) } finally { setBusy(false) }
   }
 
-  return <Modal open={open} title="Why is this folder delayed?" onClose={() => { if (!busy) onCancel() }} footer={<>
+  return <Modal open={open} title={receiving ? 'Why is this folder late?' : 'Why is this folder delayed?'} onClose={() => { if (!busy) onCancel() }} footer={<>
     <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>Cancel</button>
-    <button type="button" className="btn" disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : 'Save reason and send'}</button>
+    <button type="button" className="btn" disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : receiving ? 'Save reason and continue' : 'Save reason and send'}</button>
   </>}>
-    <p><strong>{doc?.id}</strong> · This folder is overdue. Tell us why before you send it. Nothing is sent until the reason is saved.</p>
+    {receiving
+      ? <p><strong>{doc?.id}</strong> · This folder is overdue. Tell us why before you receive it. Nothing is received until the reason is saved.</p>
+      : <p><strong>{doc?.id}</strong> · This folder is overdue. Tell us why before you send it. Nothing is sent until the reason is saved.</p>}
     {error ? <div className="error" role="alert">{error}</div> : null}
     <div className="field"><label htmlFor={`${id}-code`}>Main reason</label><select id={`${id}-code`} value={code} disabled={busy} onChange={event => setCode(event.target.value)}><option value="">Choose a reason</option>{options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
     <div className="field"><label htmlFor={`${id}-note`}>{needsNote ? 'Describe the reason' : 'Note (optional)'}</label><textarea id={`${id}-note`} rows={3} maxLength={500} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></div>

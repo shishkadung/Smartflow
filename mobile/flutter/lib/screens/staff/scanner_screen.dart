@@ -515,6 +515,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
       MarkOutDestination? destination;
       Map<String, dynamic>? contentsReceipt;
       if (status == 'IN') {
+        // An overdue folder is never received before its receiving office says why it is late.
+        if (needsDelayReasonBeforeReceive(doc)) {
+          final saved = await showDelayReasonBeforeReceive(context, doc);
+          if (!saved || !mounted || !current()) return;
+        }
         contentsReceipt = await showFolderReceiptDialog(context, doc);
         if (contentsReceipt?['confirmed'] != true || !mounted || !current()) {
           return;

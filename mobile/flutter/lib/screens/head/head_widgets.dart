@@ -72,14 +72,13 @@ class SfHeadPageOverviewCard extends StatelessWidget {
         body = '';
       case SfHeadScreen.scan:
         title = 'Scan';
-        body =
-            'Look up a folder. Office staff record receiving and sending.';
+        body = 'Look up a folder. Office staff record receiving and sending.';
       case SfHeadScreen.register:
         title = 'Register';
         body = registerSubtitleForOffice(user.officeCode);
       case SfHeadScreen.queue:
         title = 'Queue';
-        body = headQueueSubtitleForOffice(user.officeCode);
+        body = '';
       case SfHeadScreen.alerts:
         title = 'Alerts';
         body =
@@ -326,11 +325,6 @@ class SfHeadForwardedPreview extends StatelessWidget {
           link: 'View queue',
           onLinkTap: onViewAll,
         ),
-        const SizedBox(height: 6),
-        const Text(
-          'Sent from your office and not received at the next office yet.',
-          style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
-        ),
         const SizedBox(height: 8),
         ...items.take(3).map((m) {
           final id = m['document_id']?.toString() ?? '';
@@ -360,7 +354,9 @@ class SfHeadForwardedPreview extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            plainQueueMeta(m['meta']?.toString() ?? ''),
+                            plainQueueMeta(
+                              m['meta']?.toString() ?? '',
+                            ).replaceAll(' · not received yet', ''),
                             style: const TextStyle(
                               fontSize: 14,
                               color: SfColors.muted,
@@ -486,7 +482,7 @@ class SfHeadQueueRow extends StatelessWidget {
                 if (meta.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    meta,
+                    meta.replaceAll(' · not received yet', ''),
                     style: const TextStyle(
                       fontSize: 14,
                       color: SfColors.muted,

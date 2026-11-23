@@ -53,4 +53,23 @@ void main() {
       isTrue,
     );
   });
+
+  test(
+    'the server flag decides whether a reason is needed before receiving',
+    () {
+      expect(
+        needsDelayReasonBeforeReceive({
+          'delay_reason_needed_before_receive': true,
+        }),
+        isTrue,
+      );
+      expect(
+        needsDelayReasonBeforeReceive({
+          'delay_reason_needed_before_receive': false,
+        }),
+        isFalse,
+      );
+      expect(needsDelayReasonBeforeReceive({}), isFalse);
+    },
+  );
 }

@@ -252,6 +252,8 @@ json_response([
         // The same delay facts the Documents page reads, so Scan can ask for the reason before an overdue folder is sent.
         'delay_reasons' => $last ? smartflow_delay_reasons_for_document($pdo, (string)$doc['id']) : [],
         'delay_reason_options' => SMARTFLOW_DELAY_REASONS,
+        // True when this office is about to receive an overdue folder and has not yet said why it is late; the server refuses the receipt until it has.
+        'delay_reason_needed_before_receive' => $last ? smartflow_delay_reason_needed_before_receive($pdo, (string)$doc['id'], $user) : false,
         'can_record_delay_reason' => $last && !$trailComplete && empty($doc['filed_at']) && smartflow_can_record_delay_reason($user, [
             'office_id' => (int)$last['office_id'], 'status' => $last['status'], 'destination_office_id' => $last['destination_office_id'] !== null ? (int)$last['destination_office_id'] : null,
         ]),

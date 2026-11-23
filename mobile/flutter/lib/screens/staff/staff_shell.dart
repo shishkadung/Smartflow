@@ -1923,15 +1923,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
             const SizedBox(height: 14),
             ..._browsePickList(context),
           ] else if (_loading)
-            const SfLoadingCard()
-          else if (_error == null)
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: Text(
-                'Enter a tracking ID to see who registered, received and sent the folder.',
-                style: TextStyle(color: SfColors.muted),
-              ),
-            ),
+            const SfLoadingCard(),
         ],
       ),
     );
@@ -1991,77 +1983,50 @@ class _HistoryLookupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SfFormCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: controller,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          decoration: InputDecoration(
+            labelText: 'Tracking ID',
+            border: const OutlineInputBorder(),
+            isDense: true,
+            suffixIcon: IconButton(
+              tooltip: 'Paste',
+              icon: const Icon(Icons.content_paste_rounded),
+              onPressed: loading ? null : onPaste,
+            ),
+          ),
+          onSubmitted: loading ? null : (_) => onLookup(),
+        ),
+        const SizedBox(height: 10),
+        SfPrimaryButton(
+          label: loading ? 'Looking up…' : 'View folder history',
+          loading: loading,
+          onPressed: loading ? null : onLookup,
+        ),
+        if (recents.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: const Text(
+              'Recently viewed',
+              style: TextStyle(fontSize: 14),
+            ),
             children: [
-              const Expanded(
-                child: Text(
-                  'Tracking ID',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: SfColors.ink,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: loading ? null : onPaste,
-                icon: const Icon(Icons.content_paste_rounded, size: 16),
-                label: const Text('Paste'),
-                style: TextButton.styleFrom(
-                  foregroundColor: SfColors.blue,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 48),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              SfQuickOpenChips(
+                docs: recents,
+                enabled: !loading,
+                onOpen: onOpenRecent,
+                onClear: onClearRecents,
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: controller,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              hintText: 'Enter tracking ID',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-            onSubmitted: loading ? null : (_) => onLookup(),
-          ),
-          const SizedBox(height: 10),
-          SfPrimaryButton(
-            label: loading ? 'Looking up…' : 'View folder history',
-            loading: loading,
-            onPressed: loading ? null : onLookup,
-          ),
-          if (recents.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: const Text(
-                'Recently viewed',
-                style: TextStyle(fontSize: 14),
-              ),
-              children: [
-                SfQuickOpenChips(
-                  docs: recents,
-                  enabled: !loading,
-                  onOpen: onOpenRecent,
-                  onClear: onClearRecents,
-                ),
-              ],
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 }

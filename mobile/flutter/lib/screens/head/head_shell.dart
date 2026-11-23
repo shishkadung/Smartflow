@@ -688,10 +688,10 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
               child: const Text('Retry queue'),
             ),
           ],
-          if (_lastLoaded != null) ...[
+          if (_lastLoaded != null && _error != null) ...[
             const SizedBox(height: 8),
             Text(
-              '${_error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
+              'Last successful update ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
               style: const TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],
@@ -700,37 +700,38 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
             const LinearProgressIndicator(),
           ],
           const SizedBox(height: 12),
-          TextField(
-            controller: _searchCtrl,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            decoration: InputDecoration(
-              hintText: 'Search ID or title…',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
-              suffixIcon: _searchCtrl.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear_rounded, size: 18),
-                      onPressed: () => _searchCtrl.clear(),
-                    )
-                  : null,
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _sortChip('Needs attention first', _HeadQueueSort.attention),
-                const SizedBox(width: 8),
-                _sortChip('Longest wait', _HeadQueueSort.hoursDesc),
-                const SizedBox(width: 8),
-                _sortChip('Shortest wait', _HeadQueueSort.hoursAsc),
-                const SizedBox(width: 8),
-                _sortChip('Tracking ID', _HeadQueueSort.idAsc),
-              ],
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    hintText: 'Search ID or title…',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _searchCtrl.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            onPressed: () => _searchCtrl.clear(),
+                          )
+                        : null,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              PopupMenuButton<_HeadQueueSort>(
+                tooltip: 'Sort folders · ${_sortLabel(_sort)}',
+                icon: const Icon(Icons.sort),
+                initialValue: _sort,
+                onSelected: _chooseSort,
+                itemBuilder: (_) => [
+                  for (final value in _HeadQueueSort.values)
+                    PopupMenuItem(value: value, child: Text(_sortLabel(value))),
+                ],
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           Row(
@@ -777,20 +778,12 @@ class _HeadQueueScreenState extends State<HeadQueueScreen>
     );
   }
 
-  Widget _sortChip(String label, _HeadQueueSort value) {
-    final selected = _sort == value;
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => _chooseSort(value),
-      selectedColor: SfColors.navy.withValues(alpha: 0.1),
-      checkmarkColor: SfColors.navy,
-      labelStyle: TextStyle(
-        fontSize: 14,
-        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-      ),
-    );
-  }
+  String _sortLabel(_HeadQueueSort value) => switch (value) {
+    _HeadQueueSort.attention => 'Needs attention first',
+    _HeadQueueSort.hoursDesc => 'Longest wait',
+    _HeadQueueSort.hoursAsc => 'Shortest wait',
+    _HeadQueueSort.idAsc => 'Tracking ID',
+  };
 }
 
 // ─── Alerts ─────────────────────────────────────────────────────────────────

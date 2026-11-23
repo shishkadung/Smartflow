@@ -168,4 +168,29 @@ void main() {
     expect(api.sent, hasLength(1));
     expect(find.text('Why is this folder delayed?'), findsOneWidget);
   });
+
+  testWidgets(
+    'Before receiving, the dialog says the folder is late and nothing is received',
+    (tester) async {
+      final api = _Api();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => _Auth(api, 'staff'),
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showDelayReasonBeforeReceive(context, _doc()),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Why is this folder late?'), findsOneWidget);
+      expect(find.textContaining('before you receive it'), findsOneWidget);
+      expect(find.textContaining('Nothing is received'), findsOneWidget);
+    },
+  );
 }

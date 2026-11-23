@@ -73,6 +73,13 @@ function smartflow_test_named_others(PDO $pdo, array $tokens, array $actors): vo
                 [$savedHttp] = api('delay-reasons-save.php', $tokens[$who], ['document_id' => $id, 'expected_movement_id' => $latest, 'reason_code' => 'incomplete_documents', 'note' => '']);
                 check($savedHttp === 200, "$type holder records why it is delayed");
             }
+            if ($status === 'IN' && $latest !== (int)$detail['document']['last_movement_id']) {
+                // The folder is already past its deadline, so the receiving office has to say why it is late before it is received.
+                [$refused, $needReason] = api('movements-create.php', $tokens[$who], $body);
+                check($refused === 409 && ($needReason['scan_error'] ?? '') === 'delay_reason_required', "$type is not received while overdue without a reason");
+                [$savedHttp] = api('delay-reasons-save.php', $tokens[$who], ['document_id' => $id, 'expected_movement_id' => $latest, 'reason_code' => 'not_received_on_time', 'note' => '']);
+                check($savedHttp === 200, "$type receiving office records why it is late");
+            }
             [$http, $moved] = api('movements-create.php', $tokens[$who], $body);
             check($http === 200, "$type records the explicit $who $status handoff");
             $latest = (int)$moved['movement_id'];
