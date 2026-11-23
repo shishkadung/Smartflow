@@ -737,7 +737,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                 const SizedBox(height: 12),
               ],
             ],
-            SfFormCard(
+            _FlatSection(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -928,8 +928,8 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            SfFormCard(
+            const _SectionDivider(),
+            _FlatSection(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1078,8 +1078,8 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            SfFormCard(
+            const _SectionDivider(),
+            _FlatSection(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1753,4 +1753,25 @@ class _WaitingRequestsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A form section without its own box: sections are separated by a hairline, so the page is one calm column.
+class _FlatSection extends StatelessWidget {
+  const _FlatSection({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Material(color: Colors.transparent, child: child);
+}
+
+class _SectionDivider extends StatelessWidget {
+  const _SectionDivider();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 20),
+    child: Divider(height: 1, color: SfColors.border),
+  );
 }
