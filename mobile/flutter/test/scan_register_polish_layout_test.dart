@@ -166,7 +166,7 @@ void main() {
       );
       expect(
         find.text(
-          'For a folder at your office that has no label. It is also recorded as received.',
+          'For a folder at your office with no label. It is recorded as received. Has an ID? Use Scan. At another office? Create a request.',
         ),
         findsOneWidget,
       );
