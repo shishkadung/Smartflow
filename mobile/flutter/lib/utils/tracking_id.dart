@@ -52,7 +52,10 @@ clerkScanActions({
       canIn: false,
       canOut: false,
       statusLine: lastStatus != null && lastOfficeId != null
-          ? '$lastStatus at ${currentOfficeName ?? 'office #$lastOfficeId'}'
+          ? _plainStatusLine(
+              lastStatus,
+              currentOfficeName ?? 'office #$lastOfficeId',
+            )
           : 'Nothing recorded yet',
       blockReason:
           'View only. Office staff register folders and record receiving and sending.',
@@ -69,7 +72,7 @@ clerkScanActions({
   }
 
   final office = currentOfficeName ?? 'office #$lastOfficeId';
-  final statusLine = '$lastStatus at $office';
+  final statusLine = _plainStatusLine(lastStatus, office);
 
   if (lastStatus == 'IN' && lastOfficeId == myOfficeId) {
     return (
@@ -121,3 +124,7 @@ clerkScanActions({
     blockReason: null,
   );
 }
+
+/// Where the folder is, in plain words: "At Budget Office" or "Sent from Budget Office" (never the IN / OUT codes).
+String _plainStatusLine(String status, String office) =>
+    status == 'OUT' ? 'Sent from $office' : 'At $office';
