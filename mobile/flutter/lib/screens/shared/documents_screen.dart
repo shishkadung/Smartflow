@@ -433,20 +433,26 @@ class _DocumentsScreenState extends State<DocumentsScreen>
               ),
             ),
           if (_selected != null)
-            TextButton.icon(
-              onPressed: _busy
-                  ? null
-                  : () {
-                      if (widget.fromRequest && context.canPop()) {
-                        context.pop();
-                        return;
-                      }
-                      _selected = null;
-                      _load();
-                    },
-              icon: const Icon(Icons.arrow_back),
-              label: Text(
-                widget.fromRequest ? 'Back to request' : 'Back to documents',
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.only(right: 12),
+                ),
+                onPressed: _busy
+                    ? null
+                    : () {
+                        if (widget.fromRequest && context.canPop()) {
+                          context.pop();
+                          return;
+                        }
+                        _selected = null;
+                        _load();
+                      },
+                icon: const Icon(Icons.arrow_back),
+                label: Text(
+                  widget.fromRequest ? 'Back to request' : 'Back to documents',
+                ),
               ),
             ),
           if (_loading)
