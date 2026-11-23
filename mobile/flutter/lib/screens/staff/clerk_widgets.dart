@@ -1161,6 +1161,41 @@ class SfDashboardStatCell extends StatelessWidget {
 }
 
 /// Document IN at this office — tap row for history, quick Mark OUT.
+/// The one plain next step on a desk row: a blue bold line with an arrow, not a second full-width button.
+class _RowLink extends StatelessWidget {
+  const _RowLink({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: SfColors.blue,
+        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+        minimumSize: const Size(0, 44),
+        alignment: Alignment.centerLeft,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 6),
+          const Icon(Icons.arrow_forward_rounded, size: 18),
+        ],
+      ),
+    ),
+  );
+}
+
 class SfClerkActiveDocumentRow extends StatelessWidget {
   const SfClerkActiveDocumentRow({
     super.key,
@@ -1238,24 +1273,10 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: markingOut ? null : onMarkOut,
-              icon: markingOut
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.outbound_rounded, size: 18),
-              label: Text(markingOut ? 'Sending…' : 'Send this folder'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: SfColors.blue,
-                side: BorderSide(color: SfColors.blue.withValues(alpha: 0.35)),
-              ),
-            ),
+          const SizedBox(height: 6),
+          _RowLink(
+            label: markingOut ? 'Sending…' : 'Send this folder',
+            onPressed: markingOut ? null : onMarkOut,
           ),
         ],
       ),
@@ -1374,24 +1395,10 @@ class SfClerkIncomingDocRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: receiving ? null : onMarkIn,
-              icon: receiving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Icon(Icons.call_received_rounded, size: 18),
-              label: Text(receiving ? 'Receiving…' : 'Receive this folder'),
-              style: FilledButton.styleFrom(backgroundColor: SfColors.green),
-            ),
+          const SizedBox(height: 6),
+          _RowLink(
+            label: receiving ? 'Receiving…' : 'Receive this folder',
+            onPressed: receiving ? null : onMarkIn,
           ),
         ],
       ),

@@ -574,7 +574,7 @@ class _StaffNextCard extends StatelessWidget {
           Text(
             '$count',
             style: TextStyle(
-              fontSize: 56,
+              fontSize: 44,
               fontWeight: FontWeight.w800,
               height: 1.05,
               color: arriving ? const Color(0xFFB54708) : SfColors.ink,
