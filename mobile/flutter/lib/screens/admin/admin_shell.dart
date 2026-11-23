@@ -29,6 +29,8 @@ import '../../widgets/sf_widgets.dart';
 import '../../widgets/sf_pdf_chrome.dart';
 import '../../widgets/profile_snapshot_feedback.dart';
 import '../staff/clerk_widgets.dart';
+import 'department_performance.dart';
+import 'workflow_monitoring.dart';
 import 'admin_widgets.dart';
 
 // ─── Shell ───────────────────────────────────────────────────────────────────
@@ -1852,6 +1854,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   bool _exporting = false;
   String? _exportError;
   int _request = 0;
+  int _departmentRefresh = 0;
 
   @override
   void initState() {
@@ -2068,7 +2071,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   };
 
   /// Refresh report: reads the summary again.
-  Future<void> _refresh() => _load();
+  Future<void> _refresh() {
+    // An opened Departments row reads its own figures again with the report.
+    setState(() => _departmentRefresh++);
+    return _load();
+  }
 
   static const _sectionTitle = TextStyle(
     fontWeight: FontWeight.w700,
@@ -2418,7 +2425,63 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           ),
           const SizedBox(height: 14),
           _byOffice(offices),
+          const SizedBox(height: 14),
+          // The same two closed rows as the web page; each reads its figures only once it is opened.
+          _ReportFold(
+            title: 'How the work moves: refused scans, workload, waiting time',
+            child: WorkflowMonitoringSection(reloadKey: _departmentRefresh),
+          ),
+          const SizedBox(height: 10),
+          _ReportFold(
+            title: 'Offices month by month',
+            child: DepartmentPerformanceSection(reloadKey: _departmentRefresh),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// A closed row that builds its content on first opening, then keeps it, so a closed page makes no extra request.
+class _ReportFold extends StatefulWidget {
+  const _ReportFold({required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  State<_ReportFold> createState() => _ReportFoldState();
+}
+
+class _ReportFoldState extends State<_ReportFold> {
+  bool _opened = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: SfColors.border),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+          childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          onExpansionChanged: (open) {
+            if (open && !_opened) setState(() => _opened = true);
+          },
+          title: Text(
+            widget.title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: SfColors.navy,
+            ),
+          ),
+          children: [if (_opened) widget.child],
+        ),
       ),
     );
   }

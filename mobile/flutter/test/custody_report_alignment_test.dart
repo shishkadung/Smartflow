@@ -200,6 +200,24 @@ void main() {
   );
 
   testWidgets(
+    'workflow monitoring and offices month by month are two closed rows that read nothing until opened',
+    (tester) async {
+      await _mount(tester, _Api());
+      const first = 'How the work moves: refused scans, workload, waiting time';
+      await _show(tester, find.text(first));
+      expect(find.text(first), findsOneWidget);
+      expect(find.text('Offices month by month'), findsOneWidget);
+      expect(find.textContaining('Workflow monitoring'), findsNothing);
+      expect(find.textContaining('Department performance'), findsNothing);
+      await tester.tap(find.text(first));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Workflow monitoring'), findsWidgets);
+      expect(find.textContaining('Department performance'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'one folder is written in the singular and more than one in the plural',
     (tester) async {
       await _mount(tester, _Api()..singleFolder = true);
