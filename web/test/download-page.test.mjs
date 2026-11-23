@@ -19,11 +19,19 @@ test('version details are written with textContent only, never as HTML', () => {
 
 test('the download link can only point at an APK in /download/', () => {
   assert.match(page, /\^\\\/download\\\/\[A-Za-z0-9\._-\]\+\\\.apk\$/)
-  assert.match(page, /return typeof path === 'string' && .*\? path : '\/download\/SmartFlow\.apk'/)
+  assert.match(page, /return typeof path === 'string' && .*\? path : '\/download\/SmartFlow-\d+\.\d+\.\d+\.apk'/)
+})
+
+test('the fallback download names the version in pubspec, so a release cannot leave it pointing at an older file', () => {
+  const v = pubspec.match(/^version:\s*(\d+\.\d+\.\d+)\+/m)[1]
+  const named = [...page.matchAll(/\/download\/SmartFlow-([\d.]+)\.apk/g)].map((m) => m[1])
+  assert.ok(named.length >= 3, 'button, script fallback and no-script link')
+  assert.ok(named.every((n) => n === v), 'every fallback link is SmartFlow-' + v + '.apk')
+  assert.doesNotMatch(page, /\/download\/SmartFlow\.apk/)
 })
 
 test('the button works and an honest notice shows when the version file cannot be read', () => {
-  assert.match(page, /id="dl" href="\/download\/SmartFlow\.apk"/)
+  assert.match(page, /id="dl" href="\/download\/SmartFlow-[\d.]+\.apk"/)
   assert.match(page, /id="error" hidden/)
   assert.match(page, /could not be loaded/)
   assert.match(page, /cache: 'no-store'/)

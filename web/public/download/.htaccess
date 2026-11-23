@@ -7,10 +7,7 @@
     <FilesMatch "^(index\.html|version\.json)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
-    # A versioned APK never changes once published; the plain SmartFlow.apk always means the newest.
-    <FilesMatch "^SmartFlow\.apk$">
-        Header set Cache-Control "no-cache"
-    </FilesMatch>
+    # A numbered APK never changes once published, so it can be cached; a new release gets a new file name.
     <FilesMatch "^SmartFlow-[0-9.]+\.apk$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>

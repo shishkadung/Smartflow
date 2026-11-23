@@ -1,5 +1,5 @@
 # Prepares the files for the public download page from a built release APK. Nothing is uploaded and no running system is touched.
-# Output (default .runtime/download-release/): SmartFlow-<version>.apk, SmartFlow.apk (same file, "always the newest"), version.json.
+# Output (default .runtime/download-release/): SmartFlow-<version>.apk and version.json.
 # Put the page itself (web/public/download/index.html and .htaccess) on the host with the normal web build.
 # Usage: powershell -File scripts/make-download-release.ps1 [-Apk path] [-OutDir path]
 [CmdletBinding()]
@@ -47,7 +47,6 @@ $signer = $Matches[1]
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $versioned = Join-Path $OutDir "SmartFlow-$version.apk"
 Copy-Item -LiteralPath $Apk -Destination $versioned -Force
-Copy-Item -LiteralPath $Apk -Destination (Join-Path $OutDir 'SmartFlow.apk') -Force
 $sha = (Get-FileHash -LiteralPath $versioned -Algorithm SHA256).Hash.ToLower()
 
 $json = [ordered]@{
@@ -66,6 +65,6 @@ $json = [ordered]@{
 $out = Join-Path $OutDir 'version.json'
 [IO.File]::WriteAllText($out, ($json | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
 Write-Host "Prepared $version (build $build) in $OutDir"
-Write-Host "  SmartFlow-$version.apk and SmartFlow.apk: $([math]::Round((Get-Item $versioned).Length/1MB,1)) MB, SHA-256 $($sha.Substring(0,16))..."
+Write-Host "  SmartFlow-$version.apk: $([math]::Round((Get-Item $versioned).Length/1MB,1)) MB, SHA-256 $($sha.Substring(0,16))..."
 Write-Host "  version.json: minimum Android $min, signed by $($signer.Substring(0,16))..."
 Write-Host 'Nothing was uploaded.'

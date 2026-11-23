@@ -60,7 +60,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
   </header>
 
   <div class="card" id="get">
-    <a class="download" id="dl" href="/download/SmartFlow.apk">Download SmartFlow</a>
+    <a class="download" id="dl" href="/download/SmartFlow-1.1.0.apk">Download SmartFlow</a>
     <ul class="facts" id="facts"></ul>
     <p class="notice" id="error" hidden>The version details could not be loaded, so this page cannot say which version this is. The button still downloads the app.</p>
   </div>
@@ -97,7 +97,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
     </ul>
     <details>
       <summary>Check that the file is the real one</summary>
-      <p class="muted">Only needed if you want to be sure. On a Windows computer, run <code>certutil -hashfile SmartFlow.apk SHA256</code> in the folder where you saved the file. The result must match this number:</p>
+      <p class="muted">Only needed if you want to be sure. On a Windows computer, run <code>certutil -hashfile "file name" SHA256</code> in the folder where you saved the file, with the name of the downloaded file in place of file name. The result must match this number:</p>
       <p><code id="sha">-</code></p>
       <p class="muted">Signing certificate of the app (SHA-256):</p>
       <p><code id="signer">-</code></p>
@@ -118,7 +118,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
     return isNaN(d) ? iso : d.toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' });
   }
   function safeApk(path) {
-    return typeof path === 'string' && /^\/download\/[A-Za-z0-9._-]+\.apk$/.test(path) ? path : '/download/SmartFlow.apk';
+    return typeof path === 'string' && /^\/download\/[A-Za-z0-9._-]+\.apk$/.test(path) ? path : '/download/SmartFlow-1.1.0.apk';
   }
   fetch('/download/version.json', { cache: 'no-store' }).then(function (r) {
     if (!r.ok) throw new Error('status ' + r.status);
@@ -151,6 +151,6 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
   });
 })();
 </script>
-<noscript><main><p>Turn on JavaScript to see the version details, or <a href="/download/SmartFlow.apk">download the app</a> directly.</p></main></noscript>
+<noscript><main><p>Turn on JavaScript to see the version details, or <a href="/download/SmartFlow-1.1.0.apk">download the app</a> directly.</p></main></noscript>
 </body>
 </html>
