@@ -250,12 +250,6 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
                     arriving: arriving,
                     count: arriving ? _inTransit.length : _activeDocs.length,
                     stale: _loading || _error != null,
-                    singleReceiveId: _inTransit.length == 1
-                        ? _inTransit.first['document_id']?.toString()
-                        : null,
-                    singleSendId: _activeDocs.length == 1
-                        ? _activeDocs.first['document_id']?.toString()
-                        : null,
                   ),
           ),
           if (arriving) ...[
@@ -539,19 +533,11 @@ class _StaffNextCard extends StatelessWidget {
     required this.arriving,
     required this.count,
     required this.stale,
-    this.singleReceiveId,
-    this.singleSendId,
   });
 
   final bool arriving;
   final int count;
   final bool stale;
-  final String? singleReceiveId;
-  final String? singleSendId;
-
-  String _scan(String? id) => id == null || stale
-      ? '/staff/scan'
-      : '/staff/scan?id=${Uri.encodeQueryComponent(id)}';
 
   @override
   Widget build(BuildContext context) {
@@ -564,8 +550,6 @@ class _StaffNextCard extends StatelessWidget {
         : stale
         ? 'folders on your desk (may be out of date)'
         : 'Your desk is clear';
-    final receive = _scan(singleReceiveId);
-    final send = _scan(singleSendId);
     return SfFormCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -588,28 +572,6 @@ class _StaffNextCard extends StatelessWidget {
             words,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 14),
-          if (arriving) ...[
-            SfPrimaryButton(
-              onPressed: () => context.go(receive),
-              label: 'Receive a folder',
-            ),
-            const SizedBox(height: 10),
-            SfSecondaryOutlineButton(
-              onPressed: () => context.go(send),
-              label: 'Send a folder',
-            ),
-          ] else ...[
-            SfPrimaryButton(
-              onPressed: () => context.go(send),
-              label: 'Send a folder',
-            ),
-            const SizedBox(height: 10),
-            SfSecondaryOutlineButton(
-              onPressed: () => context.go(receive),
-              label: 'Receive a folder',
-            ),
-          ],
         ],
       ),
     );
