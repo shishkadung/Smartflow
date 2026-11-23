@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.1.2",
+    "build": 5,
+    "date": "2026-11-23",
+    "notes": [
+      "A notice that arrives while the app is open now shows as a banner at the bottom, with an Open button.",
+      "Alerts now has a Notifications list: requests waiting for your office, answers to your requests, and sign-ups waiting for the administrator.",
+      "Touching a phone notification opens the right page."
+    ]
+  },
+  {
     "version": "1.1.1",
     "build": 4,
     "date": "2026-11-23",

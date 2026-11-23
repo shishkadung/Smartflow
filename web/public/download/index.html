@@ -123,7 +123,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
       <h1>Know where every folder is. <em>Right now.</em></h1>
       <p class="lead">SmartFlow follows the physical folder from desk to desk, and pings your phone the moment one is on its way to your office.</p>
       <div>
-        <a class="download" id="dl" href="/download/SmartFlow-1.1.1.apk">
+        <a class="download" id="dl" href="/download/SmartFlow-1.1.2.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
           <span id="dlText">Download SmartFlow</span>
         </a>
@@ -203,7 +203,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
 
   <div class="cta">
     <div><strong>Ready to try it?</strong><span>Download the app and sign in with your SmartFlow account.</span></div>
-    <a class="download" id="dl2" href="/download/SmartFlow-1.1.1.apk"><span id="dlText2">Download SmartFlow</span></a>
+    <a class="download" id="dl2" href="/download/SmartFlow-1.1.2.apk"><span id="dlText2">Download SmartFlow</span></a>
   </div>
 
   <footer>
@@ -220,7 +220,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
     return isNaN(d) ? iso : d.toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' });
   }
   function safeApk(path) {
-    return typeof path === 'string' && /^\/download\/[A-Za-z0-9._-]+\.apk$/.test(path) ? path : '/download/SmartFlow-1.1.1.apk';
+    return typeof path === 'string' && /^\/download\/[A-Za-z0-9._-]+\.apk$/.test(path) ? path : '/download/SmartFlow-1.1.2.apk';
   }
   fetch('/download/version.json', { cache: 'no-store' }).then(function (r) {
     if (!r.ok) throw new Error('status ' + r.status);
@@ -253,6 +253,6 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
   });
 })();
 </script>
-<noscript><main><p>Turn on JavaScript to see the version details, or <a href="/download/SmartFlow-1.1.1.apk">download the app</a> directly.</p></main></noscript>
+<noscript><main><p>Turn on JavaScript to see the version details, or <a href="/download/SmartFlow-1.1.2.apk">download the app</a> directly.</p></main></noscript>
 </body>
 </html>
