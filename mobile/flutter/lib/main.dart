@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
 import 'router.dart';
+import 'services/app_update.dart';
 import 'services/push_service.dart';
 import 'theme/smartflow_theme.dart';
 import 'widgets/api_connection_banner.dart';
@@ -39,6 +42,9 @@ class _SmartflowAppState extends State<SmartflowApp>
     WidgetsBinding.instance.addObserver(this);
     _auth.bootstrap();
     _push; // starts listening for sign-in so this phone can get notifications
+    unawaited(
+      AppUpdate.checkOnce(),
+    ); // only a quiet notice in Menu if a newer version exists
   }
 
   /// A tapped notification opens the person's Documents, where the incoming folder waits.

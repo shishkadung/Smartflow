@@ -1,0 +1,22 @@
+[
+  {
+    "version": "1.1.0",
+    "build": 3,
+    "date": "2026-11-23",
+    "notes": [
+      "You now get a notification on your phone when a folder is sent to your office. Press Allow when the app asks.",
+      "Calmer, easier screens: Home, Documents, Requests, Register, Scan, History and Alerts, and the administrator pages.",
+      "Plain words everywhere: Sent and Received instead of codes, and Receive this folder or Send this folder on the buttons.",
+      "When a folder is late, the app asks why before it is received, so the reason is kept with the folder.",
+      "Menu tells you when a newer version of the app is ready to download."
+    ]
+  },
+  {
+    "version": "1.0.1",
+    "build": 2,
+    "date": "2026-11-07",
+    "notes": [
+      "The first version that connects to smartflowurbiztondo.com."
+    ]
+  }
+]

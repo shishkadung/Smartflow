@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../services/app_update.dart';
 import '../theme/smartflow_theme.dart';
 import 'sf_shell_chrome.dart';
 import 'movement_recovery_banner.dart';
@@ -424,6 +426,25 @@ Future<void> showSfMoreSheet(
   required List<SfMoreDestination> destinations,
   String subtitle = 'Secondary tools and account.',
 }) {
+  // A quiet first row when the download page announces a newer version; nothing is installed from here.
+  final update = AppUpdate.available.value;
+  final shown = <SfMoreDestination>[
+    if (update != null)
+      SfMoreDestination(
+        icon: Icons.system_update_alt,
+        title: 'A new version is available',
+        subtitle: 'Version ${update.version}. Open the download page.',
+        onTap: () async {
+          try {
+            await launchUrl(
+              update.pageUrl,
+              mode: LaunchMode.externalApplication,
+            );
+          } catch (_) {}
+        },
+      ),
+    ...destinations,
+  ];
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -484,7 +505,7 @@ Future<void> showSfMoreSheet(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                     child: Column(
                       children: [
-                        for (final destination in destinations)
+                        for (final destination in shown)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 4),
                             child: ListTile(

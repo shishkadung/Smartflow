@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>SmartFlow for Android</title>
+<meta name="description" content="Download the SmartFlow app for Android, see what is new in each version and how to update.">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root {
+  --bg: #f4f7fb; --paper: #ffffff; --ink: #0b1f3a; --muted: #526176; --line: #d3dbe4;
+  --blue: #1d4ed8; --blue-ink: #ffffff; --soft: #eef3fb; --green: #15803d; --warn: #7a4b00; --warn-bg: #fff7e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1626; --paper: #13233a; --ink: #eaf1fb; --muted: #aab8cc; --line: #2a3d58;
+    --blue: #7ea6ff; --blue-ink: #08142a; --soft: #182c48; --green: #6ee7a0; --warn: #ffd98a; --warn-bg: #2a2410;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 24px 16px 56px; }
+header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+header img { width: 56px; height: 56px; border-radius: 14px; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.25rem; margin: 0 0 10px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+section, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+.download { display: flex; align-items: center; justify-content: center; min-height: 60px; padding: 14px 20px; border-radius: 14px; background: var(--blue); color: var(--blue-ink); font-weight: 700; font-size: 1.15rem; text-decoration: none; text-align: center; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.download:hover { filter: brightness(1.08); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.95rem; }
+ol, ul { margin: 0 0 4px; padding-left: 1.4rem; }
+li { margin-bottom: 8px; }
+.notice { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 12px 14px; font-size: 0.95rem; margin-top: 12px; }
+details { border-top: 1px solid var(--line); padding: 12px 0 0; margin-top: 12px; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+code { font: 0.85rem/1.4 ui-monospace, Consolas, monospace; word-break: break-all; background: var(--soft); border-radius: 6px; padding: 2px 6px; }
+.release { margin-bottom: 16px; }
+.release h3 { font-size: 1.05rem; margin: 0 0 4px; }
+.release .muted { margin-bottom: 6px; }
+a { color: var(--blue); }
+footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/icon-192.png" alt="" width="56" height="56">
+    <div>
+      <h1>SmartFlow for Android</h1>
+      <div class="muted">Municipality of Urbiztondo · folder tracking</div>
+    </div>
+  </header>
+
+  <div class="card" id="get">
+    <a class="download" id="dl" href="/download/SmartFlow.apk">Download SmartFlow</a>
+    <ul class="facts" id="facts"></ul>
+    <p class="notice" id="error" hidden>The version details could not be loaded, so this page cannot say which version this is. The button still downloads the app.</p>
+  </div>
+
+  <section>
+    <h2>How to install</h2>
+    <ol>
+      <li>Press <strong>Download</strong> above. Your phone may say the file could harm your device. This is normal for an app that does not come from the Play Store. Press <strong>Download anyway</strong> or <strong>OK</strong>.</li>
+      <li>Open the file when it finishes. It is in your <strong>Downloads</strong> or in the notification bar.</li>
+      <li>If your phone asks, allow <strong>Install unknown apps</strong> for the app you used to open the file (for example Chrome or Files), then go back.</li>
+      <li>Press <strong>Install</strong>, then <strong>Open</strong>.</li>
+      <li>Sign in with your SmartFlow account.</li>
+      <li>When the app asks to send you notifications, press <strong>Allow</strong>. This is how you will know a folder is on its way to your office.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>How to update</h2>
+    <p>Download the new version from this page the same way and open it. Your phone will say <strong>Update</strong> instead of Install. Your account and folders are kept on the server, so nothing is lost. You may be asked to sign in again.</p>
+    <p>If an older version is installed, the app also tells you in <strong>Menu</strong> when a newer one is ready.</p>
+  </section>
+
+  <section>
+    <h2>What is new</h2>
+    <div id="notes"></div>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li>SmartFlow tracks the physical folder. The app does not replace the folder or approve payments.</li>
+      <li>You need internet or mobile data to use it.</li>
+      <li>Only install the app from this page. If you got it from somewhere else, delete it and download it here.</li>
+    </ul>
+    <details>
+      <summary>Check that the file is the real one</summary>
+      <p class="muted">Only needed if you want to be sure. On a Windows computer, run <code>certutil -hashfile SmartFlow.apk SHA256</code> in the folder where you saved the file. The result must match this number:</p>
+      <p><code id="sha">-</code></p>
+      <p class="muted">Signing certificate of the app (SHA-256):</p>
+      <p><code id="signer">-</code></p>
+    </details>
+  </section>
+
+  <footer>
+    <a href="/">Open SmartFlow on the web</a>
+  </footer>
+</main>
+
+<script>
+(function () {
+  function text(tag, value, cls) { var el = document.createElement(tag); el.textContent = value; if (cls) el.className = cls; return el; }
+  function size(bytes) { return typeof bytes === 'number' && bytes > 0 ? (bytes / 1048576).toFixed(0) + ' MB' : null; }
+  function day(iso) {
+    var d = new Date(iso + 'T00:00:00');
+    return isNaN(d) ? iso : d.toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function safeApk(path) {
+    return typeof path === 'string' && /^\/download\/[A-Za-z0-9._-]+\.apk$/.test(path) ? path : '/download/SmartFlow.apk';
+  }
+  fetch('/download/version.json', { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error('status ' + r.status);
+    return r.json();
+  }).then(function (v) {
+    if (!v || typeof v.version !== 'string') throw new Error('bad file');
+    var dl = document.getElementById('dl');
+    dl.href = safeApk(v.apk);
+    dl.textContent = 'Download SmartFlow ' + v.version;
+    var facts = document.getElementById('facts');
+    ['Version ' + v.version, v.released ? day(v.released) : null, size(v.sizeBytes), v.minAndroid ? 'Android ' + v.minAndroid + ' or newer' : null]
+      .filter(Boolean).forEach(function (f) { facts.appendChild(text('li', f)); });
+    if (v.sha256) document.getElementById('sha').textContent = v.sha256;
+    if (v.signerSha256) document.getElementById('signer').textContent = v.signerSha256;
+    var box = document.getElementById('notes');
+    var all = [{ version: v.version, date: v.released, notes: v.notes }].concat(Array.isArray(v.history) ? v.history : []);
+    all.forEach(function (r) {
+      if (!r || typeof r.version !== 'string') return;
+      var wrap = document.createElement('div'); wrap.className = 'release';
+      wrap.appendChild(text('h3', 'Version ' + r.version));
+      if (r.date) wrap.appendChild(text('div', day(r.date), 'muted'));
+      var list = document.createElement('ul');
+      (Array.isArray(r.notes) ? r.notes : []).forEach(function (n) { list.appendChild(text('li', String(n))); });
+      wrap.appendChild(list);
+      box.appendChild(wrap);
+    });
+  }).catch(function () {
+    document.getElementById('error').hidden = false;
+    document.getElementById('notes').appendChild(text('p', 'The list of changes could not be loaded. Try again later.', 'muted'));
+  });
+})();
+</script>
+<noscript><main><p>Turn on JavaScript to see the version details, or <a href="/download/SmartFlow.apk">download the app</a> directly.</p></main></noscript>
+</body>
+</html>
