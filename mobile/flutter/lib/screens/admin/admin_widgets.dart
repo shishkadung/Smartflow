@@ -297,30 +297,6 @@ class SfAdminOfficeHealthTile extends StatelessWidget {
   final int overdue;
   final VoidCallback? onTap;
 
-  Widget _officeFigure(String label, int count, Color live) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$count',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: count > 0 ? live : SfColors.muted,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            color: SfColors.muted,
-            height: 1.25,
-          ),
-        ),
-      ],
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -370,17 +346,28 @@ class SfAdminOfficeHealthTile extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _officeFigure('On desk', inOffice, SfColors.navy),
-                    _officeFigure('Overdue', overdue, SfColors.red),
-                    _officeFigure(
-                      'Handled this month',
-                      docsProcessed,
-                      SfColors.navy,
+                const SizedBox(height: 6),
+                Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: SfColors.muted,
+                      height: 1.4,
                     ),
-                  ],
+                    children: [
+                      TextSpan(text: '$inOffice on desk · '),
+                      TextSpan(
+                        text: '$overdue overdue',
+                        style: overdue > 0
+                            ? const TextStyle(
+                                color: SfColors.red,
+                                fontWeight: FontWeight.w700,
+                              )
+                            : null,
+                      ),
+                      TextSpan(text: ' · $docsProcessed handled this month'),
+                    ],
+                  ),
                 ),
               ],
             ),
