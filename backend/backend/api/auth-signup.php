@@ -145,6 +145,12 @@ if ($existing && $existing['status'] === 'rejected') {
     }
 
     $id = (int)$pdo->lastInsertId();
+    // Tell the administrators after the response. The message holds nothing the applicant typed.
+    require_once __DIR__ . '/push-helper.php';
+    smartflow_push_after_response(static function () use ($pdo): void {
+        [$t, $b, $d] = smartflow_push_for_signup();
+        smartflow_push_notify_admins($pdo, $t, $b, $d);
+    });
 }
 
 json_response([

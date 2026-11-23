@@ -143,4 +143,15 @@ $pdo->commit();
     smartflow_log('error','Request creation rolled back',['error'=>$e->getMessage()]);
     json_response(['success'=>false,'message'=>'Could not submit request; no ticket was saved'],500);
 }
+// Tell the office that has to answer, after the response; never the person who made the request.
+require_once __DIR__ . '/push-helper.php';
+$pushHandler = (int)($resolved['handler_office_id'] ?? 0);
+if ($pushHandler > 0) {
+    $pushCode = (string)($row['request_code'] ?? '');
+    $pushFrom = (string)($user['office_name'] ?? '');
+    smartflow_push_after_response(static function () use ($pdo, $pushHandler, $pushCode, $pushFrom, $userId): void {
+        [$t, $b, $d] = smartflow_push_for_new_request($pushCode, $pushFrom);
+        smartflow_push_notify_office($pdo, $pushHandler, $t, $b, $d, (int)$userId);
+    });
+}
 json_response($response, 201);

@@ -47,11 +47,17 @@ class _SmartflowAppState extends State<SmartflowApp>
     ); // only a quiet notice in Menu if a newer version exists
   }
 
-  /// A tapped notification opens the person's Documents, where the incoming folder waits.
+  /// A tapped notification opens the page that matches it: Documents, Requests or Users.
   void _openFromNotification(Map<String, String> data) {
     if (!_auth.isAuthenticated) return;
     final role = _auth.user?.role;
-    _router.go(role == 'head' ? '/head/documents' : '/staff/documents');
+    _router.go(
+      pushRouteFor(
+        data['type'],
+        role ?? 'staff',
+        accountingAdmin: _auth.user?.canManageAccountingOffice ?? false,
+      ),
+    );
   }
 
   @override

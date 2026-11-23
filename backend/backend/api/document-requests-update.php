@@ -180,6 +180,19 @@ smartflow_audit_action(
     $docId !== '' ? $docId : null
 );
 
+// Tell the person who made the request how it was answered, after the response; not when they acted on it themselves.
+if (in_array($action, ['approve', 'reject', 'fulfill', 'link'], true) && (int)$row['requested_by'] !== $userId) {
+    require_once __DIR__ . '/push-helper.php';
+    $pushRequester = (int)$row['requested_by'];
+    $pushOffice = $pdo->prepare('SELECT name FROM offices WHERE id = ?');
+    $pushOffice->execute([(int)($user['office_id'] ?? 0)]);
+    $pushOfficeName = (string)$pushOffice->fetchColumn();
+    smartflow_push_after_response(static function () use ($pdo, $pushRequester, $action, $requestLabel, $pushOfficeName): void {
+        [$t, $b, $d] = smartflow_push_for_request_update($action, $requestLabel, $pushOfficeName);
+        smartflow_push_notify_user($pdo, $pushRequester, $t, $b, $d);
+    });
+}
+
 json_response([
     'success' => true,
     'message' => 'Request ' . [

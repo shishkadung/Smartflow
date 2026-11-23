@@ -130,4 +130,52 @@ function smartflow_test_push(PDO $pdo, array $tokens): void
     $source = (string)file_get_contents(__DIR__ . '/../backend/backend/api/movements-create.php');
     check(str_contains($source, "if (\$status === 'OUT' && (int)\$destinationOfficeId > 0)") && str_contains($source, 'smartflow_push_after_response'), 'only a send notifies, and after the response is sent');
     check(strpos($source, 'smartflow_push_after_response') > strpos($source, '$pdo->commit()'), 'the notice is queued only after the movement is committed');
+
+    // The other notices: reminder, new request, answer to a request, sign-up waiting
+    $pdo->exec('DELETE FROM push_devices');
+    foreach ([[$budStaff, 'budstaff'], [$budHead, 'budhead'], [$engStaff, 'engstaff'], [$admin, 'admin']] as [$uid, $name]) {
+        if ($uid > 0) { $session($uid, 1); $pdo->prepare('INSERT INTO push_devices (user_id, token) VALUES (?,?)')->execute([$uid, $tok($name)]); }
+    }
+    $sentTo = [];
+    $GLOBALS['smartflow_push_transport'] = static function (string $token, string $title, string $body, array $data) use (&$sentTo): string { $sentTo[] = [$token, $title, $body, $data]; return 'ok'; };
+    smartflow_push_notify_user($pdo, $engStaff, 'T', 'B');
+    check(array_column($sentTo, 0) === [$tok('engstaff')], 'a message for one person reaches only that person\'s phones');
+    $sentTo = [];
+    smartflow_push_notify_admins($pdo, 'T', 'B');
+    check(array_column($sentTo, 0) === [$tok('admin')], 'a sign-up message reaches only administrators');
+    $sentTo = [];
+    smartflow_push_notify_office($pdo, $bud, 'T', 'B', [], $budStaff);
+    check(!in_array($tok('budstaff'), array_column($sentTo, 0), true) && ($budHead === 0 || in_array($tok('budhead'), array_column($sentTo, 0), true)), 'the person who made a request is not told about their own request, the rest of the office is');
+    $pdo->prepare('UPDATE auth_tokens SET is_revoked = 1 WHERE user_id = ?')->execute([$engStaff]);
+    $sentTo = [];
+    smartflow_push_notify_user($pdo, $engStaff, 'T', 'B');
+    check($sentTo === [], 'a signed-out person gets no answer notice');
+    $pdo->prepare('UPDATE auth_tokens SET is_revoked = 0 WHERE user_id = ?')->execute([$engStaff]);
+    unset($GLOBALS['smartflow_push_transport']);
+
+    [$t, $b, $d] = smartflow_push_for_reminder('DOC-2026-889001', 'Accounting Office', 'Please receive this today.');
+    check(str_contains($b, 'DOC-2026-889001') && str_contains($b, 'Accounting Office') && str_contains($b, 'Please receive this today.') && ($d['type'] ?? '') === 'folder_reminder', 'the reminder notice names the folder, the office and the note');
+    [, $b] = smartflow_push_for_reminder('DOC-2026-889001', '', str_repeat('x', 500));
+    check(strlen($b) < 250, 'a long reminder note is cut short in the notice');
+    [$t, $b, $d] = smartflow_push_for_new_request('REQ-2026-0007', 'Budget Office');
+    check(str_contains($b, 'REQ-2026-0007') && str_contains($b, 'Budget Office') && ($d['type'] ?? '') === 'request_new', 'the new request notice names the request and the asking office');
+    $words = [];
+    foreach (['approve', 'reject', 'fulfill', 'link'] as $action) { [$t, $b, $d] = smartflow_push_for_request_update($action, 'REQ-2026-0007', 'Accounting Office'); $words[$action] = $t; check(($d['type'] ?? '') === 'request_update', "the $action answer carries its type"); }
+    check(str_contains($words['approve'], 'accepted') && str_contains($words['reject'], 'declined') && str_contains($words['fulfill'], 'closed'), 'the answer says accepted, declined or closed in plain words');
+    [$t, $b, $d] = smartflow_push_for_signup();
+    check(($d['type'] ?? '') === 'signup_pending' && !preg_match('/@|username|password/i', $t . ' ' . $b), 'the sign-up notice holds nothing the applicant typed');
+    $plain = [smartflow_push_for_reminder('DOC-1', 'X', ''), smartflow_push_for_new_request('REQ-1', 'X'), smartflow_push_for_request_update('reject', 'REQ-1', 'X'), smartflow_push_for_signup()];
+    foreach ($plain as [$t, $b]) check(!preg_match('/\b(IN|OUT|handoff|scan|ticket)\b/i', $t . ' ' . $b), 'the notice uses plain words: ' . $t);
+
+    // Each event notifies after its response and only for a saved change
+    $api = static fn (string $file): string => (string)file_get_contents(__DIR__ . '/../backend/backend/api/' . $file);
+    $src = $api('folder-reminders-send.php');
+    check(str_contains($src, 'smartflow_push_for_reminder') && str_contains($src, 'if (!$duplicate) {'), 'a reminder notifies the reminded office');
+    check(strpos($src, 'smartflow_push_for_reminder') > strpos($src, '$pdo->commit()') && strpos($src, 'smartflow_push_for_reminder') < strrpos($src, 'json_response('), 'the reminder notice is queued after the reminder is saved');
+    $src = $api('document-requests-create.php');
+    check(strpos($src, 'smartflow_push_for_new_request') > strpos($src, '$pdo->commit()') && str_contains($src, '(int)$userId);'), 'a new request notifies its handler office after saving, never the person who asked');
+    $src = $api('document-requests-update.php');
+    check(strpos($src, 'smartflow_push_for_request_update') > strpos($src, '$pdo->commit()') && str_contains($src, "(int)\$row['requested_by'] !== \$userId"), 'an answer notifies the requester after saving, and not when they answered themselves');
+    $src = $api('auth-signup.php');
+    check(str_contains($src, 'smartflow_push_notify_admins') && strpos($src, 'smartflow_push_notify_admins') > strpos($src, 'lastInsertId'), 'a new sign-up notifies the administrators once it is saved');
 }

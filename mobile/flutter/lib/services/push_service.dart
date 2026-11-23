@@ -76,9 +76,9 @@ class FirebasePushPlatform implements PushPlatform {
           ?.createNotificationChannel(
             const AndroidNotificationChannel(
               channelId,
-              'Folders sent to your office',
+              'SmartFlow notices',
               description:
-                  'Tells you when a folder is on its way to your office.',
+                  'Tells you about folders, requests and sign-ups that need you.',
               importance: Importance.high,
             ),
           );
@@ -114,7 +114,7 @@ class FirebasePushPlatform implements PushPlatform {
       const NotificationDetails(
         android: AndroidNotificationDetails(
           channelId,
-          'Folders sent to your office',
+          'SmartFlow notices',
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -231,5 +231,25 @@ class PushCoordinator {
     if (auth.onBeforeLogout == _beforeLogout) auth.onBeforeLogout = null;
     _refreshSub?.cancel();
     _openedSub?.cancel();
+  }
+}
+
+/// The page a tapped notice opens for this role. Folder notices open Documents; request notices open
+/// Requests; a sign-up notice opens Users (administrators only).
+String pushRouteFor(String? type, String role, {bool accountingAdmin = false}) {
+  final isAdmin = role == 'admin';
+  final prefix = isAdmin ? '/admin' : (role == 'head' ? '/head' : '/staff');
+  switch (type) {
+    case 'request_new':
+    case 'request_update':
+      if (isAdmin)
+        return accountingAdmin
+            ? '/admin/accounting/requests'
+            : '/admin/requests';
+      return '$prefix/requests';
+    case 'signup_pending':
+      return isAdmin ? '/admin/users' : '$prefix/documents';
+    default:
+      return '$prefix/documents';
   }
 }

@@ -63,5 +63,17 @@ try {
 if (!$duplicate) {
     smartflow_write_audit_log($pdo, 'folder_reminder.sent', $documentId, $user['id'], $user['office_id'], $last['status'], 'success', 'Reminder sent', ['movement_id' => (int)$last['id'], 'to_office_id' => $target]);
 }
+// Tell the reminded office on their phones, after the response, and only for a reminder that was really saved.
+if (!$duplicate) {
+    require_once __DIR__ . '/push-helper.php';
+    $pushOffice = $pdo->prepare('SELECT name FROM offices WHERE id = ?');
+    $pushOffice->execute([(int)$user['office_id']]);
+    $pushFrom = (string)$pushOffice->fetchColumn();
+    $pushTarget = (int)$target;
+    smartflow_push_after_response(static function () use ($pdo, $documentId, $pushTarget, $pushFrom, $message): void {
+        [$t, $b, $d] = smartflow_push_for_reminder((string)$documentId, $pushFrom, (string)$message);
+        smartflow_push_notify_office($pdo, $pushTarget, $t, $b, $d);
+    });
+}
 json_response(['success' => true, 'message' => $duplicate ? 'A reminder for this folder was sent a short while ago.' : 'Reminder sent. No handoff was recorded.',
     'already_sent' => $duplicate, 'reminders' => smartflow_reminders_for_document($pdo, $documentId, (int)$last['id'])]);

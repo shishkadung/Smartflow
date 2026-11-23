@@ -58,18 +58,68 @@ function smartflow_push_tokens_for_office(PDO $pdo, int $officeId): array
     return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 }
 
+/** Tokens of one person's signed-in phones (for a message that is only for them, such as the answer to their request). */
+function smartflow_push_tokens_for_user(PDO $pdo, int $userId): array
+{
+    smartflow_ensure_push_devices($pdo);
+    $stmt = $pdo->prepare("SELECT d.token FROM push_devices d JOIN users u ON u.id = d.user_id
+        WHERE u.id = ? AND u.is_active = 1
+          AND EXISTS (SELECT 1 FROM auth_tokens t WHERE t.user_id = u.id AND t.is_revoked = 0 AND t.expires_at > NOW())
+        ORDER BY d.id");
+    $stmt->execute([$userId]);
+    return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/** Tokens of active administrators who still have a signed-in session (for sign-up requests waiting for a decision). */
+function smartflow_push_tokens_for_admins(PDO $pdo): array
+{
+    smartflow_ensure_push_devices($pdo);
+    $stmt = $pdo->query("SELECT d.token FROM push_devices d JOIN users u ON u.id = d.user_id
+        WHERE u.is_active = 1 AND u.role = 'admin'
+          AND EXISTS (SELECT 1 FROM auth_tokens t WHERE t.user_id = u.id AND t.is_revoked = 0 AND t.expires_at > NOW())
+        ORDER BY d.id");
+    return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
 /**
  * Tell one office about a folder. Returns counts for tests and logs. Never throws.
  * @return array{sent:int,failed:int,removed:int,disabled:bool}
  */
-function smartflow_push_notify_office(PDO $pdo, int $officeId, string $title, string $body, array $data = []): array
+function smartflow_push_notify_office(PDO $pdo, int $officeId, string $title, string $body, array $data = [], int $exceptUserId = 0): array
+{
+    $tokens = smartflow_push_tokens_for_office($pdo, $officeId);
+    if ($exceptUserId > 0) {
+        $own = array_flip(smartflow_push_tokens_for_user($pdo, $exceptUserId));
+        $tokens = array_values(array_filter($tokens, static fn (string $token): bool => !isset($own[$token])));
+    }
+    return smartflow_push_send($pdo, $tokens, $title, $body, $data);
+}
+
+/** The same message for one person's phones. */
+function smartflow_push_notify_user(PDO $pdo, int $userId, string $title, string $body, array $data = []): array
+{
+    return smartflow_push_send($pdo, smartflow_push_tokens_for_user($pdo, $userId), $title, $body, $data);
+}
+
+/** The same message for every signed-in administrator. */
+function smartflow_push_notify_admins(PDO $pdo, string $title, string $body, array $data = []): array
+{
+    return smartflow_push_send($pdo, smartflow_push_tokens_for_admins($pdo), $title, $body, $data);
+}
+
+/**
+ * Send one message to a list of phones. Returns counts for tests and logs. Never throws.
+ * @param list<string> $tokens
+ * @return array{sent:int,failed:int,removed:int,disabled:bool}
+ */
+function smartflow_push_send(PDO $pdo, array $tokens, string $title, string $body, array $data = []): array
 {
     $result = ['sent' => 0, 'failed' => 0, 'removed' => 0, 'disabled' => false];
     try {
         $transport = smartflow_push_transport();
         if ($transport === null) { $result['disabled'] = true; return $result; }
         $payload = array_map('strval', $data);
-        foreach (smartflow_push_tokens_for_office($pdo, $officeId) as $token) {
+        foreach ($tokens as $token) {
             $outcome = $transport($token, $title, $body, $payload);
             if ($outcome === 'ok') $result['sent']++;
             elseif ($outcome === 'invalid') {
@@ -160,6 +210,36 @@ function smartflow_push_for_folder_sent(PDO $pdo, string $documentId, int $toOff
         ($title !== '' ? $title . ' · ' : '') . $documentId . ' · from ' . ($fromOfficeName !== '' ? $fromOfficeName : $fromOfficeCode) . '. Open it and press Receive when it arrives.',
         ['type' => 'folder_incoming', 'document_id' => $documentId, 'office_id' => $toOfficeId],
     ];
+}
+
+/** A head or the administrator reminded this office about a folder. */
+function smartflow_push_for_reminder(string $documentId, string $fromOfficeName, string $message): array
+{
+    $text = 'Reminder from ' . ($fromOfficeName !== '' ? $fromOfficeName : 'another office') . ' about ' . $documentId . '.';
+    $message = trim($message);
+    if ($message !== '') $text .= ' ' . (function_exists('mb_substr') ? mb_substr($message, 0, 120) : substr($message, 0, 120));
+    return ['A reminder about a folder', $text, ['type' => 'folder_reminder', 'document_id' => $documentId]];
+}
+
+/** A new request is waiting for the office that has to answer it. */
+function smartflow_push_for_new_request(string $requestCode, string $requesterOfficeName): array
+{
+    return ['A new request for your office', ($requestCode !== '' ? $requestCode . ' · ' : '') . 'from ' . ($requesterOfficeName !== '' ? $requesterOfficeName : 'another office') . '. Open Requests to answer it.',
+        ['type' => 'request_new', 'request_code' => $requestCode]];
+}
+
+/** The answer to a request the person made. */
+function smartflow_push_for_request_update(string $action, string $requestCode, string $officeName): array
+{
+    $what = ['approve' => 'accepted', 'reject' => 'declined', 'fulfill' => 'closed', 'link' => 'linked to a folder'][$action] ?? 'updated';
+    return ['Your request was ' . $what, ($requestCode !== '' ? $requestCode . ' · ' : '') . ($officeName !== '' ? $officeName . ' ' : '') . 'updated your request. Open Requests to read the full note.',
+        ['type' => 'request_update', 'request_code' => $requestCode]];
+}
+
+/** A sign-up is waiting for an administrator. The message holds no name, username or email. */
+function smartflow_push_for_signup(): array
+{
+    return ['A sign-up request is waiting', 'Someone asked for access to SmartFlow. Open Users to approve or decline.', ['type' => 'signup_pending']];
 }
 
 /** Send after the response has gone out, so the person who pressed Send never waits for Firebase. */
