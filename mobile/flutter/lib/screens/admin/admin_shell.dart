@@ -1011,10 +1011,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         children: [
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
-          const SfPageTitle(
-            title: 'Users',
-            subtitle: 'Review sign-ups and manage municipal account access.',
-          ),
+          const SfPageTitle(title: 'Users'),
           if (_readError != null) ...[
             const SizedBox(height: 12),
             SfErrorBanner(
@@ -1032,19 +1029,16 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             SfErrorBanner(message: _error!),
           ],
           const SizedBox(height: 12),
-          SfFormCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: TextField(
-              controller: _searchCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Search accounts',
-                hintText: 'Name, username, email or office',
-                border: InputBorder.none,
-                prefixIcon: Icon(Icons.search_rounded, size: 20),
-                isDense: true,
-              ),
-              onChanged: (v) => setState(() => _search = v.trim()),
+          TextField(
+            controller: _searchCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Search accounts',
+              hintText: 'Name, username, email or office',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.search_rounded, size: 20),
+              isDense: true,
             ),
+            onChanged: (v) => setState(() => _search = v.trim()),
           ),
           if (_hasLoaded && _users.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -1210,15 +1204,14 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      narrowed
-                          ? 'Showing ${filteredUsers.length} of ${_users.length} accounts'
-                          : '${_users.length} ${_users.length == 1 ? 'account' : 'accounts'}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: SfColors.muted,
+                    if (narrowed)
+                      Text(
+                        'Showing ${filteredUsers.length} of ${_users.length} accounts',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: SfColors.muted,
+                        ),
                       ),
-                    ),
                     if (narrowed)
                       TextButton(
                         onPressed: _clearFilters,

@@ -147,7 +147,7 @@ void main() {
       await _mount(tester, _Api());
       expect(find.text('Office'), findsOneWidget);
       expect(find.text('Role'), findsOneWidget);
-      expect(find.text('4 accounts'), findsOneWidget);
+      expect(find.text('4 accounts'), findsNothing);
       expect(find.text('Directory · 4'), findsOneWidget);
       for (final user in ['ana_acc', 'ben_bud', 'carla_acc', 'sys_admin']) {
         expect(find.text(user), findsOneWidget, reason: user);
@@ -219,7 +219,7 @@ void main() {
       expect(find.text('Showing 1 of 4 accounts'), findsOneWidget);
       await tester.tap(find.text('Clear filters'));
       await tester.pumpAndSettle();
-      expect(find.text('4 accounts'), findsOneWidget);
+      expect(find.text('4 accounts'), findsNothing);
       expect(find.text('Clear filters'), findsNothing);
       expect(
         tester.widget<TextField>(find.byType(TextField).first).controller!.text,
