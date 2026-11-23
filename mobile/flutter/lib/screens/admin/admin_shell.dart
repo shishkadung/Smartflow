@@ -1459,17 +1459,15 @@ class _AdminOfficesScreenState extends State<AdminOfficesScreen> {
         children: [
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
-          const SfPageTitle(
-            title: 'Offices',
-            subtitle: 'Municipal offices and their saved alert time limits.',
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
-              label: Text(_loading ? 'Refreshing…' : 'Refresh offices'),
-            ),
+          Row(
+            children: [
+              const Expanded(child: SfPageTitle(title: 'Offices')),
+              IconButton(
+                tooltip: 'Refresh offices',
+                icon: const Icon(Icons.refresh_rounded),
+                onPressed: _loading ? null : _load,
+              ),
+            ],
           ),
           if (_error != null) ...[
             const SizedBox(height: 4),
@@ -1490,10 +1488,10 @@ class _AdminOfficesScreenState extends State<AdminOfficesScreen> {
               style: TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],
-          if (updated != null) ...[
+          if (updated != null && (_loading || _error != null)) ...[
             const SizedBox(height: 4),
             Text(
-              '${_loading || _error != null ? 'Last successful update' : 'Updated'} ${formatSmartflowTime(updated.toIso8601String())} · pull to refresh',
+              'Last successful update ${formatSmartflowTime(updated.toIso8601String())} · pull to refresh',
               style: const TextStyle(fontSize: 14, color: SfColors.muted),
             ),
           ],

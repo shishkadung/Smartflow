@@ -249,7 +249,7 @@ SfRoleTip sfRoleTip({
             'You see the status of all offices and the Custody reports. Clerks receive and send the folders. This account is not for that.',
         bullets: [
           'Use Home and Custody reports to see all offices. The QR monitor is in Menu, under Municipal monitoring.',
-          'Users, Offices, Alert time limits and System are in Menu, under Administration.',
+          'Users, Offices and System are in Menu, under Administration. The Alert time limits are inside Offices.',
           'For Accounting folders, the Accounting clerk account does the receiving and sending.',
         ],
       );

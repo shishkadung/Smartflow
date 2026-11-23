@@ -292,7 +292,7 @@ void main() {
       expect(
         text,
         contains(
-          'Users, Offices, Alert time limits and System are in Menu, under Administration',
+          'Users, Offices and System are in Menu, under Administration. The Alert time limits are inside Offices',
         ),
       );
 
@@ -313,13 +313,18 @@ void main() {
       await _openMenu(tester);
       await tester.tap(_inSheet('Administration'));
       await tester.pumpAndSettle();
-      for (final name in ['Users', 'Offices', 'Alert time limits', 'System']) {
+      for (final name in ['Users', 'Offices', 'System']) {
         expect(
           _inSheet(name),
           findsOneWidget,
           reason: '$name is administration',
         );
       }
+      expect(
+        _inSheet('Alert time limits'),
+        findsNothing,
+        reason: 'Alert time limits are opened from Offices, as on the web',
+      );
       expect(_inSheet('QR monitor'), findsNothing);
     });
 

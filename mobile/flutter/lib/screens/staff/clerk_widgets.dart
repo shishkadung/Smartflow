@@ -243,11 +243,6 @@ Future<void> showSfRoleMoreSheet(
                 route: '/admin/offices',
               ),
               const SfMoreDestination(
-                icon: Icons.tune_rounded,
-                title: 'Alert time limits',
-                route: '/admin/thresholds',
-              ),
-              const SfMoreDestination(
                 icon: SfIcons.adminSystem,
                 title: 'System',
                 route: '/admin/system',
@@ -337,9 +332,9 @@ String sfPageBackFallback(String path, String? role) {
 
   if (path.startsWith('/admin')) {
     if (path.startsWith('/admin/accounting/')) return '/admin/accounting';
-    if (path == '/admin/thresholds' ||
-        path == '/admin/system' ||
-        path == '/admin/qr-monitor') {
+    // Alert time limits are opened from Offices, as on the web.
+    if (path == '/admin/thresholds') return '/admin/offices';
+    if (path == '/admin/system' || path == '/admin/qr-monitor') {
       return home;
     }
     if (path == '/admin/profile') return home;

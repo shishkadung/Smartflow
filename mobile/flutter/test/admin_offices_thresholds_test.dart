@@ -242,11 +242,11 @@ void main() {
       final api = _Api();
       await _mount(tester, api);
       expect(api.reads, 1);
-      expect(find.textContaining('Updated Just now'), findsOneWidget);
-      await tester.tap(find.text('Refresh offices'));
+      expect(find.textContaining('Updated Just now'), findsNothing);
+      await tester.tap(find.byTooltip('Refresh offices'));
       await tester.pumpAndSettle();
       expect(api.reads, 2);
-      expect(find.textContaining('Updated Just now'), findsOneWidget);
+      expect(find.textContaining('Updated Just now'), findsNothing);
       expect(find.text('Engineering Office'), findsOneWidget);
     },
   );
@@ -273,7 +273,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Office refresh failed.'), findsNothing);
       expect(find.textContaining('Last successful update'), findsNothing);
-      expect(find.textContaining('Updated Just now'), findsOneWidget);
+      expect(find.textContaining('Updated Just now'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

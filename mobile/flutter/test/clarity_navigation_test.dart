@@ -556,7 +556,8 @@ void main() {
       await tester.tap(find.text('Administration'));
       await tester.pumpAndSettle();
       expect(find.text('Users'), findsOneWidget);
-      expect(find.text('Alert time limits'), findsOneWidget);
+      expect(find.text('Offices'), findsOneWidget);
+      expect(find.text('Alert time limits'), findsNothing);
       await _capture(tester, 'administration');
       expect(tester.takeException(), isNull);
     },
