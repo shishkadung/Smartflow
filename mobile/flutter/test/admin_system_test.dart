@@ -413,8 +413,8 @@ void main() {
         expect(find.text('SCANS TODAY'), findsNothing);
         expect(find.text('Password reset email'), findsOneWidget);
         expect(find.text('Ready'), findsOneWidget);
-        expect(find.text('Refresh status'), findsOneWidget);
-        expect(find.textContaining('Updated Just now'), findsOneWidget);
+        expect(find.byTooltip('Refresh status'), findsOneWidget);
+        expect(find.textContaining('Updated Just now'), findsNothing);
         expect(find.text('Unverified'), findsNothing);
         expect(tester.takeException(), isNull);
       },
@@ -510,13 +510,13 @@ void main() {
         expect(find.textContaining('Last successful check'), findsOneWidget);
         expect(find.text('Status unavailable'), findsNothing);
         api.failStatus = false;
-        await tester.tap(find.text('Refresh status'));
+        await tester.tap(find.byTooltip('Refresh status'));
         await tester.pumpAndSettle();
         expect(find.textContaining('Status refresh failed.'), findsNothing);
         expect(find.text('online'), findsOneWidget);
         expect(find.text('Ready'), findsOneWidget);
         expect(find.text('Unverified'), findsNothing);
-        expect(find.textContaining('Updated Just now'), findsOneWidget);
+        expect(find.textContaining('Updated Just now'), findsNothing);
       },
     );
 
@@ -530,7 +530,15 @@ void main() {
             .widget<RefreshIndicator>(find.byType(RefreshIndicator))
             .onRefresh();
         await tester.pump();
-        expect(find.text('Refreshing…'), findsOneWidget);
+        expect(
+          tester
+              .widget<IconButton>(
+                find.widgetWithIcon(IconButton, Icons.refresh_rounded),
+              )
+              .onPressed,
+          isNull,
+          reason: 'Refresh is off while a check runs',
+        );
         expect(find.textContaining('Checking current health.'), findsOneWidget);
         expect(find.text('Unverified'), findsNWidgets(2));
         expect(find.text('online'), findsNothing);
@@ -560,7 +568,7 @@ void main() {
         expect(find.text('Password reset email'), findsNothing);
         expect(find.text('Status unavailable'), findsNothing);
         api.failStatus = false;
-        await tester.tap(find.text('Refresh status'));
+        await tester.tap(find.byTooltip('Refresh status'));
         await tester.pumpAndSettle();
         expect(find.text('online'), findsOneWidget);
         expect(find.text('Password reset email'), findsOneWidget);

@@ -1658,17 +1658,15 @@ class _AdminSystemScreenState extends State<AdminSystemScreen> {
         children: [
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
-          const SfAdminPageOverviewCard(
-            screen: SfAdminScreen.system,
-            compact: true,
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
-              label: Text(_loading ? 'Refreshing…' : 'Refresh status'),
-            ),
+          Row(
+            children: [
+              const Expanded(child: SfPageTitle(title: 'System')),
+              IconButton(
+                tooltip: 'Refresh status',
+                icon: const Icon(Icons.refresh_rounded),
+                onPressed: _loading ? null : _load,
+              ),
+            ],
           ),
           if (_error != null) ...[
             const SizedBox(height: 4),
@@ -1805,9 +1803,9 @@ class _AdminSystemScreenState extends State<AdminSystemScreen> {
               stale: stale,
             ),
             const SizedBox(height: 8),
-            if (_lastLoaded != null)
+            if (_lastLoaded != null && stale)
               Text(
-                '${stale ? 'Last successful check' : 'Updated'} ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
+                'Last successful check ${formatSmartflowTime(_lastLoaded!.toIso8601String())} · pull to refresh',
                 style: const TextStyle(
                   fontSize: 14,
                   color: SfColors.muted,
