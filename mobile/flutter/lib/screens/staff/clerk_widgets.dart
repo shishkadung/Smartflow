@@ -1973,6 +1973,7 @@ class SfProfileAccountCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             SfStatStrip(
+              flat: true,
               children: [
                 SfDashboardStatCell(
                   label: stat1Label ?? 'Received',

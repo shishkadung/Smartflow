@@ -1078,16 +1078,19 @@ class SfNavigationRow extends StatelessWidget {
 /// Equal-width metric cells share one quiet surface and separators.
 /// Each child supplies its own [Expanded] to keep all role strips aligned.
 class SfStatStrip extends StatelessWidget {
-  const SfStatStrip({super.key, required this.children});
+  const SfStatStrip({super.key, required this.children, this.flat = false});
 
   final List<Widget> children;
 
+  /// No fill or outline, for a strip that already sits inside a card.
+  final bool flat;
+
   @override
   Widget build(BuildContext context) => Material(
-    color: SfColors.bg2,
+    color: flat ? Colors.transparent : SfColors.bg2,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: SfColors.border),
+      side: flat ? BorderSide.none : const BorderSide(color: SfColors.border),
     ),
     clipBehavior: Clip.antiAlias,
     child: IntrinsicHeight(
