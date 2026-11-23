@@ -108,6 +108,13 @@ function smartflow_test_push(PDO $pdo, array $tokens): void
     check($r['disabled'] === true && $r['sent'] === 0, 'without a Firebase key the notice is skipped');
     $_ENV['FCM_SERVICE_ACCOUNT_FILE'] = __DIR__ . '/does-not-exist.json';
     check(smartflow_push_transport() === null, 'a missing key file also means push is off');
+    $keyCopy = __DIR__ . '/../backend/backend/api/push-test-key.json';
+    file_put_contents($keyCopy, '{}');
+    $_ENV['FCM_SERVICE_ACCOUNT_FILE'] = 'push-test-key.json';
+    check(smartflow_push_transport() !== null, 'a key path without a drive or leading slash is read from the api folder');
+    $_ENV['FCM_SERVICE_ACCOUNT_FILE'] = '../api/push-test-key.json';
+    check(smartflow_push_transport() !== null, 'a relative path with .. is read from the api folder');
+    unlink($keyCopy);
     if ($saved !== null) $_ENV['FCM_SERVICE_ACCOUNT_FILE'] = $saved; else unset($_ENV['FCM_SERVICE_ACCOUNT_FILE']);
 
     // The words people read

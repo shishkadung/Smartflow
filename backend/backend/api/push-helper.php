@@ -89,6 +89,8 @@ function smartflow_push_transport(): ?callable
 {
     if (isset($GLOBALS['smartflow_push_transport']) && is_callable($GLOBALS['smartflow_push_transport'])) return $GLOBALS['smartflow_push_transport'];
     $file = trim((string)($_ENV['FCM_SERVICE_ACCOUNT_FILE'] ?? ''));
+    // A path that is not absolute is read from this api folder, so a host can keep the key one or two folders above public_html.
+    if ($file !== '' && !preg_match('#^(/|[A-Za-z]:[\\\\/])#', $file)) $file = __DIR__ . '/' . $file;
     if ($file === '' || !is_readable($file) || !function_exists('curl_init') || !function_exists('openssl_sign')) return null;
     return static fn (string $token, string $title, string $body, array $data): string => smartflow_fcm_send($file, $token, $title, $body, $data);
 }
