@@ -1731,8 +1731,8 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
           child: Row(
             children: [
               SfStatusPill(
-                label: st == 'OUT' ? 'SENT' : 'RECEIVED',
-                tone: st == 'IN' ? SfPillTone.success : SfPillTone.danger,
+                label: st == 'OUT' ? 'Sent' : 'Received',
+                tone: st == 'IN' ? SfPillTone.success : SfPillTone.neutral,
               ),
               const SizedBox(width: 10),
               Expanded(
