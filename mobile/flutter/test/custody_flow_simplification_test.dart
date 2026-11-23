@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'request_filter_helper.dart';
 import 'package:smartflow/models/user.dart';
 import 'package:smartflow/providers/auth_provider.dart';
 import 'package:smartflow/screens/shared/document_requests_screen.dart';
@@ -228,8 +229,7 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('My requests'));
       await _settle(tester);
-      await tester.ensureVisible(find.text('Overdue (51)'));
-      await tester.tap(find.text('Overdue (51)'));
+      await chooseRequestFilter(tester, 'Overdue (51)');
       await _settle(tester);
       await tester.enterText(_field('Search requests'), 'road');
       await tester.testTextInput.receiveAction(TextInputAction.search);

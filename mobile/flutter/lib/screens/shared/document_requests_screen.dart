@@ -765,12 +765,18 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SfAuthenticatedPageHeader(
-                          fallbackRoute: widget.homeRoute,
-                          hideBackOnRoleHome: false,
+                        Row(
+                          children: [
+                            SfPageBackButton(
+                              fallbackRoute: widget.homeRoute,
+                              hideOnRoleHome: false,
+                              iconOnly: true,
+                            ),
+                            const Expanded(
+                              child: SfPageTitle(title: 'Requests'),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 6),
-                        const SfPageTitle(title: 'Requests'),
                       ],
                     ),
                   ),
@@ -948,7 +954,7 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
                   ),
                   if (!_loading && _error == null) ...[
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
                       child: _InboxFilterChips(
                         active: _inboxActiveCount,
                         past: _inboxPastCount,
@@ -1791,41 +1797,38 @@ class _InboxFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _chip('Active', _InboxFilter.active, active),
-          _chip('Overdue', _InboxFilter.overdue, overdue),
-          _chip('Past', _InboxFilter.past, past),
-          _chip('All', _InboxFilter.all, total),
-        ],
+    String label(String name, int count) =>
+        '$name${count > 0 ? ' ($count)' : ''}';
+    return DropdownButtonFormField<_InboxFilter>(
+      initialValue: selected,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'Show',
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
-    );
-  }
-
-  Widget _chip(String label, _InboxFilter value, int count) {
-    final isSelected = selected == value;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        label: Text('$label${count > 0 ? ' ($count)' : ''}'),
-        selected: isSelected,
-        onSelected: (_) => onSelected(value),
-        showCheckmark: false,
-        backgroundColor: Colors.transparent,
-        selectedColor: SfColors.blue.withValues(alpha: 0.08),
-        side: BorderSide(
-          color: isSelected
-              ? SfColors.blue.withValues(alpha: 0.22)
-              : const Color(0xFFDCE3EC),
+      style: const TextStyle(fontSize: 16, color: SfColors.ink),
+      items: [
+        DropdownMenuItem(
+          value: _InboxFilter.active,
+          child: Text(label('Active', active)),
         ),
-        labelStyle: TextStyle(
-          fontSize: 14,
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-          color: isSelected ? SfColors.blue : SfColors.muted,
+        DropdownMenuItem(
+          value: _InboxFilter.overdue,
+          child: Text(label('Overdue', overdue)),
         ),
-      ),
+        DropdownMenuItem(
+          value: _InboxFilter.past,
+          child: Text(label('Past', past)),
+        ),
+        DropdownMenuItem(
+          value: _InboxFilter.all,
+          child: Text(label('All', total)),
+        ),
+      ],
+      onChanged: (value) {
+        if (value != null) onSelected(value);
+      },
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'request_filter_helper.dart';
 import 'package:smartflow/models/user.dart';
 import 'package:smartflow/providers/auth_provider.dart';
 import 'package:smartflow/screens/shared/document_requests_screen.dart';
@@ -194,10 +195,14 @@ void main() {
         const DocumentRequestsScreen(homeRoute: '/staff'),
         api,
       );
-      expect(find.text('All (5)'), findsOneWidget);
       expect(find.text('Active (4)'), findsOneWidget);
       expect(api.requestReads.first['status'], 'active');
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      expect(find.text('All (5)'), findsOneWidget);
       expect(find.text('Overdue (2)'), findsOneWidget);
+      await tester.tap(find.text('Active (4)').last);
+      await tester.pumpAndSettle();
       expect(find.text('Page 1 of 5'), findsOneWidget);
       await tester.ensureVisible(find.text('Next'));
       await tester.tap(find.text('Next'));
@@ -209,10 +214,7 @@ void main() {
       expect(find.text('Page 2 of 5'), findsOneWidget);
       await tester.drag(find.byType(NestedScrollView), const Offset(0, 800));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Past (1)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Past (1)'));
-      await tester.pumpAndSettle();
+      await chooseRequestFilter(tester, 'Past (1)');
       expect(
         api.requestReads.lastWhere((r) => r['view'] == 'inbox')['status'],
         'past',
@@ -221,10 +223,7 @@ void main() {
         api.requestReads.lastWhere((r) => r['view'] == 'inbox')['page'],
         1,
       );
-      await tester.ensureVisible(find.text('Overdue (2)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Overdue (2)'));
-      await tester.pumpAndSettle();
+      await chooseRequestFilter(tester, 'Overdue (2)');
       expect(
         api.requestReads.lastWhere((r) => r['view'] == 'inbox')['overdue'],
         true,

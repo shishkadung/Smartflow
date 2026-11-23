@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'request_filter_helper.dart';
 import 'package:smartflow/models/user.dart';
 import 'package:smartflow/providers/auth_provider.dart';
 import 'package:smartflow/screens/shared/document_requests_screen.dart';
@@ -399,8 +400,7 @@ void main() {
         auth,
       );
       expect(find.text('Real provider active ticket'), findsOneWidget);
-      await tester.tap(find.text('Past (1)'));
-      await tester.pumpAndSettle();
+      await chooseRequestFilter(tester, 'Past (1)');
       expect(find.text('Real provider past ticket'), findsOneWidget);
       await tester.tap(find.text('New request'));
       await tester.pumpAndSettle();
@@ -424,12 +424,7 @@ void main() {
       expect(await auth.api.pendingCreation('request'), isNull);
       Navigator.of(tester.element(find.byType(RequestDetailsSheet))).pop();
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Past (1)'))
-            .selected,
-        isTrue,
-      );
+      expect(find.text('Past (1)'), findsOneWidget);
       auth.dispose();
       await finish(tester);
     },
@@ -583,8 +578,7 @@ void main() {
         const DocumentRequestsScreen(homeRoute: '/staff'),
         api,
       );
-      await tester.tap(find.text('Past (1)'));
-      await tester.pumpAndSettle();
+      await chooseRequestFilter(tester, 'Past (1)');
       await tester.tap(find.text('New request'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('From office'));
@@ -607,12 +601,7 @@ void main() {
       expect(api.reads.last['id'], 102);
       Navigator.of(tester.element(find.byType(RequestDetailsSheet))).pop();
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Past (1)'))
-            .selected,
-        isTrue,
-      );
+      expect(find.text('Past (1)'), findsOneWidget);
       expect(find.text('Previously closed audit ticket'), findsOneWidget);
       await finish(tester);
     },

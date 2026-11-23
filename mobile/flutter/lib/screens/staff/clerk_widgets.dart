@@ -369,10 +369,14 @@ class SfPageBackButton extends StatelessWidget {
     this.fallbackRoute,
     this.label,
     this.hideOnRoleHome = true,
+    this.iconOnly = false,
   });
 
   final String? fallbackRoute;
   final String? label;
+
+  /// A bare arrow (with a "Back" tooltip) that sits beside a page title instead of on a row of its own.
+  final bool iconOnly;
 
   /// When true, hides back on primary bottom-nav tabs if nothing to pop.
   final bool hideOnRoleHome;
@@ -394,6 +398,23 @@ class SfPageBackButton extends StatelessWidget {
     }
 
     final canGoBack = canPop || path != fallback;
+
+    void goBack() {
+      if (canPop) {
+        context.pop();
+      } else {
+        context.go(fallback);
+      }
+    }
+
+    if (iconOnly) {
+      return IconButton(
+        tooltip: label ?? 'Back',
+        onPressed: canGoBack ? goBack : null,
+        icon: const Icon(Icons.arrow_back),
+        color: SfColors.muted,
+      );
+    }
 
     return Align(
       alignment: Alignment.centerLeft,
