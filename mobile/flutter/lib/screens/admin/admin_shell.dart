@@ -2584,10 +2584,7 @@ class _AdminThresholdsScreenState extends State<AdminThresholdsScreen> {
         children: [
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
-          const SfPageTitle(
-            title: 'Alert time limits',
-            subtitle: 'Set processing and receipt limits for each office.',
-          ),
+          const SfPageTitle(title: 'Alert time limits'),
           const SizedBox(height: 12),
           const Text(
             'These are elapsed calendar hours, including nights and weekends. 48 hours = 2 days. A folder’s own deadline takes priority.',
@@ -2643,15 +2640,6 @@ class _AdminThresholdsScreenState extends State<AdminThresholdsScreen> {
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: SfColors.navy,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Choose a rule to review or edit both time limits below.',
-              style: TextStyle(
-                fontSize: 14,
-                color: SfColors.muted,
-                height: 1.4,
               ),
             ),
             const SizedBox(height: 8),
