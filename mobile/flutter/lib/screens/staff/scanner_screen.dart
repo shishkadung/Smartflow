@@ -646,85 +646,53 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Widget _buildManualLookup({required bool primary}) {
-    return SfFormCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              const Text(
-                'Tracking ID',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: SfColors.ink,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _loading ? null : _pasteFromClipboard,
-                icon: const Icon(Icons.content_paste_rounded, size: 16),
-                label: const Text('Paste'),
-                style: TextButton.styleFrom(
-                  foregroundColor: SfColors.blue,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(48, 48),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (primary && _cameraUnavailable) ...[
-            const SizedBox(height: 4),
-            const Text(
-              'Camera is not available on this device. Type the ID from the folder label.',
-              style: TextStyle(
-                fontSize: 16,
-                color: SfColors.muted,
-                height: 1.4,
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          TextField(
-            controller: _manualCtrl,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              hintText: 'Enter tracking ID',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: _loading ? null : _lookup,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (primary && _cameraUnavailable) ...[
+          const Text(
+            'Camera is not available on this device. Type the ID from the folder label.',
+            style: TextStyle(fontSize: 16, color: SfColors.muted, height: 1.4),
           ),
           const SizedBox(height: 12),
-          SfPrimaryButton(
-            label: _loading ? 'Looking up…' : 'Look up document',
-            loading: _loading,
-            onPressed: _loading
-                ? null
-                : () => _lookup(_manualCtrl.text, fromCamera: false),
-          ),
-          if (_recentIds.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            SfQuickOpenChips(
-              docs: _recentIds,
-              enabled: !_loading,
-              onOpen: (id) => _lookup(id, fromCamera: false),
-              onClear: () async {
-                await RecentDocsStore.clear();
-                if (mounted) setState(() => _recentIds = const []);
-              },
-            ),
-          ],
         ],
-      ),
+        TextField(
+          controller: _manualCtrl,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            labelText: 'Tracking ID',
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              tooltip: 'Paste',
+              icon: const Icon(Icons.content_paste_rounded),
+              onPressed: _loading ? null : _pasteFromClipboard,
+            ),
+          ),
+          onSubmitted: _loading ? null : _lookup,
+        ),
+        const SizedBox(height: 12),
+        SfPrimaryButton(
+          label: _loading ? 'Looking up…' : 'Look up document',
+          loading: _loading,
+          onPressed: _loading
+              ? null
+              : () => _lookup(_manualCtrl.text, fromCamera: false),
+        ),
+        if (_recentIds.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          SfQuickOpenChips(
+            docs: _recentIds,
+            enabled: !_loading,
+            onOpen: (id) => _lookup(id, fromCamera: false),
+            onClear: () async {
+              await RecentDocsStore.clear();
+              if (mounted) setState(() => _recentIds = const []);
+            },
+          ),
+        ],
+      ],
     );
   }
 
