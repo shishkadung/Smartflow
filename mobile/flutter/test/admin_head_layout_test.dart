@@ -15,8 +15,9 @@ import 'package:smartflow/theme/smartflow_theme.dart';
 class _LayoutApi extends SmartflowApi {
   _LayoutApi() : super(ApiClient());
   @override
-  Future<Map<String, dynamic>> reportsRegister(Map<String, String> query) async =>
-      {'documents': [], 'total': 0, 'total_pages': 0, 'page': 1};
+  Future<Map<String, dynamic>> reportsRegister(
+    Map<String, String> query,
+  ) async => {'documents': [], 'total': 0, 'total_pages': 0, 'page': 1};
 
   Map<String, dynamic> get report => {
     'export_allowed': true,

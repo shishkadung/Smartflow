@@ -96,7 +96,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Linked folder at Treasury'), findsOneWidget);
-      expect(find.textContaining('this folder is not at your office'), findsOneWidget);
+      expect(
+        find.textContaining('this folder is not at your office'),
+        findsOneWidget,
+      );
       expect(find.text('File this folder'), findsNothing);
       expect(find.text('Send this folder'), findsNothing);
       expect(find.text('Correct recorded destination'), findsNothing);

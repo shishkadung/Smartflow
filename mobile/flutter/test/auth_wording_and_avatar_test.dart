@@ -45,30 +45,31 @@ Future<void> _pump(
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  testWidgets('a sign-in error is gone after visiting Forgot password and coming back', (
-    tester,
-  ) async {
-    final auth = AuthProvider(
-      httpClient: MockClient(
-        (_) async => http.Response(
-          '{"success":false,"message":"Username and password are required"}',
-          400,
+  testWidgets(
+    'a sign-in error is gone after visiting Forgot password and coming back',
+    (tester) async {
+      final auth = AuthProvider(
+        httpClient: MockClient(
+          (_) async => http.Response(
+            '{"success":false,"message":"Username and password are required"}',
+            400,
+          ),
         ),
-      ),
-    );
-    addTearDown(auth.dispose);
-    await _pump(tester, auth, '/login');
-    await tester.tap(find.widgetWithText(SfPrimaryButton, 'Sign in'));
-    await tester.pumpAndSettle();
-    expect(find.text('Username and password are required'), findsOneWidget);
-    await tester.tap(find.text('Forgot password?'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reset password'), findsWidgets);
-    await tester.tap(find.textContaining('Back to sign in').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Username and password are required'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      addTearDown(auth.dispose);
+      await _pump(tester, auth, '/login');
+      await tester.tap(find.widgetWithText(SfPrimaryButton, 'Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Username and password are required'), findsOneWidget);
+      await tester.tap(find.text('Forgot password?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reset password'), findsWidgets);
+      await tester.tap(find.textContaining('Back to sign in').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Username and password are required'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Forgot password says where the code goes', (tester) async {
     final auth = AuthProvider(
@@ -93,26 +94,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('an avatar with a photo that cannot load still shows the initials', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SfSquareGradientAvatar(
-              initials: 'PA',
-              imageUrl: 'http://127.0.0.1:9/missing-avatar.webp',
+  testWidgets(
+    'an avatar with a photo that cannot load still shows the initials',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SfSquareGradientAvatar(
+                initials: 'PA',
+                imageUrl: 'http://127.0.0.1:9/missing-avatar.webp',
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('PA'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('PA'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('an avatar without a photo shows the initials', (tester) async {
     await tester.pumpWidget(

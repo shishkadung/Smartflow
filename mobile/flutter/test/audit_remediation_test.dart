@@ -253,7 +253,6 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-
 Future<void> _mount(
   WidgetTester tester,
   Widget screen,

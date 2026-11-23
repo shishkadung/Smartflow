@@ -131,7 +131,7 @@ void main() {
       expect(api.reads, 2);
       expect(find.text('7'), findsOneWidget);
       expect(find.textContaining('unavailable'), findsNothing);
-      expect(find.textContaining('Updated '), findsOneWidget);
+      expect(find.textContaining('Updated '), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -160,7 +160,7 @@ void main() {
         await tester.tap(find.text('Retry snapshot'));
         await tester.pumpAndSettle();
         expect(find.textContaining('stale'), findsNothing);
-        expect(find.textContaining('Updated '), findsOneWidget);
+        expect(find.textContaining('Updated '), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

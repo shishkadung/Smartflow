@@ -186,7 +186,10 @@ void main() {
 
   group('wording', () {
     test('no tip or page help sends the reader to a Menu at the top right', () {
-      final stale = RegExp(r'top[- ]right|grid at the top', caseSensitive: false);
+      final stale = RegExp(
+        r'top[- ]right|grid at the top',
+        caseSensitive: false,
+      );
       for (final role in roles) {
         final tip = sfRoleTip(
           role: role,
@@ -231,34 +234,46 @@ void main() {
       }
     });
 
-    test('the Register help names the screen Register folder, and no help names a New button', () {
-      final register = sfHelpGuide(SfHelpPage.register);
-      expect(register.title, 'How to use Register folder');
-      expect(register.steps.first, startsWith('Use Register folder only if'));
-      final stale = RegExp(r'\bNew\b');
-      for (final role in roles) {
-        for (final page in SfHelpPage.values) {
-          final guide = sfHelpGuide(page, role: role);
-          expect(
-            stale.hasMatch([guide.title, guide.purpose, ...guide.steps].join(' ')),
-            isFalse,
-            reason: '$page for $role',
-          );
+    test(
+      'the Register help names the screen Register folder, and no help names a New button',
+      () {
+        final register = sfHelpGuide(SfHelpPage.register);
+        expect(register.title, 'How to use Register folder');
+        expect(register.steps.first, startsWith('Use Register folder only if'));
+        final stale = RegExp(r'\bNew\b');
+        for (final role in roles) {
+          for (final page in SfHelpPage.values) {
+            final guide = sfHelpGuide(page, role: role);
+            expect(
+              stale.hasMatch(
+                [guide.title, guide.purpose, ...guide.steps].join(' '),
+              ),
+              isFalse,
+              reason: '$page for $role',
+            );
+          }
         }
-      }
-    });
+      },
+    );
 
-    test('the Profile guide and the tip say where page help is, and say it the same way', () {
-      expect(
-        sfHelpGuide(SfHelpPage.profile).steps.join(' '),
-        contains('Tap Menu, the last button at the bottom of the screen, and then Help'),
-      );
-      final source = File('lib/screens/staff/clerk_widgets.dart').readAsStringSync();
-      expect(
-        source,
-        contains('Page help is under Menu, the last button at the bottom.'),
-      );
-    });
+    test(
+      'the Profile guide and the tip say where page help is, and say it the same way',
+      () {
+        expect(
+          sfHelpGuide(SfHelpPage.profile).steps.join(' '),
+          contains(
+            'Tap Menu, the last button at the bottom of the screen, and then Help',
+          ),
+        );
+        final source = File(
+          'lib/screens/staff/clerk_widgets.dart',
+        ).readAsStringSync();
+        expect(
+          source,
+          contains('Page help is under Menu, the last button at the bottom.'),
+        );
+      },
+    );
   });
 
   group('the admin tip matches the real Menu', () {
@@ -270,7 +285,10 @@ void main() {
         officeCode: 'ENG',
         officeName: 'Engineering Office',
       ).bullets.join(' ');
-      expect(text, contains('QR monitor is in Menu, under Municipal monitoring'));
+      expect(
+        text,
+        contains('QR monitor is in Menu, under Municipal monitoring'),
+      );
       expect(
         text,
         contains(
@@ -296,7 +314,11 @@ void main() {
       await tester.tap(_inSheet('Administration'));
       await tester.pumpAndSettle();
       for (final name in ['Users', 'Offices', 'Alert time limits', 'System']) {
-        expect(_inSheet(name), findsOneWidget, reason: '$name is administration');
+        expect(
+          _inSheet(name),
+          findsOneWidget,
+          reason: '$name is administration',
+        );
       }
       expect(_inSheet('QR monitor'), findsNothing);
     });
@@ -392,42 +414,48 @@ void main() {
     });
 
     for (final role in roles) {
-      testWidgets('$role: every line is 16 or larger and says once where page help is', (
-        tester,
-      ) async {
+      testWidgets(
+        '$role: every line is 16 or larger and says once where page help is',
+        (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          await tester.pumpWidget(_host(_auth(role)));
+          await tester.tap(find.text('First open'));
+          await tester.pumpAndSettle();
+
+          final sizes = _sizes(tester, find.byType(AlertDialog)).toList();
+          expect(
+            sizes.length,
+            greaterThanOrEqualTo(4),
+            reason: 'title, purpose, bullets, footer',
+          );
+          expect(sizes.every((size) => size >= 16), isTrue, reason: '$sizes');
+          expect(find.text(_footer), findsOneWidget);
+          expect(find.textContaining('top right'), findsNothing);
+        },
+      );
+    }
+
+    testWidgets(
+      'at twice the text size the tip scrolls and Got it stays on screen',
+      (tester) async {
         SharedPreferences.setMockInitialValues({});
-        await tester.pumpWidget(_host(_auth(role)));
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(_host(_auth('admin'), textScale: 2));
         await tester.tap(find.text('First open'));
         await tester.pumpAndSettle();
 
-        final sizes = _sizes(tester, find.byType(AlertDialog)).toList();
-        expect(sizes.length, greaterThanOrEqualTo(4), reason: 'title, purpose, bullets, footer');
-        expect(sizes.every((size) => size >= 16), isTrue, reason: '$sizes');
-        expect(find.text(_footer), findsOneWidget);
-        expect(find.textContaining('top right'), findsNothing);
-      });
-    }
-
-    testWidgets('at twice the text size the tip scrolls and Got it stays on screen', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(_host(_auth('admin'), textScale: 2));
-      await tester.tap(find.text('First open'));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      final button = tester.getRect(find.text('Got it'));
-      expect(button.top, greaterThanOrEqualTo(0));
-      expect(button.bottom, lessThanOrEqualTo(568));
-      await tester.tap(find.text('Got it'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-    });
+        expect(tester.takeException(), isNull);
+        final button = tester.getRect(find.text('Got it'));
+        expect(button.top, greaterThanOrEqualTo(0));
+        expect(button.bottom, lessThanOrEqualTo(568));
+        await tester.tap(find.text('Got it'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+      },
+    );
   });
 
   testWidgets('the page help steps are 16 or larger', (tester) async {

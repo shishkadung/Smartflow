@@ -85,7 +85,7 @@ class SfHeadPageOverviewCard extends StatelessWidget {
             'Late folders, or folders sent from ${user.officeCode} and not received yet.';
       case SfHeadScreen.analytics:
         title = 'Analytics';
-        body = 'On-time rate and slow documents for your office.';
+        body = '';
       case SfHeadScreen.history:
         title = 'History';
         body = 'Search a tracking ID or open a folder trail.';

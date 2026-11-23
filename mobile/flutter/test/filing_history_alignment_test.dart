@@ -360,7 +360,6 @@ void main() {
     },
   );
 
-
   for (final sample in [(390.0, 1.0), (320.0, 2.0)]) {
     testWidgets(
       'long filing identity remains usable at ${sample.$1.toInt()}px and ${sample.$2}x text',

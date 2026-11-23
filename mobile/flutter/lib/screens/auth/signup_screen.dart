@@ -410,7 +410,8 @@ class _SignupScreenState extends State<SignupScreen> {
 }
 
 const _roleHints = {
-  'staff': 'Registers folders and records receiving and sending for your office.',
+  'staff':
+      'Registers folders and records receiving and sending for your office.',
   'head':
       'Watches your office, decides requests and sets checklists. Does not receive or send folders.',
   'admin':

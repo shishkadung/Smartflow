@@ -201,7 +201,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(receipt.resolved, isFalse);
       expect(
-        find.text('Enter actual whole page counts from 0–999 (total up to 9999).'),
+        find.text(
+          'Enter actual whole page counts from 0–999 (total up to 9999).',
+        ),
         findsOneWidget,
       );
       // Matching counts and one press save one confirmed receipt.

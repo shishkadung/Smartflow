@@ -23,7 +23,9 @@ class ProfileSnapshotFeedback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (updatedAt == null && error == null) return const SizedBox.shrink();
+    if (error == null && !(loading && updatedAt != null)) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -40,9 +42,9 @@ class ProfileSnapshotFeedback extends StatelessWidget {
               child: const Text('Retry snapshot'),
             ),
           ],
-          if (updatedAt != null)
+          if (updatedAt != null && error != null)
             Text(
-              '${error == null ? 'Updated' : 'Last successful update'} ${formatSmartflowTime(updatedAt!.toIso8601String())}',
+              'Last successful update ${formatSmartflowTime(updatedAt!.toIso8601String())}',
               style: const TextStyle(fontSize: 13, color: SfColors.muted),
             ),
           if (loading && updatedAt != null) ...[

@@ -10,35 +10,46 @@ String _text(SfHelpGuide guide) =>
     [guide.title, guide.purpose, ...guide.steps].join(' ');
 
 void main() {
-  test('Alert time limits help gives the starting values and says they can be changed', () {
-    final text = _text(sfHelpGuide(SfHelpPage.adminThresholds));
-    expect(
-      text,
-      contains(
-        '48 processing hours (72 for an Approved Budget) and 24 hours to record receipt',
-      ),
-    );
-    expect(text, contains('starting values: change any of them'));
-  });
+  test(
+    'Alert time limits help gives the starting values and says they can be changed',
+    () {
+      final text = _text(sfHelpGuide(SfHelpPage.adminThresholds));
+      expect(
+        text,
+        contains(
+          '48 processing hours (72 for an Approved Budget) and 24 hours to record receipt',
+        ),
+      );
+      expect(text, contains('starting values: change any of them'));
+    },
+  );
 
-  test('Alert time limits help says these are SmartFlow’s own alert limits, not a legal or official deadline', () {
-    expect(
-      _text(sfHelpGuide(SfHelpPage.adminThresholds)),
-      contains(
-        'SmartFlow’s own alert limits, not a legal or official deadline',
-      ),
-    );
-  });
+  test(
+    'Alert time limits help says these are SmartFlow’s own alert limits, not a legal or official deadline',
+    () {
+      expect(
+        _text(sfHelpGuide(SfHelpPage.adminThresholds)),
+        contains(
+          'SmartFlow’s own alert limits, not a legal or official deadline',
+        ),
+      );
+    },
+  );
 
-  test('the empty office state names the starting limits that apply without a rule', () {
-    final shell = File('lib/screens/admin/admin_shell.dart').readAsStringSync();
-    expect(
-      shell,
-      contains(
-        'No custom rules for this office. The starting limits apply: 48 processing hours and 24 hours to record receipt.',
-      ),
-    );
-  });
+  test(
+    'the empty office state names the starting limits that apply without a rule',
+    () {
+      final shell = File(
+        'lib/screens/admin/admin_shell.dart',
+      ).readAsStringSync();
+      expect(
+        shell,
+        contains(
+          'No custom rules for this office. The starting limits apply: 48 processing hours and 24 hours to record receipt.',
+        ),
+      );
+    },
+  );
 
   test('no app wording calls the limits ARTA or Citizen’s Charter times', () {
     final pattern = RegExp(
@@ -49,7 +60,11 @@ void main() {
       'lib/data/help_guides.dart',
       'lib/screens/admin/admin_shell.dart',
     ]) {
-      expect(pattern.hasMatch(File(path).readAsStringSync()), isFalse, reason: path);
+      expect(
+        pattern.hasMatch(File(path).readAsStringSync()),
+        isFalse,
+        reason: path,
+      );
     }
   });
 }

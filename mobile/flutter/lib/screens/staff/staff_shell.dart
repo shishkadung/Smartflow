@@ -2378,10 +2378,7 @@ class _HeadProfileViewState extends State<_HeadProfileView> {
             ),
           ] else ...[
             const SizedBox(height: 4),
-            const SfPageTitle(
-              title: 'Profile',
-              subtitle: 'Your municipal account and office overview.',
-            ),
+            const SfPageTitle(title: 'Profile'),
             const SizedBox(height: 14),
             ProfileSnapshotFeedback(
               updatedAt: _statsUpdated,

@@ -437,10 +437,7 @@ void main() {
         find.textContaining('Manual folder deadline requires follow-up'),
         findsOneWidget,
       );
-      expect(
-        find.textContaining('Oct 16, 2026 · 11:59 PM'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Oct 16, 2026 · 11:59 PM'), findsOneWidget);
       expect(find.textContaining('Still on your desk'), findsNothing);
       expect(find.textContaining('hours at this desk'), findsNothing);
       await _capture(tester, 'alerts');
@@ -459,10 +456,7 @@ void main() {
         find.textContaining('Manual folder deadline requires follow-up'),
         findsOneWidget,
       );
-      expect(
-        find.textContaining('Oct 16, 2026 · 11:59 PM'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Oct 16, 2026 · 11:59 PM'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -558,7 +552,7 @@ void main() {
       expect(find.text('Administration'), findsOneWidget);
       expect(find.text('Users'), findsNothing);
       await _capture(tester, 'menu');
-        await tester.ensureVisible(find.text('Administration'));
+      await tester.ensureVisible(find.text('Administration'));
       await tester.tap(find.text('Administration'));
       await tester.pumpAndSettle();
       expect(find.text('Users'), findsOneWidget);

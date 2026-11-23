@@ -35,10 +35,7 @@ void main() {
       reportTrendLabel({'direction': 'insufficient', 'change_hours': null}),
       'Not enough sent folders to show a trend',
     );
-    expect(
-      reportTrendLabel(null),
-      'Not enough sent folders to show a trend',
-    );
+    expect(reportTrendLabel(null), 'Not enough sent folders to show a trend');
     expect(reportMonthLabel('2026-05'), 'May 2026');
     expect(reportMonthLabel('2026-05', short: true), 'May');
     expect(reportMonthLabel('not-a-month'), 'not-a-month');

@@ -1257,7 +1257,6 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
               onTime: onTime,
               unforwarded: unforwarded,
               delayed: delayed,
-              monthLabel: 'Monthly',
               onTimeFolders: onTimeCount,
               unforwardedFolders: unforwardedCount,
               delayedFolders: delayedCount,
@@ -1267,7 +1266,6 @@ class _HeadAnalyticsScreenState extends State<HeadAnalyticsScreen>
             SfSummaryCard(
               title: 'Office summary',
               rows: [
-                MapEntry('Month', monthLabel),
                 MapEntry('Documents touched', '$processed'),
                 MapEntry('Exceeded threshold', '$late'),
               ],

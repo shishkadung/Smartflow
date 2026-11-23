@@ -46,8 +46,9 @@ const _request = <String, dynamic>{
 class _Api extends SmartflowApi {
   _Api() : super(ApiClient());
   @override
-  Future<Map<String, dynamic>> reportsRegister(Map<String, String> query) async =>
-      {'documents': [], 'total': 0, 'total_pages': 0, 'page': 1};
+  Future<Map<String, dynamic>> reportsRegister(
+    Map<String, String> query,
+  ) async => {'documents': [], 'total': 0, 'total_pages': 0, 'page': 1};
   bool failExceptions = false;
   final changes = <(int, bool)>[];
   int listReads = 0;

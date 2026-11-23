@@ -97,8 +97,9 @@ class _FixtureAuth extends AuthProvider {
 class _ReportApi extends SmartflowApi {
   _ReportApi() : super(ApiClient());
   @override
-  Future<Map<String, dynamic>> reportsRegister(Map<String, String> query) async =>
-      {'documents': [], 'total': 0, 'total_pages': 0, 'page': 1};
+  Future<Map<String, dynamic>> reportsRegister(
+    Map<String, String> query,
+  ) async => {'documents': [], 'total': 0, 'total_pages': 0, 'page': 1};
   final exported = <String>[];
   @override
   Future<Map<String, dynamic>> reportsSummary(

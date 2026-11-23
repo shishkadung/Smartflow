@@ -113,15 +113,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('copying with no status key explains instead of copying nothing', (
-    tester,
-  ) async {
-    await _mount(tester, summary: const {});
-    await tester.ensureVisible(find.text('Copy private status key'));
-    await tester.tap(find.text('Copy private status key'));
-    await tester.pump();
-    expect(find.text('There is no status key to copy yet.'), findsOneWidget);
-    expect(find.text('Status key copied. Keep it private.'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'copying with no status key explains instead of copying nothing',
+    (tester) async {
+      await _mount(tester, summary: const {});
+      await tester.ensureVisible(find.text('Copy private status key'));
+      await tester.tap(find.text('Copy private status key'));
+      await tester.pump();
+      expect(find.text('There is no status key to copy yet.'), findsOneWidget);
+      expect(find.text('Status key copied. Keep it private.'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
