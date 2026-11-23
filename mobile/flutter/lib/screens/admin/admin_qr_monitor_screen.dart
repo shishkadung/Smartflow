@@ -56,6 +56,7 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
   List<Map<String, dynamic>> _exceptions = const [];
   String _exceptionsError = '';
   String _exceptionKind = 'all';
+  bool _exceptionsExpanded = false;
 
   Object get _identity {
     final auth = context.read<AuthProvider>();
@@ -501,7 +502,7 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
                 ],
               ),
             ),
-          ...shown.map(
+          ...(_exceptionsExpanded ? shown : shown.take(3)).map(
             (ex) => SfExceptionTile(
               exception: ex,
               onOpen: () => context.push(
@@ -511,6 +512,22 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
             ),
           ),
         ],
+        if (shown.length > 3)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () =>
+                  setState(() => _exceptionsExpanded = !_exceptionsExpanded),
+              style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+              child: Text(
+                _exceptionsExpanded ? 'Show fewer' : 'Show all ${shown.length}',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: const ExpansionTile(

@@ -438,7 +438,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Due 2026-10-16 23:59:59'),
+        find.textContaining('Oct 16, 2026 · 11:59 PM'),
         findsOneWidget,
       );
       expect(find.textContaining('Still on your desk'), findsNothing);
@@ -460,7 +460,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Due 2026-10-16 23:59:59'),
+        find.textContaining('Oct 16, 2026 · 11:59 PM'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -584,7 +584,7 @@ void main() {
               'current_office_name': 'Accounting Office',
               'destination_office_name':
                   'Municipal Engineering and Public Works Office',
-              'due_at_display': 'Oct 16, 2026 11:59 PM',
+              'due_at_display': 'Oct 16, 2026 · 11:59 PM 11:59 PM',
               'tray': 'forwarded',
               'type': 'Disbursement Voucher',
               'origin_office_name': 'Engineering Office',

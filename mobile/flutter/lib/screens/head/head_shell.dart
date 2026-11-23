@@ -977,9 +977,9 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
     final deadline = _compactText(m['due_at_display']).isNotEmpty
         ? _compactText(m['due_at_display'])
         : _compactText(m['due_at']);
-    final rule = detail.isEmpty || detailAlreadyShowsDeadline(detail)
-        ? ''
-        : detail;
+    final rule = detail
+        .replaceFirst(RegExp(r'\s*\(due [^)]*\)\s*$', caseSensitive: false), '')
+        .trim();
     final title = docTitle.isNotEmpty ? docTitle : 'Document alert';
     final subtitle = office.isEmpty
         ? ''
@@ -990,7 +990,7 @@ class _HeadAlertsScreenState extends State<HeadAlertsScreen>
     return SfAlertCardWithActions(
       title: title,
       docId: docId,
-      due: deadline,
+      due: alertDueText(deadline),
       subtitle: subtitle,
       pill1: pill1,
       pill2: isOut && (delayed || dueSoon) ? 'Receipt not recorded' : '',

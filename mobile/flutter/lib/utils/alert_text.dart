@@ -1,3 +1,7 @@
+import 'package:intl/intl.dart';
+
+import 'format_time.dart';
+
 /// Plain wording for the technical lines the server puts on an alert card.
 ///
 /// The server writes rules like "Max IN dwell · 48h". Staff read "Allowed time at office: 48h" more easily, so the
@@ -53,4 +57,10 @@ num alertUrgency(Map<String, dynamic> alert) {
     return -(num.tryParse('${alert['hours_pending'] ?? ''}') ?? 0);
   }
   return num.tryParse('${alert['hours_until_due'] ?? ''}') ?? 0;
+}
+
+/// "Oct 25, 2026 · 1:39 PM", as the web Alerts table writes a due time; the raw text when it is not a date.
+String alertDueText(String raw) {
+  final at = parseSmartflowDateTime(raw);
+  return at == null ? raw : DateFormat('MMM d, y · h:mm a').format(at);
 }
