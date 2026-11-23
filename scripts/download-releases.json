@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.1.1",
+    "build": 4,
+    "date": "2026-11-23",
+    "notes": [
+      "More notifications on your phone: a reminder about a folder, a new request for your office, an answer to your request, and a new sign-up waiting for the administrator.",
+      "Touching a notification now opens the right page: Documents, Requests or Users.",
+      "Your office now sees a folder that was sent to it and is not yet received in Alerts."
+    ]
+  },
+  {
     "version": "1.1.0",
     "build": 3,
     "date": "2026-11-23",
