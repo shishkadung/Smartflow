@@ -430,4 +430,17 @@ smartflow_write_audit_log(
     ]
 );
 
+// Tell the receiving office on their phones. This runs after the response is sent and never changes the movement.
+if ($status === 'OUT' && (int)$destinationOfficeId > 0) {
+    require_once __DIR__ . '/push-helper.php';
+    $pushToOffice = (int)$destinationOfficeId;
+    $pushFromName = (string)($user['office_name'] ?? '');
+    $pushFromCode = (string)($user['office_code'] ?? '');
+    $pushReturn = (bool)$isReturn;
+    smartflow_push_after_response(static function () use ($pdo, $documentId, $pushToOffice, $pushFromName, $pushFromCode, $pushReturn): void {
+        [$pushTitle, $pushBody, $pushData] = smartflow_push_for_folder_sent($pdo, (string)$documentId, $pushToOffice, $pushFromName, $pushFromCode, $pushReturn);
+        smartflow_push_notify_office($pdo, $pushToOffice, $pushTitle, $pushBody, $pushData);
+    });
+}
+
 json_response($response);

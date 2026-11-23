@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
 import 'router.dart';
+import 'services/push_service.dart';
 import 'theme/smartflow_theme.dart';
 import 'widgets/api_connection_banner.dart';
 
@@ -25,12 +26,26 @@ class _SmartflowAppState extends State<SmartflowApp>
     with WidgetsBindingObserver {
   late final AuthProvider _auth = AuthProvider();
   late final GoRouter _router = createRouter(_auth);
+  late final FirebasePushPlatform _pushPlatform = FirebasePushPlatform();
+  late final PushCoordinator _push = PushCoordinator(
+    auth: _auth,
+    platform: _pushPlatform,
+    onOpen: _openFromNotification,
+  );
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _auth.bootstrap();
+    _push; // starts listening for sign-in so this phone can get notifications
+  }
+
+  /// A tapped notification opens the person's Documents, where the incoming folder waits.
+  void _openFromNotification(Map<String, String> data) {
+    if (!_auth.isAuthenticated) return;
+    final role = _auth.user?.role;
+    _router.go(role == 'head' ? '/head/documents' : '/staff/documents');
   }
 
   @override
@@ -41,6 +56,8 @@ class _SmartflowAppState extends State<SmartflowApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _push.dispose();
+    _pushPlatform.dispose();
     _router.dispose();
     _auth.dispose();
     super.dispose();

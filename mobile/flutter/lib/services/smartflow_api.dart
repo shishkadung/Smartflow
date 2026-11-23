@@ -69,6 +69,22 @@ class SmartflowApi {
     await _client.post('auth-logout.php');
   }
 
+  /// Tell the server this phone wants notifications for the signed-in user.
+  Future<void> registerPushDevice(String token) async {
+    await _client.post(
+      'push-register.php',
+      body: {'token': token, 'platform': 'android'},
+    );
+  }
+
+  /// Stop notifications on this phone (used when signing out).
+  Future<void> removePushDevice(String token) async {
+    await _client.post(
+      'push-register.php',
+      body: {'token': token, 'remove': true},
+    );
+  }
+
   /// Either a session (token + user) or, when an emailed code is required, a challenge.
   Future<({String? token, AppUser? user, MfaChallenge? challenge})> login(
     String username,

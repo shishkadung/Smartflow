@@ -28,6 +28,10 @@ class AuthProvider extends ChangeNotifier {
   bool _disposed = false;
   String? sessionMessage;
 
+  /// Runs while the session is still valid, just before it is ended on the server
+  /// (the phone-notification coordinator uses it to turn notifications off).
+  Future<void> Function(SmartflowApi api)? onBeforeLogout;
+
   /// True when [sessionMessage] reports a successful action (for example a
   /// password change) rather than a problem, so the sign-in screen can show it
   /// as a notice instead of an error.
@@ -240,6 +244,14 @@ class AuthProvider extends ChangeNotifier {
     _loggingOut = true;
     notifyListeners();
     try {
+      final before = onBeforeLogout;
+      if (before != null) {
+        try {
+          await before(endingApi).timeout(const Duration(seconds: 4));
+        } catch (_) {
+          // Signing out must never wait on, or fail because of, notifications.
+        }
+      }
       await endingApi.logout();
       await endSession(endingToken);
     } finally {

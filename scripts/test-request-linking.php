@@ -517,6 +517,8 @@ try {
     smartflow_test_delay_reasons($pdo, $tokens);
     require_once __DIR__ . '/reminder-cases.php';
     smartflow_test_folder_reminders($pdo, $tokens);
+    require_once __DIR__ . '/push-cases.php';
+    smartflow_test_push($pdo, $tokens);
     require_once __DIR__ . '/dev-security-cases.php';
     smartflow_test_dev_security($pdo);
     require_once __DIR__ . '/threshold-continuation-cases.php';
