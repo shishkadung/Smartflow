@@ -701,7 +701,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
               const SfPageTitle(
                 title: 'Register folder',
                 subtitle:
-                    'Register a folder without a label that is already at your office. Registering it also records that your office received it.',
+                    'For a folder at your office that has no label. It is also recorded as received.',
               ),
               const SizedBox(height: 10),
               _RegisterGuidance(officeCode: user.officeCode),
@@ -1280,19 +1280,15 @@ class _RegisterGuidance extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: SfColors.strapBg,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Text(
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 4),
+            child: Text(
               'Already has a tracking ID? Open it in Scan or Documents.\n'
               'Held by another office? Create a request.',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 15,
                 color: SfColors.muted,
-                height: 1.3,
+                height: 1.4,
               ),
             ),
           ),

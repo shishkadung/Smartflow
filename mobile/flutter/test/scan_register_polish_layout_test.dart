@@ -166,7 +166,7 @@ void main() {
       );
       expect(
         find.text(
-          'Register a folder without a label that is already at your office. Registering it also records that your office received it.',
+          'For a folder at your office that has no label. It is also recorded as received.',
         ),
         findsOneWidget,
       );
