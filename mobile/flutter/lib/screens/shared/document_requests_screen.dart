@@ -1078,13 +1078,14 @@ class _DocumentRequestsScreenState extends State<DocumentRequestsScreen>
     return ListView(
       padding: EdgeInsets.fromLTRB(18, 12, 18, bottomPadding),
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            '$total requests',
-            style: const TextStyle(color: SfColors.muted, fontSize: 14),
+        if (total > items.length)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '$total requests',
+              style: const TextStyle(color: SfColors.muted, fontSize: 14),
+            ),
           ),
-        ),
         SfFormCard(
           padding: EdgeInsets.zero,
           child: Column(
