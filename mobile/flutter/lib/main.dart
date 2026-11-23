@@ -34,7 +34,9 @@ class _SmartflowAppState extends State<SmartflowApp>
     auth: _auth,
     platform: _pushPlatform,
     onOpen: _openFromNotification,
+    onArrive: _showArrived,
   );
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -45,6 +47,40 @@ class _SmartflowAppState extends State<SmartflowApp>
     unawaited(
       AppUpdate.checkOnce(),
     ); // only a quiet notice in Menu if a newer version exists
+  }
+
+  /// A notice that arrives while the app is open shows as a banner at the bottom, with an Open button.
+  void _showArrived(Map<String, String> data) {
+    if (!_auth.isAuthenticated) return;
+    final title = data['title'] ?? '';
+    final body = data['body'] ?? '';
+    if (title.isEmpty && body.isEmpty) return;
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) return;
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          behavior: SnackBarBehavior.floating,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title.isNotEmpty)
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              if (body.isNotEmpty) Text(body),
+            ],
+          ),
+          action: SnackBarAction(
+            label: 'Open',
+            onPressed: () => _openFromNotification(data),
+          ),
+        ),
+      );
   }
 
   /// A tapped notification opens the page that matches it: Documents, Requests or Users.
@@ -88,6 +124,7 @@ class _SmartflowAppState extends State<SmartflowApp>
             themeMode: ThemeMode.light,
             debugShowCheckedModeBanner: false,
             routerConfig: _router,
+            scaffoldMessengerKey: _messengerKey,
             // One MaterialApp for the whole session — swapping MaterialApp vs
             // MaterialApp.router was leaving a 0×0 surface on some devices.
             builder: (context, child) {

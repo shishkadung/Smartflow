@@ -26,6 +26,7 @@ class FakePlatform implements PushPlatform {
   int inits = 0;
   final refresh = StreamController<String>.broadcast();
   final taps = StreamController<Map<String, String>>.broadcast();
+  final arrivals = StreamController<Map<String, String>>.broadcast();
 
   @override
   Future<bool> init() async {
@@ -41,6 +42,9 @@ class FakePlatform implements PushPlatform {
 
   @override
   Stream<Map<String, String>> get opened => taps.stream;
+
+  @override
+  Stream<Map<String, String>> get arrived => arrivals.stream;
 }
 
 class Sent {
@@ -270,6 +274,24 @@ void main() {
       expect(opened.single['document_id'], 'DOC-1');
     },
   );
+
+  test('a notice that arrives while the app is open reaches the app', () async {
+    final auth = newAuth();
+    final platform = FakePlatform();
+    final arrived = <Map<String, String>>[];
+    final push = PushCoordinator(
+      auth: auth,
+      platform: platform,
+      onArrive: arrived.add,
+    );
+    addTearDown(() {
+      push.dispose();
+      auth.dispose();
+    });
+    platform.arrivals.add({'title': 'A new request', 'body': 'REQ-1'});
+    await settle();
+    expect(arrived.single['title'], 'A new request');
+  });
 
   test(
     'a disposed coordinator stops listening and frees the sign-out hook',

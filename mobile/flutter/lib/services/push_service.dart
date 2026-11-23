@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -22,6 +23,9 @@ abstract class PushPlatform {
 
   /// Fires when the person taps a notification (data holds the folder id).
   Stream<Map<String, String>> get opened;
+
+  /// Fires when a notice arrives while the app is open (data holds title, body and the notice's type).
+  Stream<Map<String, String>> get arrived => const Stream.empty();
 }
 
 /// Used when notifications are not set up: everything is quietly off.
@@ -40,6 +44,10 @@ class NoPushPlatform implements PushPlatform {
   @override
   Stream<Map<String, String>> get opened =>
       const Stream<Map<String, String>>.empty();
+
+  @override
+  Stream<Map<String, String>> get arrived =>
+      const Stream<Map<String, String>>.empty();
 }
 
 /// Firebase Cloud Messaging with a local notification for messages that arrive while the app is open.
@@ -49,6 +57,7 @@ class FirebasePushPlatform implements PushPlatform {
   static const channelId = 'folders';
   final _local = FlutterLocalNotificationsPlugin();
   final _opened = StreamController<Map<String, String>>.broadcast();
+  final _arrived = StreamController<Map<String, String>>.broadcast();
   bool _ready = false;
   StreamSubscription<RemoteMessage>? _foreground;
   StreamSubscription<RemoteMessage>? _tapped;
@@ -63,9 +72,16 @@ class FirebasePushPlatform implements PushPlatform {
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         ),
         onDidReceiveNotificationResponse: (response) {
-          final folder = response.payload;
-          if (folder != null && folder.isNotEmpty) {
-            _opened.add({'type': 'folder_incoming', 'document_id': folder});
+          final raw = response.payload;
+          if (raw == null || raw.isEmpty) return;
+          try {
+            final decoded = jsonDecode(raw);
+            if (decoded is Map) {
+              _opened.add(_text(Map<String, dynamic>.from(decoded)));
+            }
+          } catch (_) {
+            // An older notice carried only the folder id.
+            _opened.add({'type': 'folder_incoming', 'document_id': raw});
           }
         },
       );
@@ -107,20 +123,30 @@ class FirebasePushPlatform implements PushPlatform {
   Future<void> _showWhileOpen(RemoteMessage message) async {
     final note = message.notification;
     if (note == null) return;
-    await _local.show(
-      message.hashCode & 0x7fffffff,
-      note.title,
-      note.body,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          'SmartFlow notices',
-          importance: Importance.high,
-          priority: Priority.high,
+    // A banner inside the app always shows; the phone's own notice is added when the phone allows it.
+    _arrived.add({
+      ..._text(message.data),
+      'title': note.title ?? '',
+      'body': note.body ?? '',
+    });
+    try {
+      await _local.show(
+        message.hashCode & 0x7fffffff,
+        note.title,
+        note.body,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            channelId,
+            'SmartFlow notices',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
         ),
-      ),
-      payload: message.data['document_id'],
-    );
+        payload: jsonEncode(_text(message.data)),
+      );
+    } catch (error) {
+      debugPrint('Could not show the notice: $error');
+    }
   }
 
   @override
@@ -143,29 +169,41 @@ class FirebasePushPlatform implements PushPlatform {
   @override
   Stream<Map<String, String>> get opened => _opened.stream;
 
+  @override
+  Stream<Map<String, String>> get arrived => _arrived.stream;
+
   Future<void> dispose() async {
     await _foreground?.cancel();
     await _tapped?.cancel();
     await _opened.close();
+    await _arrived.close();
   }
 }
 
 /// Keeps this phone's notification address registered for whoever is signed in,
 /// and turns it off for them at sign-out. It never blocks sign-in, sign-out or Send.
 class PushCoordinator {
-  PushCoordinator({required this.auth, required this.platform, this.onOpen}) {
+  PushCoordinator({
+    required this.auth,
+    required this.platform,
+    this.onOpen,
+    this.onArrive,
+  }) {
     auth.addListener(_changed);
     auth.onBeforeLogout = _beforeLogout;
     _openedSub = platform.opened.listen((data) => onOpen?.call(data));
+    _arrivedSub = platform.arrived.listen((data) => onArrive?.call(data));
     _changed();
   }
 
   final AuthProvider auth;
   final PushPlatform platform;
   final void Function(Map<String, String> data)? onOpen;
+  final void Function(Map<String, String> data)? onArrive;
 
   StreamSubscription<String>? _refreshSub;
   StreamSubscription<Map<String, String>>? _openedSub;
+  StreamSubscription<Map<String, String>>? _arrivedSub;
   String? _registeredFor;
   String? _registeredToken;
   bool _working = false;
@@ -231,6 +269,7 @@ class PushCoordinator {
     if (auth.onBeforeLogout == _beforeLogout) auth.onBeforeLogout = null;
     _refreshSub?.cancel();
     _openedSub?.cancel();
+    _arrivedSub?.cancel();
   }
 }
 
@@ -242,10 +281,11 @@ String pushRouteFor(String? type, String role, {bool accountingAdmin = false}) {
   switch (type) {
     case 'request_new':
     case 'request_update':
-      if (isAdmin)
+      if (isAdmin) {
         return accountingAdmin
             ? '/admin/accounting/requests'
             : '/admin/requests';
+      }
       return '$prefix/requests';
     case 'signup_pending':
       return isAdmin ? '/admin/users' : '$prefix/documents';
