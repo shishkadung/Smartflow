@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../utils/document_queue.dart';
 import '../utils/format_time.dart';
 import '../theme/smartflow_theme.dart';
-import '../screens/staff/clerk_widgets.dart';
 import 'sf_motion.dart';
 import 'sf_widgets.dart';
 import 'destination_correction.dart';
@@ -54,6 +53,23 @@ class _JourneyStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isIn = step['status'] == 'IN';
+    final current = step['is_current'] == true;
+    final office = '${step['office_name'] ?? ''}';
+    final destination = '${step['destination_office_name'] ?? ''}'.trim();
+    final title = isIn
+        ? 'Received at $office'
+        : 'Sent from $office to ${destination.isEmpty ? 'an unspecified office' : destination}';
+    final complete = current && doc['tray'] == 'completed';
+    final duration = complete
+        ? ''
+        : '${elapsedLabel(step['elapsed_hours'])} ${step['duration_kind'] == 'at_office' ? 'at this office' : 'on the way'}${current ? ' so far' : ''}';
+    final who = '${step['user_name'] ?? ''}';
+    final meta = [
+      if (who.isNotEmpty) who,
+      formatMovementListTime('${step['scanned_at']}'),
+      if (duration.isNotEmpty) duration,
+    ].join(' · ');
     return SfEntrance(
       index: index,
       child: IntrinsicHeight(
@@ -61,17 +77,17 @@ class _JourneyStep extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: 20,
+              width: 16,
               child: Column(
                 children: [
-                  Icon(
-                    step['status'] == 'IN'
-                        ? Icons.move_to_inbox_outlined
-                        : Icons.forward_to_inbox_outlined,
-                    color: step['is_current'] == true
-                        ? SfColors.blue
-                        : SfColors.muted,
-                    size: 20,
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: current ? SfColors.blue : const Color(0xFF94A3B8),
+                    ),
                   ),
                   if (!isLast)
                     Expanded(
@@ -89,62 +105,56 @@ class _JourneyStep extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.only(bottom: 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${step['status'] == 'IN' ? 'Received at' : 'Sent from'} ${step['office_name']}${step['is_current'] == true ? ' · latest' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    if (step['status'] == 'OUT')
-                      Text(
-                        'To ${step['destination_office_name'] ?? 'Unspecified office'}',
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        height: 1.3,
+                        color: SfColors.ink,
                       ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        SfPersonAvatar(
-                          name: '${step['user_name'] ?? ''}',
-                          avatarUrl: step['avatar_url']?.toString(),
-                          size: 22,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${step['user_name'] ?? ''} · ${formatMovementListTime('${step['scanned_at']}')}',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: SfColors.muted,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
+                    const SizedBox(height: 3),
                     Text(
-                      step['is_current'] == true && doc['tray'] == 'completed'
-                          ? 'Journey complete'
-                          : '${step['duration_kind'] == 'at_office' ? 'Time at office' : 'Time in transit'}: ${elapsedLabel(step['elapsed_hours'])}${step['is_current'] == true ? ' · ongoing' : ''}',
-                      style: const TextStyle(fontSize: 14),
+                      meta,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: SfColors.muted,
+                        height: 1.4,
+                      ),
                     ),
-                    if ('${step['remarks'] ?? ''}'.isNotEmpty)
+                    if (complete)
+                      const Text(
+                        'Journey complete',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: SfColors.ink,
+                        ),
+                      ),
+                    if ('${step['remarks'] ?? ''}'.isNotEmpty) ...[
+                      const SizedBox(height: 6),
                       Text(
                         '${step['remarks']}',
                         style: const TextStyle(
                           fontSize: 14,
-                          color: SfColors.muted,
+                          color: SfColors.ink,
+                          height: 1.4,
                         ),
                       ),
-                    if (step['status'] == 'IN') ...[
-                      const SizedBox(height: 6),
+                    ],
+                    if (isIn)
                       FolderReceiptFold(
                         receipt:
                             step['contents_receipt'] as Map<String, dynamic>?,
                       ),
-                    ],
                     DestinationCorrectionHistory(
                       corrections:
                           step['destination_corrections'] as List? ?? [],
