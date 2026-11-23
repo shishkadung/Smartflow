@@ -56,3 +56,16 @@ test('the table keeps 44px ID buttons, 15 and 16px words and the 3px outline, wi
   assert.match(part, /\.alert-table__open:focus-visible \{ outline: 3px solid/)
   assert.doesNotMatch(part, /border-left|border-inline-start/)
 })
+
+test('notifications show beside the alerts with their title, detail and an open button, and nothing when there are none', () => {
+  const notices = [
+    { type: 'request_new', request_id: 7, request_code: 'REQ-1', title: 'REQ-1 · A request is waiting for your office', detail: 'From Budget Office. Please pull a folder.', at: '2026-11-23 10:00:00' },
+    { type: 'signup_pending', request_id: null, title: 'A sign-up is waiting for approval', detail: 'Open Users to approve or decline.', at: '2026-11-23 09:00:00' },
+  ]
+  const withNotices = renderToStaticMarkup(React.createElement(AlertsContent, { ...props, alerts: [], notices }))
+  assert.match(withNotices, /aria-label="Notifications"/)
+  assert.match(withNotices, /A request is waiting for your office/)
+  assert.match(withNotices, /A sign-up is waiting for approval/)
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(AlertsContent, { ...props, alerts: [], notices: [] })), /Notifications/)
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(AlertsContent, { ...props, alerts: null, notices })), /aria-label="Notifications"/)
+})

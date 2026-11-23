@@ -9,6 +9,7 @@
 require __DIR__ . '/config.php';
 require_once __DIR__ . '/thresholds-helper.php';
 require_once __DIR__ . '/routing-helper.php';
+require_once __DIR__ . '/alert-notices-helper.php';
 smartflow_ensure_documents_filed_columns($pdo);
 
 smartflow_ensure_documents_due_column($pdo);
@@ -23,7 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 
 
-smartflow_require_admin($pdo, require_user_id());
+$adminUserId = require_user_id();
+smartflow_require_admin($pdo, $adminUserId);
 
 
 
@@ -118,6 +120,7 @@ json_response([
     'success' => true,
 
     'alerts'  => $alerts,
+    'notices' => smartflow_alert_notices($pdo, $adminUserId),
 
 ]);
 

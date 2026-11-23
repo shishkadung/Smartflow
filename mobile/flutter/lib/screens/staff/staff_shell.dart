@@ -21,6 +21,8 @@ import '../../utils/recent_docs.dart';
 import '../../utils/tracking_id.dart';
 import '../../widgets/folder_contents.dart';
 import '../../widgets/folder_reminder.dart';
+import '../../widgets/alert_notices.dart';
+import '../../services/push_service.dart';
 import '../../widgets/profile_snapshot_feedback.dart';
 import '../../widgets/sf_help.dart';
 import '../../widgets/sf_page.dart';
@@ -670,6 +672,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
 
   List<dynamic> _alerts = [];
   List<Map<String, dynamic>> _reminders = const [];
+  List<Map<String, dynamic>> _notices = const [];
   Map<String, AlertActionState> _actions = const {};
   String? _error;
   bool _loading = true;
@@ -792,6 +795,7 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
+        _notices = noticesFrom(data);
         _loading = false;
         _lastLoaded = DateTime.now();
       });
@@ -812,6 +816,17 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
         });
       }
     }
+  }
+
+  void _openNotice(Map<String, dynamic> item) {
+    final user = context.read<AuthProvider>().user;
+    context.push(
+      pushRouteFor(
+        '${item['type']}',
+        widget.municipal ? 'admin' : 'staff',
+        accountingAdmin: user?.canManageAccountingOffice ?? false,
+      ),
+    );
   }
 
   void _openHistory(String docId) {
@@ -910,6 +925,8 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
             TextButton(onPressed: _load, child: const Text('Retry')),
             const SizedBox(height: 12),
           ],
+          if (!_loading && _notices.isNotEmpty)
+            AlertNoticesInbox(notices: _notices, onOpen: _openNotice),
           if (!_loading && _reminders.isNotEmpty)
             FolderRemindersInbox(reminders: _reminders, onOpen: _openHistory),
           if (_loading)

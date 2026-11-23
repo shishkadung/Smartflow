@@ -49,9 +49,10 @@ const tableDetail = (alert, office) => {
 const toneOf = (kind) => (kind === 'delayed' ? 'bad' : kind === 'due_soon' ? 'warn' : 'info')
 const pillOf = (alert) => (alert.kind === 'unconfirmed' ? 'Receipt not recorded' : alert.kind === 'delayed' ? (lateLabel(alert) || 'Overdue') : 'Due soon')
 
-export function AlertsContent({ alerts, reminders, error, loading, filter, onFilter, onRetry, onOpen }) {
+export function AlertsContent({ alerts, reminders, notices, onOpenNotice, error, loading, filter, onFilter, onRetry, onOpen }) {
   const list = alerts || []
   const sentReminders = reminders || []
+  const noticeList = notices || []
   const counts = {
     delayed: list.filter((a) => a.kind === 'delayed').length,
     due_soon: list.filter((a) => a.kind === 'due_soon').length,
@@ -69,6 +70,16 @@ export function AlertsContent({ alerts, reminders, error, loading, filter, onFil
         actions={!error ? <button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>{loading && alerts ? 'Refreshing…' : 'Refresh alerts'}</button> : null}
       />
       {error ? <div className="error" role="alert"><strong>{alerts ? 'Refresh failed' : 'Alerts unavailable'}</strong><p>{error}</p>{alerts ? <p>Showing previously loaded alerts; they may be out of date.</p> : null}<button type="button" className="btn-secondary" disabled={loading} onClick={onRetry}>{loading ? 'Retrying…' : 'Retry alerts'}</button></div> : null}
+      {alerts && noticeList.length > 0 ? <section className="card sf-life__panel alert-reminders alert-notices" aria-label="Notifications">
+        <h3 className="section-title">Notifications</h3>
+        <ul className="alert-reminders__list">{noticeList.map((item, index) => <li key={`${item.type}-${item.request_id ?? 'x'}-${index}`}>
+          <button type="button" className="alert-reminders__open" onClick={() => onOpenNotice?.(item)}>
+            <strong>{item.title}</strong>
+            <span className="alert-reminders__message">{item.detail}</span>
+            {item.at ? <span className="muted">{formatWhen(item.at)}</span> : null}
+          </button>
+        </li>)}</ul>
+      </section> : null}
       {alerts && sentReminders.length > 0 ? <section className="card sf-life__panel alert-reminders" aria-label="Reminders">
         <h3 className="section-title">Reminders from other offices</h3>
         <ul className="alert-reminders__list">{sentReminders.map(item => <li key={item.id}>
@@ -168,6 +179,12 @@ export default function AlertsPage() {
   const scope = `${user.role}:${user.office_id}`
   const alerts = snapshot?.scope === scope ? snapshot.alerts : null
   const reminders = snapshot?.scope === scope ? snapshot.reminders : null
+  const notices = snapshot?.scope === scope ? snapshot.notices : null
+  const openNotice = (item) => {
+    if (item.type === 'signup_pending') navigate('/admin/users')
+    else if (item.type === 'request_update') navigate(`/requests?tab=outbox&id=${encodeURIComponent(item.request_id)}`)
+    else navigate(`/requests?tab=inbox&id=${encodeURIComponent(item.request_id)}`)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -175,12 +192,12 @@ export default function AlertsPage() {
     setLoading(true)
     const request = user.role === 'admin' ? smartflow.accountantAlerts() : smartflow.alerts(user.office_id)
     request.then(data => {
-      if (!cancelled) { setSnapshot({ scope, alerts: data.alerts || [], reminders: data.reminders || [] }); setError('') }
+      if (!cancelled) { setSnapshot({ scope, alerts: data.alerts || [], reminders: data.reminders || [], notices: data.notices || [] }); setError('') }
     }).catch(err => {
       if (!cancelled) setError(err instanceof ApiError ? err.message : 'Could not load alerts')
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [user.role, user.office_id, scope, revision, retry, smartflow])
 
-  return <AlertsContent user={user} alerts={alerts} reminders={reminders} error={error} loading={loading} filter={filter} onFilter={setFilter} onRetry={() => setRetry(value => value + 1)} onOpen={id => navigate(`/documents?id=${encodeURIComponent(id)}`)} />
+  return <AlertsContent user={user} alerts={alerts} reminders={reminders} notices={notices} onOpenNotice={openNotice} error={error} loading={loading} filter={filter} onFilter={setFilter} onRetry={() => setRetry(value => value + 1)} onOpen={id => navigate(`/documents?id=${encodeURIComponent(id)}`)} />
 }

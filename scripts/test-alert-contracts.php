@@ -36,6 +36,22 @@ try {
     $f->check($f->call('alerts-list.php?office_id=3',$staff)[0]===403,'the incoming alert does not widen the office-only permission');
     [$status,$body]=$f->call('alerts-list.php?office_id=3',$admin);$sender=array_column($body['alerts']??[],null,'document_id');
     $f->check($status===200&&isset($sender['DOC-1902-000002'])&&($sender['DOC-1902-000002']['incoming']??false)===false,'the sending office still sees its own alert and it is not marked incoming');
+    // Notices beside the alerts: a request waiting for the office, an answer to the person's own request, sign-ups for administrators.
+    $req=$db->prepare("INSERT INTO document_requests(request_code,document_category,requested_by,requester_office_id,requester_role,handler_office_id,purpose,status,reviewed_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,NOW())");
+    $req->execute(['REQ-9001-0001','general',204,3,'staff',1,'Synthetic request waiting','pending',null]);
+    $req->execute(['REQ-9001-0002','general',201,1,'staff',3,'Synthetic request accepted','approved',date('Y-m-d H:i:s',time()-86400)]);
+    $req->execute(['REQ-9001-0003','general',201,1,'staff',3,'Synthetic request answered long ago','rejected',date('Y-m-d H:i:s',time()-86400*10)]);
+    $db->exec("INSERT INTO signup_requests(request_code,full_name,username,password_hash,office_id,requested_role,status) VALUES('SIGN-9001','Synthetic Applicant','synthetic_applicant','x',1,'staff','pending')");
+    [$status,$body]=$f->call('alerts-list.php?office_id=1',$staff);$types=array_column($body['notices']??[],'type','request_code');
+    $f->check($status===200&&($types['REQ-9001-0001']??'')==='request_new','a request waiting for the office is a notice for its staff');
+    $f->check(($types['REQ-9001-0002']??'')==='request_update'&&!isset($types['REQ-9001-0003']),'an answer to your own request shows for seven days, not longer');
+    $f->check(!in_array('signup_pending',array_column($body['notices']??[],'type'),true),'staff are not told about sign-ups');
+    [$status,$body]=$f->call('alerts-list.php?office_id=3',$admin);$mine=array_column($body['notices']??[],'type');
+    $f->check($status===200&&in_array('signup_pending',$mine,true)&&!in_array('request_new',$mine,true),'an administrator sees waiting sign-ups, and only requests for their own office');
+    [$status,$body]=$f->call('accountant-alerts.php',$admin);
+    $f->check($status===200&&in_array('signup_pending',array_column($body['notices']??[],'type'),true),'the municipal alert list carries the notices too');
+    $f->check(($f->call('alerts-list.php?office_id=1',$staff)[1]['notices'][0]['request_id']??0)>0,'a notice carries the request id for opening it');
+    $db->exec("DELETE FROM document_requests WHERE request_code LIKE 'REQ-9001-%'");$db->exec("DELETE FROM signup_requests WHERE request_code='SIGN-9001'");
     $db->exec("DELETE FROM movements WHERE document_id LIKE 'DOC-1904-%'");$db->exec("DELETE FROM documents WHERE id LIKE 'DOC-1904-%'");
     $indexes=$db->query("SHOW INDEX FROM movements WHERE Column_name='destination_office_id' AND Seq_in_index=1")->fetchAll();
     $f->check(count($indexes)===1,'fresh source schema has one destination lookup index');
