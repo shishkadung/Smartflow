@@ -516,70 +516,67 @@ class _DocumentsScreenState extends State<DocumentsScreen>
               ),
             ],
             const SizedBox(height: 12),
-            TextField(
-              controller: _searchController,
-              decoration: const InputDecoration(
-                labelText: 'Search ID, title or reference',
-                prefixIcon: Icon(Icons.search),
-              ),
-              onChanged: (v) {
-                _searchTimer?.cancel();
-                _searchTimer = Timer(const Duration(milliseconds: 400), () {
-                  setState(() => _query = v);
-                  _filterChanged();
-                });
-              },
-            ),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              dense: true,
-              title: Text(
-                'Sort folders · ${switch (_sort) {
-                  'waiting' => 'Longest wait',
-                  'recent' => 'Latest movement',
-                  _ => 'Urgency',
-                }}',
-                style: const TextStyle(fontSize: 14),
-              ),
+            Row(
               children: [
-                DropdownButtonFormField<String>(
-                  initialValue: _sort,
-                  decoration: const InputDecoration(labelText: 'Sort by'),
-                  isExpanded: true,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    height: 1.2,
-                    color: SfColors.ink,
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: const InputDecoration(
+                      labelText: 'Search ID, title or reference',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                    onChanged: (v) {
+                      _searchTimer?.cancel();
+                      _searchTimer = Timer(
+                        const Duration(milliseconds: 400),
+                        () {
+                          setState(() => _query = v);
+                          _filterChanged();
+                        },
+                      );
+                    },
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'urgency', child: Text('Urgency')),
-                    DropdownMenuItem(
+                ),
+                PopupMenuButton<String>(
+                  tooltip:
+                      'Sort folders · ${switch (_sort) {
+                        'waiting' => 'Longest wait',
+                        'recent' => 'Latest movement',
+                        _ => 'Urgency',
+                      }}',
+                  icon: const Icon(Icons.sort),
+                  initialValue: _sort,
+                  onSelected: (value) {
+                    setState(() => _sort = value);
+                    _filterChanged();
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'urgency', child: Text('Urgency')),
+                    PopupMenuItem(
                       value: 'waiting',
                       child: Text('Longest wait'),
                     ),
-                    DropdownMenuItem(
+                    PopupMenuItem(
                       value: 'recent',
                       child: Text('Latest movement'),
                     ),
                   ],
-                  onChanged: (value) {
-                    setState(() => _sort = value!);
-                    _filterChanged();
-                  },
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                _trayCounts.isEmpty
-                    ? 'Document count unavailable'
-                    : _total == 0
-                    ? '0 documents'
-                    : '${_offset + 1}–${_offset + rows.length} of $_total documents',
-                style: const TextStyle(fontSize: 14, color: SfColors.muted),
+            const SizedBox(height: 8),
+            if (_trayCounts.isEmpty || _total != 1 || _offset != 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  _trayCounts.isEmpty
+                      ? 'Document count unavailable'
+                      : _total == 0
+                      ? '0 documents'
+                      : '${_offset + 1}–${_offset + rows.length} of $_total documents',
+                  style: const TextStyle(fontSize: 14, color: SfColors.muted),
+                ),
               ),
-            ),
             if (rows.isEmpty && _error == null)
               SfEmptyState(
                 icon: Icons.folder_open_outlined,
