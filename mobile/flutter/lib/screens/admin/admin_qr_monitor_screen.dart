@@ -636,7 +636,11 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
                 ),
                 if (status != null && status.isNotEmpty)
                   Text(
-                    status,
+                    status.toUpperCase() == 'OUT'
+                        ? 'Sent'
+                        : status.toUpperCase() == 'IN'
+                        ? 'Received'
+                        : status,
                     style: const TextStyle(fontSize: 14, color: SfColors.blue),
                   ),
                 Text(
