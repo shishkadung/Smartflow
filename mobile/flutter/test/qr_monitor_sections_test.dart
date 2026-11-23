@@ -313,11 +313,11 @@ void main() {
     'a label figure the portal did not send is a dash, never a zero',
     (tester) async {
       final api = _Api();
-      api.answer['labels'] = {'active_folders': 14};
+      api.answer['labels'] = {'active_folders': 14, 'expired': 2};
       await _mount(tester, api);
       expect(_card(tester, find.text('Expired, reprint')), [
         'Expired, reprint',
-        '—',
+        '2',
         'Expire within 30 days',
         '—',
         'Folders still moving',

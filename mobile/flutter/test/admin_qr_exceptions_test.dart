@@ -172,7 +172,12 @@ void main() {
     (tester) async {
       final api = _Api();
       await _mount(tester, api);
-      expect(find.text('Custody exceptions'), findsOneWidget);
+      expect(find.text('Folders that need a look'), findsOneWidget);
+      await tester.ensureVisible(
+        find.text('What counts as a folder that needs a look'),
+      );
+      await tester.tap(find.text('What counts as a folder that needs a look'));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining(
           'Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents',
@@ -209,7 +214,7 @@ void main() {
     (tester) async {
       final api = _Api();
       await _mount(tester, api, office: 'BUD');
-      expect(find.text('Custody exceptions'), findsOneWidget);
+      expect(find.text('Folders that need a look'), findsOneWidget);
       expect(
         find.text(
           'Custody exceptions are available to Accounting administrators.',
@@ -246,7 +251,11 @@ void main() {
         findsOneWidget,
         reason: 'scan events still show',
       );
-      expect(find.text('3'), findsOneWidget, reason: 'the accepted count');
+      expect(
+        find.textContaining('3 accepted'),
+        findsOneWidget,
+        reason: 'the accepted count',
+      );
       api.failExceptions = false;
       await tester.tap(find.text('Retry exceptions'));
       await tester.pumpAndSettle();
@@ -265,11 +274,11 @@ void main() {
       await _mount(tester, api);
       expect(find.text('Retry QR monitor'), findsOneWidget);
       expect(find.text('No custody exceptions found'), findsNothing);
-      expect(find.text('Custody exceptions'), findsNothing);
+      expect(find.text('Folders that need a look'), findsNothing);
       api.failScans = false;
       await tester.tap(find.text('Retry QR monitor'));
       await tester.pumpAndSettle();
-      expect(find.text('Custody exceptions'), findsOneWidget);
+      expect(find.text('Folders that need a look'), findsOneWidget);
       expect(find.text('DOC-2026-000077'), findsOneWidget);
     },
   );

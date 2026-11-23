@@ -55,6 +55,7 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
   /// Custody exceptions are read apart from the scan log: their failure never hides the scans, and the other way round.
   List<Map<String, dynamic>> _exceptions = const [];
   String _exceptionsError = '';
+  String _exceptionKind = 'all';
 
   Object get _identity {
     final auth = context.read<AuthProvider>();
@@ -292,11 +293,7 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
         children: [
           const SfAuthenticatedPageHeader(),
           const SizedBox(height: 12),
-          SfAdminPageOverviewCard(
-            screen: SfAdminScreen.qrMonitor,
-            compact: true,
-            bodyOverride: 'Accepted and rejected scans (last $windowLabel).',
-          ),
+          const SfPageTitle(title: 'QR scan monitor'),
           if (_error != null) ...[
             const SizedBox(height: 12),
             SfErrorBanner(
@@ -346,33 +343,29 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
               style: TextStyle(color: SfColors.muted),
             )
           else ...[
-            SfStatStrip(
-              children: [
-                SfDashboardStatCell(
-                  value: '$accepted',
-                  label: 'Accepted',
-                  sublabel: '',
-                  color: SfColors.navy,
-                ),
-                SfDashboardStatCell(
-                  value: '$rejected',
-                  label: 'Rejected',
-                  sublabel: '',
-                  color: SfColors.countInk(rejected, live: SfColors.red),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
             SfSecondaryOutlineButton(
-              label: _exporting ? 'Exporting…' : 'Download scan CSV',
+              label: _exporting ? 'Preparing…' : 'Download scan CSV',
               icon: Icons.table_chart_outlined,
               onPressed: _exporting || !_fresh ? null : _exportCsv,
             ),
             ..._exceptionsPanel(),
-            if (_labels != null) ...[
+            if (_labels != null &&
+                ((num.tryParse('${_labels!['expired']}') ?? 0) > 0 ||
+                    (num.tryParse('${_labels!['expiring_30d']}') ?? 0) >
+                        0)) ...[
               const SizedBox(height: 16),
               QrLabelStatus(labels: _labels!),
             ],
+            const SizedBox(height: 24),
+            Text(
+              'Scan events · last $windowLabel',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$accepted accepted · $rejected refused',
+              style: const TextStyle(fontSize: 15, color: SfColors.muted),
+            ),
             if (_suspicious.isNotEmpty) ...[
               const SizedBox(height: 16),
               const Text(
@@ -408,9 +401,9 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
               QrScansPerDay(days: _daily),
             ],
             const SizedBox(height: 16),
-            Text(
-              'Recent events (${_events.length})',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            const Text(
+              'Latest scans',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(height: 8),
             if (_events.isEmpty)
@@ -421,15 +414,10 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
               )
             else
               ..._events.map(_eventTile),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             const Text(
               'Admin & account activity · last 7 days',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Sign-up reviews, user changes, thresholds, and request decisions.',
-              style: TextStyle(fontSize: 14, color: SfColors.muted),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
             ),
             const SizedBox(height: 8),
             if (_activity.isEmpty)
@@ -447,26 +435,32 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
     );
   }
 
-  /// Custody exceptions, as the web QR monitor shows them: only for Accounting, and honest about what was verified.
+  /// Folders that need a look, as the web QR monitor shows them: only for Accounting, with a filter by what is wrong.
   List<Widget> _exceptionsPanel() {
+    final counts = <String, int>{};
+    for (final ex in _exceptions) {
+      final type = '${ex['exception_type'] ?? ''}';
+      counts[type] = (counts[type] ?? 0) + 1;
+    }
+    final kind = _exceptionKind == 'all' || counts.containsKey(_exceptionKind)
+        ? _exceptionKind
+        : 'all';
+    final shown = kind == 'all'
+        ? _exceptions
+        : _exceptions.where((e) => '${e['exception_type']}' == kind).toList();
     return [
-      const SizedBox(height: 16),
+      const SizedBox(height: 20),
       const Text(
-        'Custody exceptions',
-        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        'Folders that need a look',
+        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: 8),
       if (!_canReadExceptions)
         const Text(
           'Custody exceptions are available to Accounting administrators.',
           style: TextStyle(fontSize: 14, color: SfColors.muted),
         )
       else ...[
-        const Text(
-          'Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents across recorded folder history.',
-          style: TextStyle(fontSize: 14, color: SfColors.muted, height: 1.4),
-        ),
-        const SizedBox(height: 8),
         if (_exceptionsError.isNotEmpty) ...[
           SfErrorBanner(
             message: 'Custody exceptions unavailable. $_exceptionsError',
@@ -482,8 +476,32 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
             title: 'No custody exceptions found',
             subtitle: 'Nothing was flagged in the recorded folder history.',
           )
-        else
-          ..._exceptions.map(
+        else ...[
+          if (counts.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: Text('All ${_exceptions.length}'),
+                    selected: kind == 'all',
+                    onSelected: (_) => setState(() => _exceptionKind = 'all'),
+                  ),
+                  for (final entry in counts.entries)
+                    ChoiceChip(
+                      label: Text(
+                        '${sfExceptionKind(entry.key).label} ${entry.value}',
+                      ),
+                      selected: kind == entry.key,
+                      onSelected: (_) =>
+                          setState(() => _exceptionKind = entry.key),
+                    ),
+                ],
+              ),
+            ),
+          ...shown.map(
             (ex) => SfExceptionTile(
               exception: ex,
               onOpen: () => context.push(
@@ -492,6 +510,29 @@ class _AdminQrMonitorScreenState extends State<AdminQrMonitorScreen> {
               ),
             ),
           ),
+        ],
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: const ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              'What counts as a folder that needs a look',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            expandedAlignment: Alignment.centerLeft,
+            childrenPadding: EdgeInsets.only(bottom: 8),
+            children: [
+              Text(
+                'Missing receipt records after 24 hours, receiver mismatches, route gaps and incomplete DV contents across recorded folder history.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: SfColors.muted,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     ];
   }

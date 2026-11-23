@@ -170,14 +170,14 @@ void main() {
       });
       await _mount(tester, auth, const AdminQrMonitorScreen());
       expect(find.text('Synthetic monitor unavailable'), findsOneWidget);
-      expect(find.text('0'), findsNothing);
+      expect(find.textContaining('accepted ·'), findsNothing);
       expect(find.text('No scan events'), findsNothing);
       expect(find.text('No admin actions'), findsNothing);
       expect(find.byType(SfSecondaryOutlineButton), findsNothing);
       failing = false;
       await tester.tap(find.text('Retry QR monitor'));
       await tester.pumpAndSettle();
-      expect(find.text('0'), findsNWidgets(2));
+      expect(find.text('0 accepted · 0 refused'), findsOneWidget);
       expect(find.text('No scan events'), findsOneWidget);
       expect(find.text('No admin actions'), findsOneWidget);
       expect(_exportButton(tester).onPressed, isNotNull);
