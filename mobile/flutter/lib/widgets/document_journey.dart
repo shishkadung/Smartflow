@@ -142,7 +142,9 @@ class _JourneyStep extends StatelessWidget {
                     if ('${step['remarks'] ?? ''}'.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        '${step['remarks']}',
+                        '${step['remarks']}'.startsWith('DEMO SIMULATION')
+                            ? 'Sample record for demonstration only.'
+                            : '${step['remarks']}',
                         style: const TextStyle(
                           fontSize: 14,
                           color: SfColors.ink,
