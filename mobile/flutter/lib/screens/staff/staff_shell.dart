@@ -233,10 +233,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
         children: [
-          const SfPageTitle(
-            title: 'Dashboard',
-            subtitle: 'Manage your office’s physical folders.',
-          ),
+          const SfPageTitle(title: 'Dashboard'),
           const SizedBox(height: 16),
           if (_error != null) ...[
             SfErrorBanner(

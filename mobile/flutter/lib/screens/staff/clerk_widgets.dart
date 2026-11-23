@@ -1192,20 +1192,6 @@ class SfClerkActiveDocumentRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: SfColors.green.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    SfIcons.documents,
-                    size: 20,
-                    color: SfColors.green,
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1304,7 +1290,6 @@ class SfClerkIncomingDocRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fromColor = SfColors.dept(fromOfficeCode);
     return SfFormCard(
       padding: const EdgeInsets.all(12),
       flat: true,
@@ -1316,20 +1301,6 @@ class SfClerkIncomingDocRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: SfColors.blue.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.local_shipping_rounded,
-                    size: 20,
-                    color: SfColors.blue,
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1367,21 +1338,18 @@ class SfClerkIncomingDocRow extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: fromColor.withValues(alpha: 0.12),
+                              color: SfColors.bg2,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: fromColor.withValues(alpha: 0.25),
-                              ),
                             ),
                             child: Text(
                               sentToOfficeCode != null &&
                                       sentToOfficeCode!.isNotEmpty
                                   ? 'Sent · $fromOfficeCode → $sentToOfficeCode'
                                   : 'Sent · $fromOfficeCode',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: fromColor,
+                                color: SfColors.ink,
                               ),
                             ),
                           ),
