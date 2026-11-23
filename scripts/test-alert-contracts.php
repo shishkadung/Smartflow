@@ -25,6 +25,18 @@ try {
     [$status,$body]=$f->call('accountant-alerts.php',$admin);$rules=array_column($body['alerts'],null,'document_id');
     $f->check($status===200&&$rules['DOC-1902-000001']['max_hours']===3&&$rules['DOC-1902-000001']['kind']==='delayed','complete alert cohort retains configured processing limits');
     $f->check($rules['DOC-1902-000002']['max_hours']===2&&$rules['DOC-1902-000002']['kind']==='unconfirmed','complete alert cohort retains distinct receipt limits');
+    // The receiving office is told about a folder sent to it and not yet received, under the same receipt limit the sender sees.
+    $db->exec("INSERT INTO documents(id,title,type,origin_office_id,created_by) VALUES('DOC-1904-000001','Synthetic just sent','Others: Rule',3,204),('DOC-1904-000002','Synthetic received late','Others: Rule',3,204),('DOC-1904-000003','Synthetic sent to another office','Others: Rule',3,204)");
+    $db->exec("INSERT INTO movements(document_id,office_id,status,user_id,scanned_at,destination_office_id) VALUES('DOC-1904-000001',3,'OUT',204,DATE_SUB(NOW(),INTERVAL 1 HOUR),1),('DOC-1904-000002',3,'OUT',204,DATE_SUB(NOW(),INTERVAL 5 HOUR),1),('DOC-1904-000002',1,'IN',201,DATE_SUB(NOW(),INTERVAL 4 HOUR),NULL),('DOC-1904-000003',3,'OUT',204,DATE_SUB(NOW(),INTERVAL 5 HOUR),2)");
+    [$status,$body]=$f->call('alerts-list.php?office_id=1',$staff);$incoming=array_column($body['alerts']??[],null,'document_id');
+    $f->check($status===200&&isset($incoming['DOC-1902-000002'])&&$incoming['DOC-1902-000002']['kind']==='unconfirmed'&&($incoming['DOC-1902-000002']['incoming']??false)===true,'the receiving office gets a Receipt not recorded alert for a folder sent to it and not received');
+    $f->check(str_contains($incoming['DOC-1902-000002']['detail']??'','Sent to your office from')&&str_contains($incoming['DOC-1902-000002']['title']??'','Waiting for your office')&&($incoming['DOC-1902-000002']['max_hours']??0)===2,'the incoming alert says who sent it and uses the receipt limit of the sending office');
+    $f->check(!isset($incoming['DOC-1904-000001']),'a folder sent less than the receipt limit ago is not yet an alert');
+    $f->check(!isset($incoming['DOC-1904-000002'])&&!isset($incoming['DOC-1904-000003']),'a received folder and a folder sent to another office are not alerts for this office');
+    $f->check($f->call('alerts-list.php?office_id=3',$staff)[0]===403,'the incoming alert does not widen the office-only permission');
+    [$status,$body]=$f->call('alerts-list.php?office_id=3',$admin);$sender=array_column($body['alerts']??[],null,'document_id');
+    $f->check($status===200&&isset($sender['DOC-1902-000002'])&&($sender['DOC-1902-000002']['incoming']??false)===false,'the sending office still sees its own alert and it is not marked incoming');
+    $db->exec("DELETE FROM movements WHERE document_id LIKE 'DOC-1904-%'");$db->exec("DELETE FROM documents WHERE id LIKE 'DOC-1904-%'");
     $indexes=$db->query("SHOW INDEX FROM movements WHERE Column_name='destination_office_id' AND Seq_in_index=1")->fetchAll();
     $f->check(count($indexes)===1,'fresh source schema has one destination lookup index');
     $db->exec('ALTER TABLE movements DROP INDEX idx_movements_destination');

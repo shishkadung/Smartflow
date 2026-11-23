@@ -96,6 +96,51 @@ foreach ($rows as $r) {
     $alerts[] = $alert;
 }
 
+// Folders another office has sent to this one that are still not received. The folder stays on the sender's side until this
+// office receives it, so without this the receiving office would have no alert for a folder waiting for it. It follows the
+// same receipt limit the sender sees, shows the same "Receipt not recorded" kind and changes no custody state.
+$stmtIncoming = $pdo->prepare("
+    SELECT
+        d.id AS document_id,
+        d.title,
+        d.type AS document_type,
+        latest.status        AS last_status,
+        latest.office_id     AS last_office_id,
+        latest.scanned_at    AS last_scanned_at,
+        latest.office_name   AS last_office_name,
+        TIMESTAMPDIFF(HOUR, latest.scanned_at, NOW()) AS hours_pending
+    FROM documents d
+    JOIN (
+        SELECT m.document_id, m.status, m.office_id, m.scanned_at, m.destination_office_id, o.name AS office_name
+        FROM movements m
+        JOIN offices o ON o.id = m.office_id
+        WHERE m.id = (
+            SELECT m2.id
+            FROM movements m2
+            WHERE m2.document_id = m.document_id
+            ORDER BY m2.scanned_at DESC, m2.id DESC
+            LIMIT 1
+        )
+    ) latest ON latest.document_id = d.id
+    WHERE latest.status = 'OUT'
+      AND latest.destination_office_id = :oid
+      AND latest.office_id <> :oid2
+      AND NOT {$trailCompleteSql}
+    ORDER BY latest.scanned_at ASC
+");
+$stmtIncoming->execute([':oid' => $officeId, ':oid2' => $officeId]);
+foreach ($stmtIncoming->fetchAll() as $r) {
+    // The receipt limit is the sending office's rule for this document type, as the sender and the administrator see it.
+    $alert = smartflow_build_alert_from_row($pdo, $r + ['document_due_at' => null], (int)$r['last_office_id']);
+    if ($alert === null) {
+        continue;
+    }
+    $alert['title'] = $r['document_id'] . ' · Waiting for your office';
+    $alert['detail'] = 'Sent to your office from ' . $r['last_office_name'] . " · waiting {$alert['hours_pending']} hours · due " . smartflow_due_at_display((string)$alert['due_at']);
+    $alert['incoming'] = true;
+    $alerts[] = $alert;
+}
+
 json_response([
     'success'     => true,
     'office_id'   => $officeId,
