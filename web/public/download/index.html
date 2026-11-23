@@ -55,8 +55,8 @@ h1 em { font-style: normal; background: linear-gradient(90deg, #9cc0ff, #ffffff)
 .phones { position: relative; display: flex; justify-content: center; align-items: flex-start; height: 470px; overflow: hidden; padding-top: 6px; }
 .phone { width: clamp(150px, 21vw, 232px); flex: none; border-radius: 30px; border: 8px solid #060e1c; background: #060e1c; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.14); }
 .phone img { display: block; width: 100%; height: auto; }
-.phone.a { transform: rotate(-5deg) translateY(30px); margin-right: -26px; z-index: 1; }
-.phone.b { transform: rotate(4deg); z-index: 2; }
+.phone.a { transform: rotate(-5deg) translateY(30px); margin-right: -96px; z-index: 2; }
+.phone.b { transform: rotate(4deg); z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .copy > * { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
   .copy > *:nth-child(2) { animation-delay: .07s; } .copy > *:nth-child(3) { animation-delay: .14s; }
@@ -66,7 +66,6 @@ h1 em { font-style: normal; background: linear-gradient(90deg, #9cc0ff, #ffffff)
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes floatA { 0%,100% { transform: rotate(-5deg) translateY(30px); } 50% { transform: rotate(-5deg) translateY(18px); } }
 @keyframes floatB { 0%,100% { transform: rotate(4deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-12px); } }
-.sample { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: rgba(255,255,255,0.78); z-index: 3; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
 
 /* Content */
 main { max-width: 66rem; margin: 0 auto; padding: 48px 16px 72px; }
@@ -132,10 +131,9 @@ footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
       <ul class="facts" id="facts"></ul>
       <p class="err" id="error" hidden>The version details could not be loaded, so this page cannot say which version this is. The button still downloads the app.</p>
     </div>
-    <div class="phones" role="img" aria-label="Two screens of the SmartFlow app: the opening screen with the SmartFlow mark, and the Dashboard with folders on the desk">
+    <div class="phones" role="img" aria-label="Two screens of the SmartFlow app: the opening screen with the SmartFlow mark in front of the Dashboard with folders on the desk">
       <div class="phone a"><img src="/download/img/app-splash.webp?v=2" alt="" width="540" height="1170" decoding="async"></div>
       <div class="phone b"><img src="/download/img/app-home.webp?v=2" alt="" width="540" height="1170" decoding="async"></div>
-      <div class="sample">Sample data</div>
     </div>
   </div>
 </div>
