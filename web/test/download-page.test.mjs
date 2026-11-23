@@ -40,7 +40,7 @@ test('the button works and an honest notice shows when the version file cannot b
 test('the page is not offered to search engines and keeps readable sizes', () => {
   assert.match(page, /<meta name="robots" content="noindex">/)
   assert.match(page, /font: 18px\//)
-  assert.match(page, /min-height: 60px/)
+  assert.ok(Number(page.match(/\.download \{[^}]*min-height: (\d+)px/)[1]) >= 60, 'the download button is at least 60 px high')
   assert.match(page, /outline: 3px solid/)
   assert.match(page, /prefers-color-scheme: dark/)
 })
