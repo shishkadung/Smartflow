@@ -155,7 +155,18 @@ test('the three download buttons shrink and wrap inside the summary card, so the
 
 test('the page no longer renders the Needs a look panel, the part tabs or the folded rows', async () => {
   const jsx = await read('pages/AdminReportsPage.jsx')
-  assert.ok(!jsx.includes('<ReportAttention') && !jsx.includes('<ReportRegister') && !jsx.includes('className="report-fold"') && !jsx.includes('label="Report parts"'))
+  assert.ok(!jsx.includes('<ReportAttention') && !jsx.includes('<ReportRegister') && !jsx.includes('label="Report parts"'))
+})
+
+test('Workflow monitoring and Department performance are back in one closed row that loads them only when opened', async () => {
+  const jsx = await read('pages/AdminReportsPage.jsx')
+  assert.ok(jsx.includes('<ReportDepartmentsFold />') && jsx.includes('Offices month by month') && jsx.includes('How the work moves'))
+  assert.match(jsx, /\{open \? children : null\}/)
+  assert.match(jsx, /<ReportFold title="How the work moves[^>]*><WorkflowMonitoring \/><\/ReportFold>/)
+  assert.match(jsx, /<ReportFold title="Offices month by month"><DepartmentPerformance \/><\/ReportFold>/)
+  const { ReportDepartmentsFold } = await server.ssrLoadModule('/src/pages/AdminReportsPage.jsx')
+  const html = renderToStaticMarkup(React.createElement(ReportDepartmentsFold))
+  assert.ok((html.match(/report-fold/g) || []).length === 2 && html.includes('Offices month by month') && html.includes('How the work moves') && !html.includes('Workflow monitoring'))
 })
 
 test('the attention panel lists up to three folders with a problem and opens the register or the exceptions', async () => {

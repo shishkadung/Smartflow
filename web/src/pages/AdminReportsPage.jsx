@@ -6,6 +6,8 @@ import { CoaSummaryHero, EXCEPTION_KINDS, ExceptionCard, LifeEmpty, LifeSkeleton
 import { formatWhen, reportPeriodBounds } from '../tracking.js'
 import { reportPeriodQuery, reportViewFromSearch, reportViewParams } from '../report-navigation.js'
 import ReportRegister from '../components/ReportRegister.jsx'
+import DepartmentPerformance from '../components/DepartmentPerformance.jsx'
+import WorkflowMonitoring from '../components/WorkflowMonitoring.jsx'
 import { formatHours } from '../report-metrics.js'
 import { scrollBehavior } from '../motion.js'
 
@@ -258,11 +260,29 @@ export default function AdminReportsPage() {
         </div>
       </CoaSummaryHero>
       <ReportOfficeTotals data={data} loading={loading} periodNoun={periodNoun} />
+      <ReportDepartmentsFold />
       {exportError ? <div className="error" role="alert">Export could not be prepared. {exportError} The loaded report remains available.</div> : null}
         </div>
       </div>
     </div>
   )
+}
+
+/** One closed row that loads its report only once it is opened, so a closed page makes no extra requests. */
+function ReportFold({ title, children }) {
+  const [open, setOpen] = useState(false)
+  return <details className="report-fold" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{title}</summary>
+    {open ? children : null}
+  </details>
+}
+
+/** Workflow monitoring and Department performance, each in its own closed row so only one long part opens at a time. */
+export function ReportDepartmentsFold() {
+  return <>
+    <ReportFold title="How the work moves: refused scans, workload, waiting time"><WorkflowMonitoring /></ReportFold>
+    <ReportFold title="Offices month by month"><DepartmentPerformance /></ReportFold>
+  </>
 }
 
 /** A plain sentence first, then two plain rows; hidden for an older API that does not send the figures. */
