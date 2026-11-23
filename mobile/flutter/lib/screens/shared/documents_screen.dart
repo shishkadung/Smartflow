@@ -391,7 +391,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                       ? null
                       : widget.municipal
                       ? 'Browse folders across all offices.'
-                      : 'Find and follow your office’s folders.',
+                      : null,
                 ),
               ),
               IconButton(
@@ -401,7 +401,7 @@ class _DocumentsScreenState extends State<DocumentsScreen>
               ),
             ],
           ),
-          if (_updated != null)
+          if (_updated != null && _error != null)
             Text(
               '${_error == null ? 'Updated' : 'Last successful update'} ${DateFormat.Hms().format(_updated!)}',
               style: const TextStyle(fontSize: 13, color: SfColors.muted),

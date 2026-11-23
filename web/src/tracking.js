@@ -145,6 +145,7 @@ export function movementNote(m) {
     m?.office_name && m?.destination_office_name && m?.destination_office_code
       ? `Forwarded from ${m.office_name} → ${m.destination_office_name} (${m.destination_office_code})` : null,
   ]
+  if (remarks.startsWith('DEMO SIMULATION')) return { isReturn: false, note: 'Sample record for demonstration only.' }
   if (!remarks || boilerplate.includes(remarks)) {
     return { isReturn: false, note: '' }
   }
