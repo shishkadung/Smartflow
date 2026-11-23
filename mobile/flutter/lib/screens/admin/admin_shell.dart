@@ -2286,9 +2286,10 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   ),
                 ),
               ),
-              OutlinedButton(
+              IconButton(
+                tooltip: 'Refresh',
+                icon: const Icon(Icons.refresh_rounded),
                 onPressed: _loading ? null : _refresh,
-                child: const Text('Refresh'),
               ),
             ],
           ),
@@ -2356,18 +2357,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               children: [
                 const Text(
                   'COA support summary',
-                  style: TextStyle(fontSize: 13, color: SfColors.muted),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _periodLabel,
-                  style: const TextStyle(
-                    fontSize: 24,
+                  style: TextStyle(
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: SfColors.navy,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   docsInPeriod == null
                       ? 'Activity count not verified'
