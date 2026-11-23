@@ -63,7 +63,7 @@ class _JourneyStep extends StatelessWidget {
     final complete = current && doc['tray'] == 'completed';
     final duration = complete
         ? ''
-        : '${elapsedLabel(step['elapsed_hours'])} ${step['duration_kind'] == 'at_office' ? 'at this office' : 'on the way'}${current ? ' so far' : ''}';
+        : '${elapsedLabel(step['elapsed_hours'])} ${step['duration_kind'] == 'at_office' ? 'here' : 'on the way'}';
     final who = '${step['user_name'] ?? ''}';
     final meta = [
       if (who.isNotEmpty) who,
