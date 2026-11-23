@@ -196,7 +196,7 @@ void main() {
       final api = _Api()..failStats = true;
       await _mount(tester, api);
       expect(
-        find.textContaining('Municipal snapshot unavailable.'),
+        find.textContaining('Municipal overview unavailable.'),
         findsOneWidget,
       );
       expect(_profile(tester).inFlow, isNull);
@@ -206,7 +206,7 @@ void main() {
       await tester.tap(find.text('Retry snapshot'));
       await tester.pumpAndSettle();
       expect(_profile(tester).inFlow, '24');
-      expect(find.textContaining('System online'), findsOneWidget);
+      expect(find.textContaining('System online'), findsNothing);
       expect(find.textContaining('unavailable.'), findsNothing);
     },
   );
@@ -258,7 +258,7 @@ void main() {
       api.failStatus = false;
       await tester.tap(find.text('Retry snapshot'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('System online'), findsOneWidget);
+      expect(find.textContaining('System online'), findsNothing);
     },
   );
 

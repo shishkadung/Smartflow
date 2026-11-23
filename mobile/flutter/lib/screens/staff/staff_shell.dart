@@ -2322,16 +2322,6 @@ class _ClerkProfileViewState extends State<_ClerkProfileView> {
                   context.go(sfProfileRouteForRole(user.role, security: true)),
             ),
           ],
-          const SizedBox(height: 12),
-          Text(
-            'Municipality of Urbiztondo · Official document tracking · COA support',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: SfColors.muted.withValues(alpha: 0.85),
-              height: 1.4,
-            ),
-          ),
         ],
       ),
     );
@@ -2493,16 +2483,6 @@ class _HeadProfileViewState extends State<_HeadProfileView> {
                   context.go(sfProfileRouteForRole(user.role, security: true)),
             ),
           ],
-          const SizedBox(height: 12),
-          Text(
-            'Municipality of Urbiztondo · Official document tracking · COA support',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: SfColors.muted.withValues(alpha: 0.85),
-              height: 1.4,
-            ),
-          ),
         ],
       ),
     );

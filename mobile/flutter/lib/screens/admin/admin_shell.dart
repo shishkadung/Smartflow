@@ -294,19 +294,16 @@ class _AdminProfileViewState extends State<AdminProfileView> {
             ),
           ] else ...[
             const SizedBox(height: 4),
-            const SfPageTitle(
-              title: 'Profile',
-              subtitle: 'Your municipal account and oversight summary.',
-            ),
+            const SfPageTitle(title: 'Profile'),
             const SizedBox(height: 16),
             ProfileSnapshotFeedback(
               updatedAt: _statsUpdated,
               error: _statsError,
               loading: _statsLoading,
               onRetry: _loadMunicipalStats,
-              label: 'Municipal snapshot',
+              label: 'Municipal overview',
             ),
-            if (_apiOnline != null) ...[
+            if (_apiOnline == false) ...[
               SfAdminSystemStatusBanner(
                 apiOnline: _apiOnline!,
                 onTap: () => context.go('/admin/system'),
@@ -328,8 +325,8 @@ class _AdminProfileViewState extends State<AdminProfileView> {
                 user: user,
                 roleLabel:
                     'Administrator · ${user.officeName} (${user.officeCode})',
-                deskSectionTitle: 'Municipal snapshot',
-                stat1Label: 'Active docs',
+                deskSectionTitle: 'Municipal overview',
+                stat1Label: 'Active',
                 stat2Label: 'Overdue',
                 stat3Label: 'Sign-ups',
                 inFlow: _activeDocs,
@@ -345,16 +342,6 @@ class _AdminProfileViewState extends State<AdminProfileView> {
                   context.go(sfProfileRouteForRole(user.role, security: true)),
             ),
           ],
-          const SizedBox(height: 12),
-          Text(
-            'Municipality of Urbiztondo · Official document tracking · COA support',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: SfColors.muted.withValues(alpha: 0.85),
-              height: 1.4,
-            ),
-          ),
         ],
       ),
     );
