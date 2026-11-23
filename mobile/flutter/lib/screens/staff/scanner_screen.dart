@@ -735,45 +735,41 @@ class _ScannerScreenState extends State<ScannerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Scan folder QR',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: SfColors.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: paused
-                      ? SfColors.green.withValues(alpha: 0.12)
-                      : SfColors.blue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  loaded
-                      ? 'Folder loaded'
-                      : paused
-                      ? 'Camera paused'
-                      : 'Camera ready',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: paused ? SfColors.green : SfColors.blue,
+          if (paused || loaded) ...[
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: paused
+                        ? SfColors.green.withValues(alpha: 0.12)
+                        : SfColors.blue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    loaded
+                        ? 'Folder loaded'
+                        : paused
+                        ? 'Camera paused'
+                        : 'Camera ready',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: paused ? SfColors.green : SfColors.blue,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Stack(
@@ -934,7 +930,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           title: user.canManageAccountingOffice ? 'Folder lookup' : 'Scan',
           subtitle: user.canManageAccountingOffice
               ? 'Look up a folder by QR or tracking ID. Office staff record receiving and sending.'
-              : 'Point the camera at the folder’s QR, or type its tracking ID.',
+              : null,
         ),
         const SizedBox(height: 14),
         if (doc != null)
