@@ -2556,111 +2556,133 @@ class SfAlertCardWithActions extends StatelessWidget {
     required this.subtitle,
     required this.pill1,
     required this.pill2,
+    this.docId = '',
+    this.due = '',
     this.rule,
     this.primaryTone = SfPillTone.danger,
     this.secondaryTone = SfPillTone.warning,
     this.onOpen,
-    this.onRemindLater,
-    this.openLabel = 'Open',
   });
 
   final String title;
   final String subtitle;
   final String pill1;
   final String pill2;
+  final String docId;
+  final String due;
   final String? rule;
   final SfPillTone primaryTone;
   final SfPillTone secondaryTone;
   final VoidCallback? onOpen;
-  final VoidCallback? onRemindLater;
-  final String openLabel;
 
-  /// One quiet card like a row of the web Alerts table: the whole card opens the folder; hiding it for a day is a small text link.
+  /// One row of the web Alerts table as a card: tracking ID and status on top, then the folder, where it is, and when it was due. The whole card opens the folder.
   @override
   Widget build(BuildContext context) {
     final safeTitle = title.trim().isEmpty ? 'Document alert' : title.trim();
-    final safeSubtitle = subtitle.trim().isEmpty
-        ? 'Open this folder to follow up'
-        : subtitle.trim();
+    final safeSubtitle = subtitle.trim();
     final safeRule = rule?.trim() ?? '';
     final safePill1 = pill1.trim().isEmpty ? 'Needs follow-up' : pill1.trim();
     final safePill2 = pill2.trim();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: SfFormCard(
         padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InkWell(
-              onTap: onOpen,
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      safeTitle,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        height: 1.3,
-                        color: SfColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      safeSubtitle,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: SfColors.muted,
-                        height: 1.4,
-                      ),
-                    ),
-                    if (safeRule.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        safeRule,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: SfColors.muted,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+        child: Semantics(
+          button: onOpen != null,
+          label: 'Open $docId $safeTitle',
+          child: InkWell(
+            onTap: onOpen,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SfStatusPill(label: safePill1, tone: primaryTone),
-                        if (safePill2.isNotEmpty)
-                          SfStatusPill(label: safePill2, tone: secondaryTone),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (docId.isNotEmpty)
+                              Text(
+                                docId,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.2,
+                                  color: SfColors.navy,
+                                ),
+                              ),
+                            SfStatusPill(label: safePill1, tone: primaryTone),
+                            if (safePill2.isNotEmpty)
+                              SfStatusPill(
+                                label: safePill2,
+                                tone: secondaryTone,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          safeTitle,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                            height: 1.3,
+                            color: SfColors.ink,
+                          ),
+                        ),
+                        if (safeSubtitle.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            safeSubtitle,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: SfColors.ink,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                        if (due.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Due $due',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: SfColors.muted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                        if (safeRule.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            safeRule,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: SfColors.muted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: SfColors.muted,
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (onRemindLater != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: onRemindLater,
-                  style: TextButton.styleFrom(
-                    foregroundColor: SfColors.muted,
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  child: const Text(
-                    'Hide until tomorrow',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );

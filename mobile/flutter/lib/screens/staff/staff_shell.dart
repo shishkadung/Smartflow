@@ -804,32 +804,6 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
     }
   }
 
-  Future<void> _remindLater(Map<String, dynamic> a) async {
-    final id = a['document_id']?.toString() ?? '';
-    final kind = a['kind']?.toString() ?? '';
-    if (id.isEmpty || kind.isEmpty) return;
-    await AlertActionsStore.snooze(id, kind, const Duration(hours: 24));
-    await _refreshActions(_alerts);
-    await _syncAlertBadge();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Hidden until tomorrow. Undo if you still need it.',
-          ),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () async {
-              await AlertActionsStore.unsnooze(id, kind);
-              await _refreshActions(_alerts);
-              await _syncAlertBadge();
-            },
-          ),
-        ),
-      );
-    }
-  }
-
   Future<void> _load({bool silent = false}) async {
     if (!mounted ||
         !context.read<AuthProvider>().isAuthenticated ||
@@ -885,12 +859,6 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
   String _compactText(dynamic value) =>
       value?.toString().replaceAll(RegExp(r'\s+'), ' ').trim() ?? '';
 
-  int _asInt(dynamic value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
   Widget _buildAlertCard(Map<String, dynamic> m) {
     final kind = m['kind']?.toString() ?? 'delayed';
     final delayed = kind == 'delayed';
@@ -900,11 +868,6 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
         kind == 'unconfirmed';
     final docId = _compactText(m['document_id']);
     final docTitle = _compactText(m['document_title']);
-    final hours = _asInt(m['hours_pending']);
-    final days = hours ~/ 24;
-    final pendingLabel = days > 0
-        ? '$days day${days == 1 ? '' : 's'}'
-        : '${hours}h';
     final late = alertLateLabel(m);
     final pill1 = delayed
         ? (late.isNotEmpty ? late : 'Overdue')
@@ -917,25 +880,20 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
     final deadline = _compactText(m['due_at_display']).isNotEmpty
         ? _compactText(m['due_at_display'])
         : _compactText(m['due_at']);
-    final threshold = _compactText(m['threshold_rule']);
-    final rule = [
-      if (detail.isNotEmpty) detail,
-      if (deadline.isNotEmpty && !detailAlreadyShowsDeadline(detail))
-        'Deadline: $deadline',
-      if (threshold.isNotEmpty && threshold != detail)
-        plainThresholdRule(threshold),
-    ].join('\n');
-    final title = docTitle.isNotEmpty
-        ? docTitle
-        : (docId.isNotEmpty ? docId : 'Document alert');
-    final subtitle = [
-      if (docId.isNotEmpty) docId,
-      if (office.isNotEmpty) isOut ? 'Sent from $office' : 'At $office',
-      '$pendingLabel since ${isOut ? 'sending' : 'receipt'}',
-    ].join(' · ');
+    final rule = detail.isEmpty || detailAlreadyShowsDeadline(detail)
+        ? ''
+        : detail;
+    final title = docTitle.isNotEmpty ? docTitle : 'Document alert';
+    final subtitle = office.isEmpty
+        ? ''
+        : isOut
+        ? 'Sent from $office'
+        : office;
 
     return SfAlertCardWithActions(
       title: title,
+      docId: docId,
+      due: deadline,
       subtitle: subtitle,
       pill1: pill1,
       pill2: isOut && (delayed || dueSoon) ? 'Receipt not recorded' : '',
@@ -947,8 +905,6 @@ class _StaffAlertsScreenState extends State<StaffAlertsScreen>
       secondaryTone: isOut ? SfPillTone.neutral : SfPillTone.muted,
       rule: rule,
       onOpen: docId.isEmpty ? null : () => _openHistory(docId),
-      onRemindLater: () => _remindLater(m),
-      openLabel: 'Open',
     );
   }
 

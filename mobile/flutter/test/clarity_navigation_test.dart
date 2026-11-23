@@ -431,14 +431,14 @@ void main() {
         _ClarityApi(),
       );
       expect(find.text('Receipt not recorded'), findsWidgets);
-      expect(find.textContaining('3 days since sending'), findsOneWidget);
+      expect(find.textContaining('Sent from'), findsWidgets);
       expect(find.text('Due soon'), findsWidgets);
       expect(
         find.textContaining('Manual folder deadline requires follow-up'),
         findsOneWidget,
       );
       expect(
-        find.textContaining('Deadline: 2026-10-16 23:59:59'),
+        find.textContaining('Due 2026-10-16 23:59:59'),
         findsOneWidget,
       );
       expect(find.textContaining('Still on your desk'), findsNothing);
@@ -460,7 +460,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Deadline: 2026-10-16 23:59:59'),
+        find.textContaining('Due 2026-10-16 23:59:59'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
