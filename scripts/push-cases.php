@@ -70,7 +70,13 @@ function smartflow_test_push(PDO $pdo, array $tokens): void
     $got = array_column($sentTo, 0);
     check($r['sent'] === count($got) && in_array($tok('budstaff'), $got, true), 'staff of the receiving office are notified');
     check(($budHead === 0 || in_array($tok('budhead'), $got, true)), 'the head of the receiving office is notified');
-    check(!in_array($tok('engstaff'), $got, true) && !in_array($tok('admin'), $got, true), 'another office and the administrator are not notified');
+    check(!in_array($tok('engstaff'), $got, true) && !in_array($tok('admin'), $got, true), 'another office and an administrator of another office are not notified');
+    $adminOffice = (int)$pdo->query('SELECT office_id FROM users WHERE id = ' . $admin)->fetchColumn();
+    $sentTo = [];
+    smartflow_push_notify_office($pdo, $adminOffice, 'T', 'B');
+    check($adminOffice !== $bud && in_array($tok('admin'), array_column($sentTo, 0), true), 'an administrator is told about their own office');
+    $sentTo = [];
+    smartflow_push_notify_office($pdo, $bud, 'T', 'B', ['type' => 'folder_incoming', 'office_id' => $bud]);
     check(($sentTo[0][3]['office_id'] ?? null) === (string)$bud, 'data values are sent as text');
 
     // Someone whose session ended is not notified, even though the phone is still registered
@@ -81,7 +87,19 @@ function smartflow_test_push(PDO $pdo, array $tokens): void
     $session($budStaff, -1);
     $sentTo = [];
     smartflow_push_notify_office($pdo, $bud, 'T', 'B');
-    check(!in_array($tok('budstaff'), array_column($sentTo, 0), true), 'a user whose session expired is not notified');
+    check(in_array($tok('budstaff'), array_column($sentTo, 0), true), 'a sign-in that expired yesterday still gets notices, because the person did not sign out');
+    $sentTo = [];
+    smartflow_push_notify_user($pdo, $budStaff, 'T', 'B');
+    check(array_column($sentTo, 0) === [$tok('budstaff')], 'a personal notice also reaches a phone whose sign-in expired recently');
+    $pdo->prepare('UPDATE auth_tokens SET is_revoked = 1 WHERE user_id = ?')->execute([$budStaff]);
+    $sentTo = [];
+    smartflow_push_notify_office($pdo, $bud, 'T', 'B');
+    check(!in_array($tok('budstaff'), array_column($sentTo, 0), true), 'an expired sign-in that was also revoked gets nothing');
+    $session($budStaff, -(SMARTFLOW_PUSH_SIGNIN_GRACE_DAYS + 1));
+    $pdo->prepare('UPDATE auth_tokens SET expires_at = DATE_SUB(NOW(), INTERVAL ? DAY) WHERE user_id = ?')->execute([SMARTFLOW_PUSH_SIGNIN_GRACE_DAYS + 1, $budStaff]);
+    $sentTo = [];
+    smartflow_push_notify_office($pdo, $bud, 'T', 'B');
+    check(!in_array($tok('budstaff'), array_column($sentTo, 0), true), 'a sign-in expired for longer than the grace days gets nothing');
     $session($budStaff, 1);
 
     // An inactive user is not notified

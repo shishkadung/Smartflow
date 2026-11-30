@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Phone notifications (Firebase Cloud Messaging). When a folder is sent to an office, the staff and head of that office
- * get a notification on every phone where they are signed in. A notification only tells people that something is waiting:
+ * Phone notifications (Firebase Cloud Messaging). When a folder is sent to an office, the staff, head and administrator of that office
+ * get a notification on every phone where they have not signed out. A notification only tells people that something is waiting:
  * it records no handoff and changes no custody state, and a failed or disabled push never blocks the movement.
  *
  * Needs FCM_SERVICE_ACCOUNT_FILE in .env (the path of the Firebase service-account JSON, kept outside public_html).
@@ -11,6 +11,15 @@ declare(strict_types=1);
  */
 const SMARTFLOW_PUSH_TOKEN_MAX = 255;
 const SMARTFLOW_PUSH_PER_USER_DEVICES = 5;
+/** A phone stays notified this long after its sign-in expires. Signing out, a password change or deactivation stops it at once. */
+const SMARTFLOW_PUSH_SIGNIN_GRACE_DAYS = 30;
+
+/** SQL condition: the user u has a sign-in that was never revoked and has not been expired for longer than the grace days. */
+function smartflow_push_signed_in_sql(): string
+{
+    return 'EXISTS (SELECT 1 FROM auth_tokens t WHERE t.user_id = u.id AND t.is_revoked = 0 AND t.expires_at > DATE_SUB(NOW(), INTERVAL '
+        . SMARTFLOW_PUSH_SIGNIN_GRACE_DAYS . ' DAY))';
+}
 
 function smartflow_ensure_push_devices(PDO $pdo): void
 {
@@ -46,13 +55,13 @@ function smartflow_push_forget_device(PDO $pdo, int $userId, string $token): voi
     $pdo->prepare('DELETE FROM push_devices WHERE token = ? AND user_id = ?')->execute([$token, $userId]);
 }
 
-/** Tokens of active staff and heads of one office who still have a signed-in session (a phone signed out for good is not told). */
+/** Tokens of one office's active staff, head and administrator who have not signed out (see the grace days above). */
 function smartflow_push_tokens_for_office(PDO $pdo, int $officeId): array
 {
     smartflow_ensure_push_devices($pdo);
     $stmt = $pdo->prepare("SELECT d.token FROM push_devices d JOIN users u ON u.id = d.user_id
-        WHERE u.office_id = ? AND u.is_active = 1 AND u.role IN ('staff','head')
-          AND EXISTS (SELECT 1 FROM auth_tokens t WHERE t.user_id = u.id AND t.is_revoked = 0 AND t.expires_at > NOW())
+        WHERE u.office_id = ? AND u.is_active = 1 AND u.role IN ('staff','head','admin')
+          AND " . smartflow_push_signed_in_sql() . "
         ORDER BY d.id");
     $stmt->execute([$officeId]);
     return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
@@ -64,7 +73,7 @@ function smartflow_push_tokens_for_user(PDO $pdo, int $userId): array
     smartflow_ensure_push_devices($pdo);
     $stmt = $pdo->prepare("SELECT d.token FROM push_devices d JOIN users u ON u.id = d.user_id
         WHERE u.id = ? AND u.is_active = 1
-          AND EXISTS (SELECT 1 FROM auth_tokens t WHERE t.user_id = u.id AND t.is_revoked = 0 AND t.expires_at > NOW())
+          AND " . smartflow_push_signed_in_sql() . "
         ORDER BY d.id");
     $stmt->execute([$userId]);
     return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
@@ -76,7 +85,7 @@ function smartflow_push_tokens_for_admins(PDO $pdo): array
     smartflow_ensure_push_devices($pdo);
     $stmt = $pdo->query("SELECT d.token FROM push_devices d JOIN users u ON u.id = d.user_id
         WHERE u.is_active = 1 AND u.role = 'admin'
-          AND EXISTS (SELECT 1 FROM auth_tokens t WHERE t.user_id = u.id AND t.is_revoked = 0 AND t.expires_at > NOW())
+          AND " . smartflow_push_signed_in_sql() . "
         ORDER BY d.id");
     return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 }
