@@ -138,7 +138,7 @@ function smartflow_test_push(PDO $pdo, array $tokens): void
     // The words people read
     $pdo->prepare("INSERT INTO documents (id, title, type, origin_office_id, created_by) VALUES ('DOC-2026-889001', 'Push fixture folder', 'Disbursement Voucher', ?, ?)")->execute([$eng, $engStaff]);
     [$title, $text, $data] = smartflow_push_for_folder_sent($pdo, 'DOC-2026-889001', $bud, 'Engineering Office', 'ENG', false);
-    check(str_contains($title, 'on its way') && str_contains($text, 'DOC-2026-889001') && str_contains($text, 'Push fixture folder') && str_contains($text, 'Engineering Office'), 'the notice names the folder, its title and the sending office');
+    check(str_contains($title, 'was sent to your office') && str_contains($text, 'DOC-2026-889001') && str_contains($text, 'Push fixture folder') && str_contains($text, 'Engineering Office'), 'the notice names the folder, its title and the sending office');
     check(!preg_match('/\b(IN|OUT|handoff|scan)\b/i', $title . ' ' . $text), 'the notice uses plain words');
     check(($data['type'] ?? '') === 'folder_incoming' && ($data['document_id'] ?? '') === 'DOC-2026-889001', 'the notice carries the folder id for opening it');
     [$returnTitle] = smartflow_push_for_folder_sent($pdo, 'DOC-2026-889001', $eng, 'Budget Office', 'BUD', true);

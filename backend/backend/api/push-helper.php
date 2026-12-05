@@ -215,8 +215,8 @@ function smartflow_push_for_folder_sent(PDO $pdo, string $documentId, int $toOff
     $stmt->execute([$documentId]);
     $title = trim((string)$stmt->fetchColumn());
     return [
-        $isReturn ? 'A folder was returned to your office' : 'A folder is on its way to your office',
-        ($title !== '' ? $title . ' · ' : '') . $documentId . ' · from ' . ($fromOfficeName !== '' ? $fromOfficeName : $fromOfficeCode) . '. Open it and press Receive when it arrives.',
+        $isReturn ? 'A folder was returned to your office' : 'A folder was sent to your office',
+        ($title !== '' ? $title . ' · ' : '') . $documentId . ' · from ' . ($fromOfficeName !== '' ? $fromOfficeName : $fromOfficeCode) . '. When you have the folder, press Receive.',
         ['type' => 'folder_incoming', 'document_id' => $documentId, 'office_id' => $toOfficeId],
     ];
 }
