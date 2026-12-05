@@ -3,13 +3,14 @@
 // Returns the document's signed QR, renewing only after expiry (auth required).
 
 require __DIR__ . '/config.php';
+require_once __DIR__ . '/folder-access-helper.php';
 require_once __DIR__ . '/qr-token-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response(['success' => false, 'message' => 'Method not allowed'], 405);
 }
 
-require_user_id();
+$userId = require_user_id();
 
 $id = strtoupper(trim((string)($_GET['id'] ?? '')));
 if ($id === '') {
@@ -21,6 +22,8 @@ $stmtDoc->execute([':id' => $id]);
 if (!$stmtDoc->fetch()) {
     json_response(['success' => false, 'message' => 'Document not found'], 404);
 }
+
+smartflow_require_full_folder_access($pdo, $userId, $id);
 
 try {
     $issued = smartflow_document_qr($pdo, $id);

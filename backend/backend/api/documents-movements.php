@@ -4,6 +4,7 @@
 // Auth: Bearer token required
 
 require __DIR__ . '/config.php';
+require_once __DIR__ . '/folder-access-helper.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 require_once __DIR__ . '/users-helper.php';
 require_once __DIR__ . '/journey-helper.php';
@@ -16,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     ], 405);
 }
 
-require_user_id();
+$userId = require_user_id();
 smartflow_ensure_folder_contents($pdo);
 smartflow_ensure_movement_corrections($pdo);
 
@@ -38,6 +39,7 @@ if (!$stmtDoc->fetch()) {
     ], 404);
 }
 
+smartflow_require_full_folder_access($pdo, $userId, $id);
 smartflow_ensure_users_avatar_column($pdo);
 
 $stmt = $pdo->prepare('

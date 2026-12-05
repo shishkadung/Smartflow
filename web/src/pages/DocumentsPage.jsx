@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx'
 import { Overview, LifeEmpty, Segmented, Modal } from '../components/ui.jsx'
 import DocumentQr from '../components/DocumentQr.jsx'
 import DocumentSummary from '../components/DocumentSummary.jsx'
+import { isRestrictedFolder } from '../folder-access.js'
 import DocumentList from '../components/DocumentList.jsx'
 import { SfIcon } from '../icons.jsx'
 import DocumentJourney from '../components/DocumentJourney.jsx'
@@ -225,7 +226,7 @@ export default function DocumentsPage() {
           {detailError ? <div className="error" role="alert">Folder details unavailable. {detailError}<button className="btn-secondary" type="button" disabled={busy} onClick={() => setRevision(value => value + 1)}>Retry folder details</button></div> : null}
           {!doc ? !detailError ? <p className="muted">{selected ? 'Loading folder details…' : municipal ? 'Select a folder to review its current office and history.' : 'Select a folder to see its next step.'}</p> : null : <>
             <DocumentSummary document={doc} />
-            {!readOnly ? <div className={`next-step next-step--${step.tone}`}>
+            {!readOnly && !isRestrictedFolder(doc) ? <div className={`next-step next-step--${step.tone}`}>
               <strong>{step.title}</strong>
               <p>{step.body}</p>
             </div> : null}
@@ -242,7 +243,7 @@ export default function DocumentsPage() {
             <DelayReason document={doc} disabled={busy || !detailFresh} onRecorded={result => { setNote(result.message || 'Delay reason recorded.'); setRevision(value => value + 1) }} />
             <FolderReminder document={doc} disabled={busy || !detailFresh} onSent={result => { setNote(result.message || 'Reminder sent.'); setRevision(value => value + 1) }} />
             </div>
-            <details className="document-secondary document-history-disclosure"><summary>Folder history</summary><DocumentJourney document={doc} /><Link className="linkish document-activity-link" to={`/history?id=${encodeURIComponent(doc.id)}${reportReturnTo ? `&report_return=${encodeURIComponent(reportReturnTo)}` : ''}`}>Open full activity history →</Link></details>
+            {isRestrictedFolder(doc) ? null : <details className="document-secondary document-history-disclosure"><summary>Folder history</summary><DocumentJourney document={doc} /><Link className="linkish document-activity-link" to={`/history?id=${encodeURIComponent(doc.id)}${reportReturnTo ? `&report_return=${encodeURIComponent(reportReturnTo)}` : ''}`}>Open full activity history →</Link></details>}
             {doc.qr_payload ? <section className="document-secondary document-qr-section" aria-label="QR label"><h4 className="document-qr-section__title">QR label</h4><DocumentQr id={doc.id} payload={doc.qr_payload} showId={false} /></section> : null}
             {readOnly ? <p className="hint">{doc.tray === 'elsewhere' ? 'View only · this folder is not at your office. The office holding it records receiving and sending.' : `${municipal ? 'Municipal' : 'Office'} oversight · office staff record receiving and sending.`}</p> : null}
           </>}

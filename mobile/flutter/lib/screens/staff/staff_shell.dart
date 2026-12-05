@@ -1,3 +1,4 @@
+import '../../utils/folder_access.dart';
 import '../../utils/alert_text.dart';
 import '../../widgets/home_folder_actions.dart';
 import '../../utils/live_refresh.dart';
@@ -1271,11 +1272,20 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
       _error = null;
     });
     try {
-      final movData = await _api.documentMovements(id);
+      // History is read first. A refusal is accepted only when the summary itself says this account may not read it.
+      Map<String, dynamic>? movData;
+      ApiException? refused;
+      try {
+        movData = await _api.documentMovements(id);
+      } on ApiException catch (e) {
+        if (e.statusCode != 403) rethrow;
+        refused = e;
+      }
       if (!ownsLookup()) return;
       final docData = await _api.documentShow(id);
       if (!ownsLookup()) return;
       final document = docData['document'] as Map<String, dynamic>?;
+      if (refused != null && !isRestrictedFolder(document)) throw refused;
       final updated = await RecentDocsStore.add(
         id,
         title: document?['title']?.toString(),
@@ -1283,7 +1293,7 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
       );
       if (!ownsLookup()) return;
       setState(() {
-        _movements = movData['movements'] as List<dynamic>? ?? [];
+        _movements = movData?['movements'] as List<dynamic>? ?? [];
         _document = document;
         _loadedId = id;
         _recentIds = updated;
@@ -1909,31 +1919,33 @@ class _StaffHistoryScreenState extends State<StaffHistoryScreen> {
               disabled: _loading,
               onChanged: () => _loadDocument(_loadedId!),
             ),
-            _routeLine(),
-            const SizedBox(height: 16),
-            const Text(
-              'Folder history',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-            ),
-            const SizedBox(height: 12),
-            if (_loading)
-              const SfLoadingCard()
-            else if (trail.isEmpty)
-              SfEmptyState(
-                icon: SfIcons.timeline,
-                title: _loadedId == null
-                    ? 'No scans yet'
-                    : 'No movements for this ID',
-                subtitle: _loadedId == null
-                    ? 'Enter a tracking ID to see the folder history.'
-                    : 'No movements for this ID.',
-                actionLabel: widget.monitorOnly ? null : 'Open Scanner',
-                onAction: widget.monitorOnly
-                    ? null
-                    : () => context.go('/staff/scan'),
-              )
-            else
-              ...trail,
+            if (!isRestrictedFolder(_document)) ...[
+              _routeLine(),
+              const SizedBox(height: 16),
+              const Text(
+                'Folder history',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+              ),
+              const SizedBox(height: 12),
+              if (_loading)
+                const SfLoadingCard()
+              else if (trail.isEmpty)
+                SfEmptyState(
+                  icon: SfIcons.timeline,
+                  title: _loadedId == null
+                      ? 'No scans yet'
+                      : 'No movements for this ID',
+                  subtitle: _loadedId == null
+                      ? 'Enter a tracking ID to see the folder history.'
+                      : 'No movements for this ID.',
+                  actionLabel: widget.monitorOnly ? null : 'Open Scanner',
+                  onAction: widget.monitorOnly
+                      ? null
+                      : () => context.go('/staff/scan'),
+                )
+              else
+                ...trail,
+            ],
           ]
           // ── Browse mode: pick something to open ──────────────────────
           else if (_officeActivityView) ...[

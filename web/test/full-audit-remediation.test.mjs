@@ -7,6 +7,7 @@ import { reportPeriodBounds } from '../src/tracking.js'
 import { reportPeriodQuery, reportViewFromSearch, reportViewParams } from '../src/report-navigation.js'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../src/scoped-read.js'
 import { isAccountingAdmin, officeWorkspaceDocumentsPath } from '../src/accounting-workspace.js'
+import { isRestrictedFolder, restrictedFolderNote } from '../src/folder-access.js'
 
 // Run actual page effects and callbacks with synthetic reads, without HTTP or
 // storage. Shared components stay as element markers; page state is unchanged.
@@ -52,6 +53,7 @@ async function page(name, auth, query = '', folder = 'pages') {
     reportPeriodBounds, reportPeriodQuery, reportViewFromSearch, reportViewParams, beginScopedRead, failScopedRead, scopedReadView,
     isAccountingAdmin, officeWorkspaceDocumentsPath,
   }
+  Object.assign(context, { isRestrictedFolder, restrictedFolderNote })
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) {
     for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry
   }

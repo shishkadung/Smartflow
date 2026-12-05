@@ -1,3 +1,4 @@
+import { isRestrictedFolder, restrictedFolderNote } from '../src/folder-access.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -55,6 +56,7 @@ async function page(name, auth, query = '', folder = 'pages') {
     clerkScanActions: () => ({ canIn: false, canOut: false }), statTone: () => '',
     reportPeriodBounds, reportPeriodQuery, reportViewFromSearch, reportViewParams, beginScopedRead, failScopedRead, scopedReadView,
     isAccountingAdmin, isAccountingOfficeView, officeWorkspaceDocumentsPath,
+    isRestrictedFolder, restrictedFolderNote,
   }
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) {
     for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api.js'
 import { useAuth } from '../auth.jsx'
+import { isRestrictedFolder } from '../folder-access.js'
 import DocumentSummary from './DocumentSummary.jsx'
 import FolderReminder from './FolderReminder.jsx'
 import { LifeSkeleton } from './ui.jsx'
@@ -15,9 +16,10 @@ export default function FolderPeek({ documentId }) {
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      smartflow.documentMovements(documentId),
+      smartflow.documentMovements(documentId).catch(err => ({ denied: err })),
       smartflow.documentShow(documentId).catch(err => ({ summaryError: err.message || 'Folder summary unavailable' })),
     ]).then(([data, shown]) => {
+      if (data.denied && !(data.denied.status === 403 && isRestrictedFolder(shown?.document))) throw data.denied
       if (!cancelled) setState({ id: documentId, doc: shown?.document || null, rows: data.movements || [], error: '', summaryError: shown?.summaryError || '' })
     }).catch(err => {
       if (!cancelled) setState({ id: documentId, doc: null, rows: null, error: err instanceof ApiError ? err.message : 'Could not load history', summaryError: '' })
@@ -35,6 +37,6 @@ export default function FolderPeek({ documentId }) {
     {summaryDoc ? <DocumentSummary document={summaryDoc} showContents={false} /> : null}
     {note ? <p className="ok" role="status">{note}</p> : null}
     {summaryDoc ? <FolderReminder document={summaryDoc} onSent={result => { setNote(result?.message || 'Reminder sent.'); setRetry(value => value + 1) }} /> : null}
-    {current?.rows ? (current.rows.length === 0 ? <p className="muted">No recorded movements for this folder.</p> : <HistoryTimeline document={doc} movements={current.rows} />) : null}
+    {current?.rows && !isRestrictedFolder(doc) ? (current.rows.length === 0 ? <p className="muted">No recorded movements for this folder.</p> : <HistoryTimeline document={doc} movements={current.rows} />) : null}
   </div>
 }

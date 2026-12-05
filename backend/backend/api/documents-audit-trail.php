@@ -5,6 +5,7 @@
 // Auth: Bearer token required (same read access as documents-movements.php).
 
 require __DIR__ . '/config.php';
+require_once __DIR__ . '/folder-access-helper.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 require_once __DIR__ . '/movement-corrections-helper.php';
 require_once __DIR__ . '/delay-reasons-helper.php';
@@ -15,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response(['success' => false, 'message' => 'Method not allowed'], 405);
 }
 
-require_user_id();
+$userId = require_user_id();
 smartflow_ensure_folder_contents($pdo);
 smartflow_ensure_movement_corrections($pdo);
 
@@ -28,6 +29,7 @@ $stmtDoc = $pdo->prepare('SELECT id, title, type FROM documents WHERE id = :id L
 $stmtDoc->execute([':id' => $id]);
 $document = $stmtDoc->fetch();
 if (!$document) json_response(['success' => false, 'message' => 'Document not found'], 404);
+smartflow_require_full_folder_access($pdo, $userId, (string)$document['id']);
 
 $stmt = $pdo->prepare('
     SELECT m.id, m.status, m.scanned_at, m.remarks, o.code AS office_code, o.name AS office_name,

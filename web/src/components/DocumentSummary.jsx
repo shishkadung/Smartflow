@@ -1,6 +1,7 @@
 import { StatusPill } from './ui.jsx'
 import { formatWhen } from '../tracking.js'
 import { FolderContentsSummary } from './FolderContents.jsx'
+import { isRestrictedFolder, restrictedFolderNote } from '../folder-access.js'
 
 export function DocumentStatus({ document: doc }) {
   const completed = doc.tray === 'completed'
@@ -27,7 +28,7 @@ export default function DocumentSummary({ document: doc, showContents = true }) 
         {doc.tray !== 'completed' && doc.due_at_display && doc.due_at_display !== '—' ? <div className={doc.is_overdue ? 'document-summary__deadline is-overdue' : 'document-summary__deadline'}><dt>Due</dt><dd>{doc.due_at_display}</dd></div> : null}
       </dl>
       {showContents && ['incomplete', 'discrepancy'].includes(doc.contents_status || doc.folder_inventory?.status) ? <p className="document-content-warning" role="status"><span className="document-content-warning__mark" aria-hidden="true">!</span><span>{(doc.contents_status || doc.folder_inventory?.status) === 'incomplete' ? 'Folder contents incomplete.' : 'Folder contents discrepancy recorded.'} Open Folder details and contents to see the counts and notes.</span></p> : null}
-      <details className="document-secondary">
+      {isRestrictedFolder(doc) ? <p className="hint" role="status">{restrictedFolderNote(doc)}</p> : <details className="document-secondary">
         <summary>{showContents ? 'Folder details and contents' : 'Folder details'}</summary>
         <dl className="document-meta">
         {doc.last_scanned_at ? <div><dt>Last movement</dt><dd>{formatWhen(doc.last_scanned_at)}</dd></div> : null}
@@ -36,7 +37,7 @@ export default function DocumentSummary({ document: doc, showContents = true }) 
         <div><dt>Origin</dt><dd>{doc.origin_office_name}</dd></div>
         </dl>
         {showContents ? <FolderContentsSummary document={doc} /> : null}
-      </details>
+      </details>}
     </div>
   )
 }

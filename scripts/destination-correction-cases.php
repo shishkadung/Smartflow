@@ -66,12 +66,16 @@ function smartflow_test_destination_corrections(PDO $pdo, array $tokens): void
         [$http, $queue] = api("office-documents.php?limit=100&tray=incoming&search=$id", $tokens[$who]);
         check($http === 200 && $queue['total'] === $expected, "corrected destination updates $who incoming tray and count");
     }
-    foreach ([['eng', true], ['admin', false], ['head', false]] as [$who, $allowed]) {
+    foreach ([['eng', true], ['admin', false]] as [$who, $allowed]) {
         [$http, $detail] = api("documents-show.php?id=$id", $tokens[$who]);
         check($http === 200 && $detail['document']['can_correct_destination'] === $allowed
             && $detail['document']['last_destination_correction_id'] === $saved['correction_id'] && count($detail['document']['destination_corrections']) === 1,
             "$who folder lookup exposes correction evidence with role-specific authority");
     }
+    // The head of the wrongly addressed office never held the folder, so it keeps only the basic view.
+    [$http, $detail] = api("documents-show.php?id=$id", $tokens['head']);
+    check($http === 200 && $detail['document']['access_level'] === 'limited' && $detail['document']['can_correct_destination'] === false
+        && empty($detail['document']['destination_corrections']), 'wrongly addressed office receives no correction evidence');
     [$http, $detail] = api("office-documents.php?id=$id", $tokens['eng']);
     $outSteps = array_values(array_filter($detail['document']['journey'], static fn(array $step): bool => $step['status'] === 'OUT'));
     check($http === 200 && $detail['document']['can_correct_destination'] && count($outSteps) === 1

@@ -6,6 +6,7 @@ import { transformWithOxc } from 'vite'
 import { ApiError } from '../src/api.js'
 import { isSignedQrPayload, parseTrackingId } from '../src/tracking.js'
 import { isAccountingAdmin, officeWorkspaceDocumentsPath } from '../src/accounting-workspace.js'
+import { isRestrictedFolder, restrictedFolderNote } from '../src/folder-access.js'
 
 // Exercise the actual page callbacks with a controlled decoder and synthetic
 // reads. Camera hardware and image decoding remain separate browser acceptance.
@@ -56,6 +57,7 @@ async function scanPage(t, smartflow, decode) {
       scanFile(file, showImage) { assert.equal(showImage, false); return decode(file) }
     },
   }
+  Object.assign(context, { isRestrictedFolder, restrictedFolderNote })
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) {
     for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry
   }

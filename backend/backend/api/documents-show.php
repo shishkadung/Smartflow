@@ -14,6 +14,7 @@ require_once __DIR__ . '/users-helper.php';
 require_once __DIR__ . '/movement-corrections-helper.php';
 require_once __DIR__ . '/folder-reminders-helper.php';
 require_once __DIR__ . '/delay-reasons-helper.php';
+require_once __DIR__ . '/folder-access-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response([
@@ -229,9 +230,8 @@ $linkedRequests = array_map(static function ($row) {
     ];
 }, $stmtRequests->fetchAll());
 
-json_response([
-    'success' => true,
-    'document' => [
+$access = smartflow_folder_access($pdo, $user, (string)$doc['id']);
+$view = [
         'id' => $doc['id'],
         ...smartflow_folder_state($pdo, (string)$doc['id'], $doc['folder_inventory']),
         'title' => $doc['title'],
@@ -286,6 +286,10 @@ json_response([
         'is_overdue' => $due['is_overdue'],
         'threshold_rule' => $due['threshold_rule'],
         'is_manual_due' => $due['is_manual_due'],
-    ],
-]);
+];
+
+if ($access !== 'full') $view = smartflow_reduce_folder_view($view, $access);
+$view['access_level'] = $access;
+
+json_response(['success' => true, 'document' => $view]);
 

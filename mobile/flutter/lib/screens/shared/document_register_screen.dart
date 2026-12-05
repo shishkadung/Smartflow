@@ -478,7 +478,7 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
               (m) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  '• ${m['id']} · ${m['type']} · ${m['origin_office_code']}',
+                  '• ${[m['id'], m['type'], m['origin_office_code']].where((v) => '${v ?? ''}'.isNotEmpty).join(' · ')}',
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,

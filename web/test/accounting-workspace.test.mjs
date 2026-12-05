@@ -13,6 +13,7 @@ import { clerkScanActions, isSignedQrPayload, parseTrackingId } from '../src/tra
 import { preferredForwardDestination, requestReturnPath } from '../src/custody-actions.js'
 import { custodyReportReturnPath } from '../src/report-navigation.js'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../src/scoped-read.js'
+import { isRestrictedFolder, restrictedFolderNote } from '../src/folder-access.js'
 
 const acc = { id: 13, role: 'admin', office_id: 4, office_code: 'ACC', office_name: 'Accounting Office', name: 'Test Accounting Admin' }
 const excluded = [
@@ -162,6 +163,7 @@ async function page(name, auth, initialQuery, props = {}) {
     clerkScanActions, parseTrackingId, isSignedQrPayload, preferredForwardDestination, requestReturnPath,
     custodyReportReturnPath, beginScopedRead, failScopedRead, scopedReadView,
   }
+  Object.assign(context, { isRestrictedFolder, restrictedFolderNote })
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) {
     for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry
   }

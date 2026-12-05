@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../utils/folder_access.dart';
 import '../../data/office_document_types.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/user.dart';
@@ -1569,6 +1570,11 @@ class _RequestFolderPickerState extends State<RequestFolderPicker> {
         _query.trim(),
       );
       final folder = Map<String, dynamic>.from(data['document'] as Map);
+      if (isRestrictedFolder(folder)) {
+        throw ApiException(
+          'This folder belongs to another office, so it cannot be linked.',
+        );
+      }
       if (!_matchesCategory(folder)) {
         throw ApiException('This folder does not match the request category.');
       }

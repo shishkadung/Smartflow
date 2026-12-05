@@ -202,7 +202,8 @@ final class SmartflowOfficePilot
 
     private function roleDenials(string $id): void
     {
-        $reviewed = $this->document($id, 'hr');
+        // Only an involved office or the administrator can read the movement ID; others get the limited view.
+        $reviewed = $this->document($id, 'admin');
         foreach (['head', 'admin'] as $actor) {
             $before = $this->businessState();
             $this->api('documents-create.php', $actor, ['operation_id' => bin2hex(random_bytes(16)),
@@ -214,7 +215,7 @@ final class SmartflowOfficePilot
                 'expected_movement_id' => $reviewed['last_movement_id']], 403);
             $this->api('documents-file.php', $actor, ['document_id' => $id,
                 'expected_movement_id' => $reviewed['last_movement_id']], 403);
-            $detail = $this->document($id, $actor);
+            $detail = $this->api('documents-show.php?id=' . rawurlencode($id), $actor)['document'];
             $this->check($detail['can_file'] === false && $this->businessState() === $before,
                 "$actor retains monitoring lookup while registration, handoff and filing are denied without business mutation");
         }

@@ -5,6 +5,7 @@
 
 require __DIR__ . '/config.php';
 require_once __DIR__ . '/documents-logbook-helper.php';
+require_once __DIR__ . '/folder-access-helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response([
@@ -13,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     ], 405);
 }
 
-require_user_id();
+$user = smartflow_require_authenticated_user($pdo, require_user_id());
 
 $reference = trim((string)($_GET['reference'] ?? ''));
 if ($reference === '') {
@@ -48,11 +49,13 @@ $stmt = $pdo->prepare('
 $stmt->execute([':ref' => $reference, ':needle' => $needle]);
 $rows = $stmt->fetchAll();
 
-$matches = array_map(static function ($r) {
+// Every office is still warned that the reference exists; only involved offices see what it is.
+$matches = array_map(static function ($r) use ($pdo, $user) {
+    $full = smartflow_folder_access($pdo, $user, (string)$r['id']) === 'full';
     return [
         'id' => $r['id'],
-        'title' => $r['title'],
-        'type' => $r['type'],
+        'title' => $full ? $r['title'] : 'Folder of another office',
+        'type' => $full ? $r['type'] : '',
         'origin_office_name' => $r['origin_office_name'],
         'origin_office_code' => $r['origin_office_code'],
         'date_registered' => $r['date_registered'],

@@ -15,6 +15,7 @@ import FolderHandoff from '../components/FolderHandoff.jsx'
 import { preferredForwardDestination, recordConfirmedFiling, recordConfirmedReceipt, saveCustodyAndRefresh } from '../custody-actions.js'
 import { useFolderFiling } from '../components/FolderFiling.jsx'
 import { isAccountingAdmin, officeWorkspaceDocumentsPath } from '../accounting-workspace.js'
+import { isRestrictedFolder, restrictedFolderNote } from '../folder-access.js'
 
 function officeShort(name) {
   const text = String(name || '').trim()
@@ -491,7 +492,7 @@ export default function ScanPage() {
           {!detailFresh ? <ScanCustodyRecovery saved={Boolean(ok)} error={detailError} busy={busy} onRetry={retryFolderDetails} /> : null}
           <div className="scan-result__body">
               <header className="scan-folder-heading">
-                <p className="scan-result__type muted">{doc.type}</p>
+                {doc.type ? <p className="scan-result__type muted">{doc.type}</p> : null}
                 <h2 className="scan-result__title">{doc.title}</h2>
                 <p className="scan-result__id">{doc.id}</p>
               </header>
@@ -499,6 +500,7 @@ export default function ScanPage() {
                 <div><span className="scan-custody__label">{doc.current_status === 'OUT' ? 'Sent from → destination' : 'Current location'}</span><p className="scan-result__route">{custody.route}</p></div>
                 <div className="scan-result__status"><span className={`status-pill status-pill--${custody.tone}`}>{custody.label}</span></div>
               </div>
+              {isRestrictedFolder(doc) ? <p className="hint" role="status">{restrictedFolderNote(doc)}</p> : <>
               {doc.due_at_display && doc.due_at_display !== '—' ? <p className={`scan-deadline${doc.is_overdue ? ' is-overdue' : ''}`}>Due · {doc.due_at_display}{doc.is_overdue ? ' · Overdue' : ''}</p> : doc.is_overdue ? <p className="error">Overdue</p> : null}
               {['incomplete', 'discrepancy'].includes(doc.contents_status || doc.folder_inventory?.status) ? <p className="document-content-warning">{(doc.contents_status || doc.folder_inventory?.status) === 'incomplete' ? 'Folder contents incomplete.' : 'Folder contents discrepancy recorded.'} Review the counts and notes below.</p> : null}
               {routeFinished ? <div className="ok ok--in">{doc.filed_at || doc.filed_by?.filed_at ? 'Filed. The route is finished.' : 'Route complete.'}</div> : null}
@@ -531,6 +533,7 @@ export default function ScanPage() {
                 <FolderContentsSummary document={doc} />
               </details>
               <Link className="btn-ghost" to={officeWorkspaceDocumentsPath(accountingLookup ? user : null, { id: doc.id })}>Open the full record</Link>
+              </>}
             </div>
         </section>
         ) : null}

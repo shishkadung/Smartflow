@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../utils/folder_access.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../theme/smartflow_theme.dart';
@@ -270,7 +271,10 @@ class _DocumentsScreenState extends State<DocumentsScreen>
         } catch (error) {
           if (error is! ApiException || error.statusCode != 404) rethrow;
           final shown = await api.documentShow(selected!);
-          final activity = await api.documentMovements(selected);
+          // The summary says what may be read, so history is never asked for when the server would refuse it.
+          final activity = isRestrictedFolder(shown['document'] as Map)
+              ? const <String, dynamic>{}
+              : await api.documentMovements(selected);
           return {
             'read_only': true,
             'document': {
@@ -744,95 +748,103 @@ class _DocumentsScreenState extends State<DocumentsScreen>
               child: DocumentSummary(
                 document: doc,
                 calm: true,
-                action: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!readOnly)
-                      Text(
-                        doc['tray'] == 'completed' &&
-                                doc['can_return_to_accounting'] != true
-                            ? 'Route complete.'
-                            : doc['can_return_to_accounting'] == true
-                            ? 'Route complete at Treasury. Return to Accounting only if it goes back.'
-                            : doc['tray'] == 'incoming'
-                            ? 'Next: receive this folder'
-                            : doc['can_file'] == true
-                            ? 'No fixed route. File it here when the work is done.'
-                            : doc['suggested_forward'] is Map
-                            ? 'Send to ${(doc['suggested_forward'] as Map)['office_name']}'
-                            : doc['tray'] == 'in_office'
-                            ? 'Next: send this folder'
-                            : 'Waiting on the next office',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                          color: SfColors.ink,
-                        ),
+                action: isRestrictedFolder(doc)
+                    ? null
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!readOnly)
+                            Text(
+                              doc['tray'] == 'completed' &&
+                                      doc['can_return_to_accounting'] != true
+                                  ? 'Route complete.'
+                                  : doc['can_return_to_accounting'] == true
+                                  ? 'Route complete at Treasury. Return to Accounting only if it goes back.'
+                                  : doc['tray'] == 'incoming'
+                                  ? 'Next: receive this folder'
+                                  : doc['can_file'] == true
+                                  ? 'No fixed route. File it here when the work is done.'
+                                  : doc['suggested_forward'] is Map
+                                  ? 'Send to ${(doc['suggested_forward'] as Map)['office_name']}'
+                                  : doc['tray'] == 'in_office'
+                                  ? 'Next: send this folder'
+                                  : 'Waiting on the next office',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                color: SfColors.ink,
+                              ),
+                            ),
+                          if (!_docFresh)
+                            Text(
+                              readOnly
+                                  ? 'We could not confirm where this folder is. Refresh to check again.'
+                                  : 'We could not confirm where this folder is. The buttons stay off until it is checked again.',
+                              style: TextStyle(color: SfColors.red),
+                            ),
+                          const SizedBox(height: 14),
+                          if (readOnly)
+                            const SizedBox.shrink()
+                          else if (doc['tray'] == 'completed' &&
+                              doc['can_return_to_accounting'] != true) ...[
+                            const Text(
+                              'Route complete. The QR label and the folder history stay available.',
+                            ),
+                          ] else if (doc['tray'] == 'incoming') ...[
+                            SfPrimaryButton(
+                              loading: _busy,
+                              onPressed: _busy || !_docFresh ? null : _openScan,
+                              label: 'Receive this folder',
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'This opens Scan. Scan the folder there. Nothing is recorded until you confirm.',
+                            ),
+                          ] else if (doc['tray'] == 'in_office' ||
+                              doc['can_return_to_accounting'] == true) ...[
+                            if (doc['can_file'] == true) ...[
+                              SfPrimaryButton(
+                                loading: _busy,
+                                onPressed: _busy || !_docFresh
+                                    ? null
+                                    : _openScan,
+                                label: 'File this folder',
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                            const Text(
+                              'This opens Scan. Scan the folder there. Nothing is recorded until you confirm.',
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              doc['can_file'] == true
+                                  ? 'Send it only if another office still needs the folder.'
+                                  : 'Hand over the actual folder. It appears in that office’s Incoming tray.',
+                            ),
+                            const SizedBox(height: 10),
+                            if (doc['can_file'] == true)
+                              SfSecondaryOutlineButton(
+                                onPressed: _busy || !_docFresh
+                                    ? null
+                                    : _openScan,
+                                label: 'Send this folder',
+                              )
+                            else
+                              SfPrimaryButton(
+                                loading: _busy,
+                                onPressed: _busy || !_docFresh
+                                    ? null
+                                    : _openScan,
+                                label: doc['can_return_to_accounting'] == true
+                                    ? 'Return to Accounting'
+                                    : 'Send this folder',
+                              ),
+                          ] else
+                            const Text(
+                              'Awaiting the receiving office’s confirmation. Opening the QR does not receive the folder.',
+                            ),
+                        ],
                       ),
-                    if (!_docFresh)
-                      Text(
-                        readOnly
-                            ? 'We could not confirm where this folder is. Refresh to check again.'
-                            : 'We could not confirm where this folder is. The buttons stay off until it is checked again.',
-                        style: TextStyle(color: SfColors.red),
-                      ),
-                    const SizedBox(height: 14),
-                    if (readOnly)
-                      const SizedBox.shrink()
-                    else if (doc['tray'] == 'completed' &&
-                        doc['can_return_to_accounting'] != true) ...[
-                      const Text(
-                        'Route complete. The QR label and the folder history stay available.',
-                      ),
-                    ] else if (doc['tray'] == 'incoming') ...[
-                      SfPrimaryButton(
-                        loading: _busy,
-                        onPressed: _busy || !_docFresh ? null : _openScan,
-                        label: 'Receive this folder',
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'This opens Scan. Scan the folder there. Nothing is recorded until you confirm.',
-                      ),
-                    ] else if (doc['tray'] == 'in_office' ||
-                        doc['can_return_to_accounting'] == true) ...[
-                      if (doc['can_file'] == true) ...[
-                        SfPrimaryButton(
-                          loading: _busy,
-                          onPressed: _busy || !_docFresh ? null : _openScan,
-                          label: 'File this folder',
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      const Text(
-                        'This opens Scan. Scan the folder there. Nothing is recorded until you confirm.',
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        doc['can_file'] == true
-                            ? 'Send it only if another office still needs the folder.'
-                            : 'Hand over the actual folder. It appears in that office’s Incoming tray.',
-                      ),
-                      const SizedBox(height: 10),
-                      if (doc['can_file'] == true)
-                        SfSecondaryOutlineButton(
-                          onPressed: _busy || !_docFresh ? null : _openScan,
-                          label: 'Send this folder',
-                        )
-                      else
-                        SfPrimaryButton(
-                          loading: _busy,
-                          onPressed: _busy || !_docFresh ? null : _openScan,
-                          label: doc['can_return_to_accounting'] == true
-                              ? 'Return to Accounting'
-                              : 'Send this folder',
-                        ),
-                    ] else
-                      const Text(
-                        'Awaiting the receiving office’s confirmation. Opening the QR does not receive the folder.',
-                      ),
-                  ],
-                ),
               ),
             ),
             const SizedBox(height: 18),
@@ -851,23 +863,24 @@ class _DocumentsScreenState extends State<DocumentsScreen>
               disabled: _busy || !_docFresh,
               onChanged: () => _load(),
             ),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: const Text('Folder history'),
-              children: [
-                DocumentJourney(document: doc),
-                TextButton(
-                  onPressed: () {
-                    final role = context.read<AuthProvider>().user!.role;
-                    context.go(
-                      '${widget.homeRoute ?? '/$role'}/history',
-                      extra: {'documentId': doc['id']},
-                    );
-                  },
-                  child: const Text('Open full activity history →'),
-                ),
-              ],
-            ),
+            if (!isRestrictedFolder(doc))
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Folder history'),
+                children: [
+                  DocumentJourney(document: doc),
+                  TextButton(
+                    onPressed: () {
+                      final role = context.read<AuthProvider>().user!.role;
+                      context.go(
+                        '${widget.homeRoute ?? '/$role'}/history',
+                        extra: {'documentId': doc['id']},
+                      );
+                    },
+                    child: const Text('Open full activity history →'),
+                  ),
+                ],
+              ),
             if (doc['qr_payload'] != null)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,

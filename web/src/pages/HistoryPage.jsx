@@ -4,6 +4,7 @@ import { ApiError } from '../api.js'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import { useAuth } from '../auth.jsx'
 import { formatWhen, isRegistrationReceipt, movementNote, parseTrackingId } from '../tracking.js'
+import { isRestrictedFolder } from '../folder-access.js'
 import DocumentSummary from '../components/DocumentSummary.jsx'
 import FolderReminder from '../components/FolderReminder.jsx'
 import { readClipboardText, rememberRecentDoc } from '../recent-docs.js'
@@ -167,10 +168,12 @@ export default function HistoryPage() {
     setLoading(true)
     try {
       const [data, shown] = await Promise.all([
-        smartflow.documentMovements(code),
+        smartflow.documentMovements(code).catch(err => ({ denied: err })),
         smartflow.documentShow(code).catch(err => ({ summaryError: err.message || 'Folder summary unavailable' })),
       ])
       if (version !== loadVersion.current) return
+      // A refusal is expected only when the summary itself says this account may not read the history.
+      if (data.denied && !(data.denied.status === 403 && isRestrictedFolder(shown?.document))) throw data.denied
       setRows(data.movements || [])
       setDoc(shown?.document || null)
       rememberRecentDoc(user.id, code, shown?.document?.title)
@@ -260,7 +263,7 @@ export default function HistoryPage() {
           {summaryDoc && !loading ? <FolderReminder document={summaryDoc} onSent={() => load(id)} /> : null}
           {error ? <div className="error" role="alert">Folder history unavailable. {error}<button type="button" className="btn-secondary" disabled={loading} onClick={() => load(id)}>Retry folder history</button></div> : null}
           {summaryError && !loading ? <div className="error" role="alert">Folder summary unavailable. {summaryError}<button type="button" className="btn-secondary" onClick={() => load(id)}>Retry folder details</button></div> : null}
-          {loading ? <LifeSkeleton rows={3} label="Loading folder history" /> : error ? null : !rows ? <LifeEmpty icon="history">Enter a tracking ID to see who received or sent the folder.</LifeEmpty> : rows.length === 0 && trailEvents(doc, rows).length === 0 ? <LifeEmpty icon="history">No recorded movements for this folder.</LifeEmpty> : <HistoryTimeline document={doc} movements={rows} />}
+          {loading ? <LifeSkeleton rows={3} label="Loading folder history" /> : error || isRestrictedFolder(doc) ? null : !rows ? <LifeEmpty icon="history">Enter a tracking ID to see who received or sent the folder.</LifeEmpty> : rows.length === 0 && trailEvents(doc, rows).length === 0 ? <LifeEmpty icon="history">No recorded movements for this folder.</LifeEmpty> : <HistoryTimeline document={doc} movements={rows} />}
         </section>
       </> : <section className="card sf-life__panel history-office" aria-label="Office activity">
           <div className="history-activity-controls"><label className="field">Date<input type="date" value={activityDate} onChange={(event) => { if (event.target.value) { setActivityDate(event.target.value); setActivityPage(1) } }} /></label>

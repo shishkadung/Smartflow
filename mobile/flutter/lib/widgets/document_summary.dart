@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/smartflow_theme.dart';
+import '../utils/folder_access.dart';
 import '../utils/format_time.dart';
 import 'sf_widgets.dart';
 import 'folder_contents.dart';
@@ -23,7 +24,9 @@ class DocumentStatus extends StatelessWidget {
           : status == 'OUT'
           ? 'Sent'
           : status == 'IN'
-          ? ((named || document['tray'] == 'elsewhere') &&
+          ? ((named ||
+                        document['tray'] == 'elsewhere' ||
+                        isRestrictedFolder(document)) &&
                     (document['current_office_name']?.toString() ?? '')
                         .isNotEmpty
                 ? 'At ${document['current_office_name']}'
@@ -148,56 +151,62 @@ class DocumentSummary extends StatelessWidget {
         ],
         if (action != null) ...[const SizedBox(height: 16), action!],
         const SizedBox(height: 8),
-        Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            childrenPadding: const EdgeInsets.only(bottom: 8),
-            title: Text(
-              showContents ? 'Folder details and contents' : 'Folder details',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            children: [
-              for (final entry in metadata.entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 132,
-                        child: Text(
-                          entry.key,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: SfColors.muted,
+        if (isRestrictedFolder(doc))
+          Text(
+            restrictedFolderNote(doc),
+            style: const TextStyle(fontSize: 16, color: SfColors.muted),
+          )
+        else
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              title: Text(
+                showContents ? 'Folder details and contents' : 'Folder details',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              children: [
+                for (final entry in metadata.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 132,
+                          child: Text(
+                            entry.key,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: SfColors.muted,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          entry.value,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            entry.value,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              if (showContents) FolderContentsSummary(document: doc),
-            ],
+                if (showContents) FolderContentsSummary(document: doc),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (calm) return _calm(context);
+    if (calm || isRestrictedFolder(document)) return _calm(context);
     final doc = document;
     final metadata = <String, String>{
       'Type': '${doc['type'] ?? '—'}',

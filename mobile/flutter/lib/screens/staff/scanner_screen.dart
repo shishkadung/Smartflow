@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../utils/folder_access.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../theme/sf_icons.dart';
@@ -984,13 +985,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
         ],
         if (doc != null && actions != null) ...[
           const SizedBox(height: 8),
-          _DocumentCard(
-            doc: doc,
-            actions: actions,
-            routeFinished: routeFinished,
-          ),
+          if (isRestrictedFolder(doc))
+            SfFormCard(child: DocumentSummary(document: doc, calm: true))
+          else
+            _DocumentCard(
+              doc: doc,
+              actions: actions,
+              routeFinished: routeFinished,
+            ),
         ],
-        if (_activeQrPayload != null && doc != null) ...[
+        if (_activeQrPayload != null &&
+            doc != null &&
+            !isRestrictedFolder(doc)) ...[
           const SizedBox(height: 10),
           SfInfoBanner(
             text: user.role == 'staff'
@@ -1014,7 +1020,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             ),
           ),
         ],
-        if (doc != null && actions != null) ...[
+        if (doc != null && actions != null && !isRestrictedFolder(doc)) ...[
           const SizedBox(height: 16),
           if (actions.blockReason != null &&
               !routeFinished &&

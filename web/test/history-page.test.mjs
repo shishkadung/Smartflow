@@ -9,6 +9,7 @@ import { formatWhen, isRegistrationReceipt, movementNote, parseTrackingId } from
 import { custodyReportReturnPath } from '../src/report-navigation.js'
 import { groupByDay, joinRegistration, routeStops, splitWhen } from '../src/history-trail.js'
 import { receiptIsPlain } from '../src/receipt-evidence.js'
+import { isRestrictedFolder, restrictedFolderNote } from '../src/folder-access.js'
 
 // 22 November 2026: the History page puts each day of a folder's trail under one heading, shows the full folder summary
 // that Documents uses, and lists the office's daily log two lines to a row. No custody data or permission changed.
@@ -286,6 +287,7 @@ async function historyPage(smartflow, initialQuery, options = {}) {
     loadRecentDocs: () => [], rememberRecentDoc: () => [], clearRecentDocs: () => [], readClipboardText: options.clipboard || (async () => ({ error: 'Clipboard is empty.' })),
     formatWhen, isRegistrationReceipt, movementNote, parseTrackingId, custodyReportReturnPath, splitWhen, groupByDay, joinRegistration,
   }
+  Object.assign(context, { isRestrictedFolder, restrictedFolderNote })
   for (const line of source.matchAll(/^import \{([^}]+)\} from /gm)) {
     for (const entry of line[1].split(',').map(value => value.trim())) if (!(entry in context)) context[entry] = entry
   }

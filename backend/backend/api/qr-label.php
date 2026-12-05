@@ -8,6 +8,7 @@
 // QR generation uses the local vendored library; printing needs no image service.
 
 require __DIR__ . '/config.php';
+require_once __DIR__ . '/folder-access-helper.php';
 require_once __DIR__ . '/qr-token-helper.php';
 require_once __DIR__ . '/folder-contents-helper.php';
 
@@ -26,7 +27,7 @@ if ($id === '') {
     exit;
 }
 
-require_user_id();
+$userId = require_user_id();
 
 smartflow_ensure_folder_contents($pdo);
 // Fetch document
@@ -46,6 +47,8 @@ if (!$doc) {
     echo 'Document not found';
     exit;
 }
+
+smartflow_require_full_folder_access($pdo, $userId, (string)$doc['id']);
 
 $size = (int)($_GET['size'] ?? 220);
 if ($size < 220) $size = 220;

@@ -10,6 +10,7 @@ import CreationRecovery from '../components/CreationRecovery.jsx'
 import { createdRequestNavigation, requestReturnPath, requestViewFromSearch, requestViewParams } from '../request-navigation.js'
 import { requestReturnPath as validRequestPath } from '../custody-actions.js'
 import '../requests-clarity.css'
+import { isRestrictedFolder } from '../folder-access.js'
 import { beginScopedRead, failScopedRead, scopedReadView } from '../scoped-read.js'
 
 function todayPlus(days) {
@@ -237,6 +238,7 @@ function FolderSelector({ req, user, value, onChange, disabled }) {
       if (sequence !== lookupSequence.current) return
       const folder = data.document
       if (!folder || folder.id !== trackingId) throw new Error('The exact folder could not be verified. Try the complete tracking ID again.')
+      if (isRestrictedFolder(folder)) throw new Error('This folder belongs to another office, so it cannot be linked.')
       if (!matchesRequestCategory(folder, category)) throw new Error('This folder does not match the request category.')
       setDocuments(previous => [...previous.filter(doc => doc.id !== folder.id), folder])
       onChange(folder.id)
